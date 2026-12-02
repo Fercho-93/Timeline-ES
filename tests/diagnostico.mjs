@@ -44,6 +44,16 @@ console.log("\nPantalla de fallo");
   ok("«Ir al inicio» no rompe nada al pulsarlo", true);
 }
 
+console.log("\nArrastrar texto seleccionado no es un fallo");
+{
+  // Al arrastrar una selección, `dragstart` llega desde el nodo de texto, que no tiene `closest`.
+  const w = boot();
+  const texto = w.document.createTreeWalker(w.document.getElementById("app"), w.NodeFilter.SHOW_TEXT, { acceptNode: n => n.textContent.trim() ? 1 : 3 }).nextNode();
+  texto.dispatchEvent(new w.Event("dragstart", { bubbles: true, cancelable: true }));
+  await espera();
+  ok("arrastrar texto no abre la pantalla de fallo", !w.document.querySelector("#crash-detalle"));
+}
+
 console.log("\nUn ruido conocido del navegador no cuenta como fallo");
 {
   const w = boot();

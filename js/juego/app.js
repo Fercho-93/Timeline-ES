@@ -4533,8 +4533,11 @@
   document.addEventListener("contextmenu", event => {
     if (event.target.closest(".hand-card, .timeline-card, .card-visual, .animal-card-art")) event.preventDefault();
   });
+  // Al arrastrar texto seleccionado, el origen es el nodo de texto, que no tiene `closest`: sin esto, la
+  // excepción abría la pantalla de fallo.
   document.addEventListener("dragstart", event => {
-    if (event.target.closest(".hand-card, .timeline-card, .card-visual, .animal-card-art")) event.preventDefault();
+    const origen = event.target instanceof Element ? event.target : event.target?.parentElement;
+    if (origen?.closest(".hand-card, .timeline-card, .card-visual, .animal-card-art")) event.preventDefault();
   });
 
   app.addEventListener("click", event => {
