@@ -19,6 +19,8 @@ const save=async(db,target,data)=>{
   const uid=uidOf.get(db);await libre(uid);
   const b=writeBatch(db);b.set(target,data);b.set(doc(db,'creationQuota',uid),{lastCreatedAt:serverTimestamp(),kind:'quickRoom',target:target.id});return b.commit();
 };
+const FUENTE='FUENTEXX23';
+const fuente=()=>env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'quickRooms',FUENTE),{members:['host','guest'],phase:'finished'}));
 const write=(db,r)=>save(db,ref(db),{...JSON.parse(JSON.stringify(r)),catalog:1,updatedAt:serverTimestamp()});
 try {
   // Los retos actuales pueden tener más de diez cartas: hay que poder completar
@@ -295,7 +297,10 @@ try {
   {
     await env.clearFirestore();
     const rounds3=Array.from({length:3},()=>({id:'poker',order:E.challenge('poker').cards.map(c=>c.id)}));
-    let inv=R.create('host','Ana',2);inv.invitedUid='guest';inv.invitedName='Bea';
+    // Desde el 20 de noviembre de 2026 solo se reta por su nombre a quien jugó contigo: el reto nombra la sala
+    // de la que viene (`sourceRoom`), en la que estaban los dos (`invitedFrom` en firestore.rules).
+    await fuente();
+    let inv=R.create('host','Ana',2);inv.invitedUid='guest';inv.invitedName='Bea';inv.sourceRoom=FUENTE;
     await assertSucceeds(write(host,inv));
     inv=R.reduce(inv,'host',{type:'start',rounds:rounds3,kind:'duel',keep:true});
     await assertSucceeds(write(host,inv));
@@ -315,7 +320,7 @@ try {
       await assertSucceeds(arch(host,'host'));
       }
     await env.clearFirestore();
-    await assertSucceeds(write(host,Object.assign(R.create('host','Ana',2),{invitedUid:'guest',invitedName:'Bea'})));
+    await fuente();await assertSucceeds(write(host,Object.assign(R.create('host','Ana',2),{invitedUid:'guest',invitedName:'Bea',sourceRoom:FUENTE})));
     await assertSucceeds(write(host,inv));
     // Aceptar y rendirse
     const dentro=R.reduce(inv,'guest',{type:'join',name:'Bea'});
@@ -329,7 +334,7 @@ try {
     await assertSucceeds(arch(host,'host'));
     // Cancelar una invitación sin aceptar: borra quien la creó
     await env.clearFirestore();
-    {const lob=Object.assign(R.create('host','Ana',2),{invitedUid:'guest',invitedName:'Bea'});await assertSucceeds(write(host,lob));await assertSucceeds(write(host,R.reduce(lob,'host',{type:'start',rounds:rounds3,kind:'duel'})));}
+    {await fuente();const lob=Object.assign(R.create('host','Ana',2),{invitedUid:'guest',invitedName:'Bea',sourceRoom:FUENTE});await assertSucceeds(write(host,lob));await assertSucceeds(write(host,R.reduce(lob,'host',{type:'start',rounds:rounds3,kind:'duel'})));}
     await assertFails(deleteDoc(ref(guest)));
     await assertSucceeds(deleteDoc(ref(host)));
   }

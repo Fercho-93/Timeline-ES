@@ -49,9 +49,12 @@ async function flows(vp) {
     await click('[data-action="solo-hub"]'); await deck('collections'); await at('solo-home');
     await click('[data-action="start-free"]'); await at('solo'); await back('solo-home');
     await back('hub-solo');
-    // Gran mezcla: una colección de un solo mazo se abre al tocarla.
+    // Gran mezcla: una colección de un solo mazo se abre al tocarla. Está oculta desde el 15 de noviembre
+    // (`PUBLISHED_BLOCKS` en modes.js): el paso se prueba cuando vuelva a publicarse.
     if (await pg.locator('#mode-inline-drawer[hidden]').count()) await click('[data-inline-route="collections"]');
-    await click('#mode-inline-drawer [data-action="set-block"][data-block="mezcla"]'); await at('solo-home'); await back('hub-solo');
+    if (await pg.locator('#mode-inline-drawer [data-action="set-block"][data-block="mezcla"]').count()) {
+      await click('#mode-inline-drawer [data-action="set-block"][data-block="mezcla"]'); await at('solo-home'); await back('hub-solo');
+    }
     await click('[data-solo-route="quick"]'); await at('quick-challenges');
     await click('[data-quick="play-deck"]'); await at('quick-challenges'); await click('[data-quick="ready"]'); await at('quick-game'); await back('quick-challenges');
     await back('hub-solo');

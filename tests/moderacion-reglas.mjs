@@ -38,7 +38,8 @@ try {
   // 4) Denuncias: se escriben una vez por pareja y no se leen desde el juego.
   const report = (to, extra = {}) => ({ reporter: 'ana', target: to, targetAlias: 'Bea', reason: 'nombre-ofensivo', context: 'ranking', createdAt: serverTimestamp(), ...extra });
   const ana = as('ana');
-  await assertSucceeds(setDoc(doc(ana, 'reports', 'ana_bea'), report('bea')));
+  // Como la app (js/nube/accounts.js): la denuncia va con su cuota (`reportQuota`), obligatoria desde el 20 de noviembre de 2026.
+  { const b = writeBatch(ana); b.set(doc(ana, 'reports', 'ana_bea'), report('bea')); b.set(doc(ana, 'reportQuota', 'ana'), { lastAt: serverTimestamp(), target: 'bea' }); await assertSucceeds(b.commit()); }
   await assertFails(setDoc(doc(ana, 'reports', 'ana_bea'), report('bea')));                              // no se repite
   await assertFails(setDoc(doc(ana, 'reports', 'ana_cid'), report('bea')));                               // el id es denunciante_denunciado
   await assertFails(setDoc(doc(ana, 'reports', 'ana_ana'), report('ana')));                               // nadie se denuncia a sí mismo

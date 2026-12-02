@@ -24,6 +24,8 @@ try {
     page.on('pageerror',error=>findings.push(`${name}: ${error.message}`));
     try {
       await page.addInitScript(()=>localStorage.setItem('continuum-splash-seen-v2','1'));
+      // Gran mezcla está oculta desde el 15 de noviembre (`PUBLISHED_BLOCKS` en modes.js): se publica solo en esta página para seguir probándola.
+      if(name==='mixed')await page.addInitScript(()=>{window.CONTINUUM_PUBLICAR_TODO=true;});
       if(name==='daily')await page.clock.setFixedTime(new Date('2026-09-27T10:00:00Z'));
       await page.goto(`http://127.0.0.1:${server.address().port}/`);
       await page.evaluate(()=>window.CONTINUUM_SPLASH?.finish());

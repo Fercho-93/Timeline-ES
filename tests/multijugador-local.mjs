@@ -274,8 +274,8 @@ ok("cada finalista tiene su propio formulario, sin ver la cifra ajena", !!anfitr
 const { valor: objetivo } = valorDe(anfitrion, anfitrion.document.querySelector(".final-card h2").textContent);
 for (const [win, cifra] of [[anfitrion, objetivo], [invitada, objetivo + 300]]) {
   const form = win.document.querySelector("[data-local-final]");
-  form.elements.guess.value = String(Math.abs(cifra));
-  if (form.elements.era) form.elements.era.value = cifra < 0 ? "bc" : "ad";
+  // El formulario ya no tiene selector de era: los años antes de Cristo llevan el menos delante (lo que pone «a. C.»).
+  form.elements.guess.value = String(cifra);
   submit(win, "[data-local-final]");
   await tick();
 }
