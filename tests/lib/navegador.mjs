@@ -67,7 +67,14 @@ export const DECODIFICAR = `async img => {
   // WebKit no siempre empieza a cargar una imagen que lleva loading="lazy" dentro de un recuadro recién pintado: se
   // fuerza la carga y se espera hasta 5 s a que esté lista antes de decodificar (antes la prueba medía en vacío).
   img.loading = "eager";
-  for (let espera = 0; espera < 50 && !(img.complete && img.naturalWidth > 0); espera++) await new Promise(resolver => setTimeout(resolver, 100));
+  // Cambiar a «eager» no siempre arranca una carga diferida que el motor ya había aparcado (WebKit en la CI, y a
+  // veces Chromium con la lámina pintada a mano): la imagen se quedaba sin pedir (currentSrc vacío) aunque el
+  // archivo esté bien. Volver a poner el mismo src fuerza la petición. En un iPhone real la ilustración sí se
+  // ve (comprobado por el titular el 3 de diciembre de 2026 en todas las láminas de «quién empieza»).
+  for (let espera = 0; espera < 50 && !(img.complete && img.naturalWidth > 0); espera++) {
+    if (espera % 10 === 5 && !img.currentSrc) { const origen = img.getAttribute("src"); img.removeAttribute("src"); img.setAttribute("src", origen); }
+    await new Promise(resolver => setTimeout(resolver, 100));
+  }
   for (let intento = 0; intento < 5; intento++) {
     try { await img.decode(); return; } catch (error) {
       if (img.complete && img.naturalWidth > 0 && error?.name !== "EncodingError") return;
@@ -76,3 +83,7 @@ export const DECODIFICAR = `async img => {
   }
   await img.decode();
 }`;
+
+// `locator.evaluate(DECODIFICAR)` no ejecuta la función: con un texto, Playwright evalúa la expresión y devuelve la
+// función sin llamarla, así que la espera no ocurría. Esta versión sí recibe el elemento: `locator.evaluate(decodificar)`.
+export const decodificar = new Function("img", `return (${DECODIFICAR})(img);`);

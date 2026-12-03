@@ -1,7 +1,7 @@
 // Prueba de maquetación real: JSDOM no puede detectar que una imagen se encoge.
 // Ejecutar con Playwright instalado; el workflow instala Chromium y WebKit.
 // ENGINES=chromium limita la prueba a Chromium donde no hay WebKit instalado (por defecto, los dos).
-import { servirJuego, chromium, motores, opcionesLanzamiento, DECODIFICAR } from './lib/navegador.mjs';
+import { servirJuego, chromium, motores, opcionesLanzamiento, DECODIFICAR, decodificar } from './lib/navegador.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 const server = await servirJuego();
@@ -52,7 +52,7 @@ try {
         }
        },{theme,mode,context});
        const art=openingPage.locator('.starter-card-art img');
-       await art.evaluate(DECODIFICAR);
+       await art.evaluate(decodificar);
        const fit=await art.evaluate(img=>{
         const box=img.getBoundingClientRect(),frame=img.parentElement,outer=frame.getBoundingClientRect(),style=getComputedStyle(img),edge=getComputedStyle(frame);
         const left=outer.left+parseFloat(edge.borderLeftWidth),top=outer.top+parseFloat(edge.borderTopWidth);
@@ -79,7 +79,7 @@ try {
    await illustratedPage.locator('[data-mode="history"]').click();
    await illustratedPage.locator('[data-action="start-free"]').click();
    const illustratedCard=illustratedPage.locator('.timeline .timeline-card:has(.animal-card-art)').first();
-   await illustratedCard.locator('img').evaluate(DECODIFICAR);
+   await illustratedCard.locator('img').evaluate(decodificar);
    const illustrated=await illustratedCard.evaluate(card=>{
      const image=card.querySelector('.card-visual'),caption=card.querySelector('.card-content');
      const bounds=element=>element.getBoundingClientRect();
@@ -255,7 +255,8 @@ try {
    for(const [width,height] of [[375,667],[414,714],[390,844],[412,915]]) {
     const page=await newPage({viewport:{width,height},isMobile:true,deviceScaleFactor:2,reducedMotion:'reduce'});
     await page.addInitScript(()=>{
-      localStorage.setItem('hilo-solo-history-v1',JSON.stringify({kind:'free',difficulty:'normal',mode:'history',day:new Date().toLocaleDateString('sv-SE'),deck:[1,2,3],timeline:[74],current:67,lives:3,hits:0,played:0,total:null,finished:false}));
+      // Mazo de sobra: si cabe entero en la mano, el tablero no añade la carta de premio que se mide más abajo.
+      localStorage.setItem('hilo-solo-history-v1',JSON.stringify({kind:'free',difficulty:'normal',mode:'history',day:new Date().toLocaleDateString('sv-SE'),deck:[1,2,3,4,5,6,7,8,9,10,11,12],timeline:[74],current:67,lives:3,hits:0,played:0,total:null,finished:false}));
     });
     await page.goto(url);
     await page.evaluate(() => window.CONTINUUM_SPLASH?.finish());
@@ -339,7 +340,8 @@ try {
       assert.equal(await page.locator('.atlas-profile-veil').count(),0,'hacer scroll en el perfil no añade niebla');
       await profileBack.click();
       await page.evaluate(()=>{
-        for (const key of ['history','movies','animals','countries','languages']) {
+        // Solo mazos publicados: el álbum no enseña las colecciones ocultas (Cine está en Entretenimiento).
+        for (const key of ['history','inventions','animals','countries','languages']) {
           const card=window.CONTINUUM.cards(key).find(item=>window.CONTINUUM.cardArt(key,item));
           if(card) window.CONTINUUM.Progreso.record({mode:key,cardId:card.id,correct:true});
         }
@@ -360,7 +362,7 @@ try {
       await historyMode.click();
     }
     await page.locator('[data-action="resume-solo"]').click();
-    await page.locator('.timeline-card img').evaluate(DECODIFICAR);
+    await page.locator('.timeline-card img').evaluate(decodificar);
     const measure=()=>page.evaluate(()=>{
       const card=document.querySelector('.timeline-card'),img=card.querySelector('img'),panel=card.querySelector('.card-visual');
       const box=e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height,left:r.left,top:r.top}};
@@ -446,7 +448,7 @@ try {
       await page.locator('[data-action="solo-next"]').click();
       if(await page.locator('.shell[inert]').count()) await page.waitForFunction(()=>!document.querySelector('.shell').inert);
       // Completar la partida permite revisar el abanico y la página de resultados reales.
-      for(let turn=0;turn<8 && await page.locator('[data-action="solo-place"]').count();turn++) {
+      for(let turn=0;turn<40 && await page.locator('[data-action="solo-place"]').count();turn++) {
         const at=await page.evaluate(()=>{
           const cards=new Map(window.HISTORY_CARDS.map(c=>[c.id,c]));
           const board=[...document.querySelectorAll('.timeline .timeline-card')].map(el=>cards.get(Number(el.dataset.id)));
