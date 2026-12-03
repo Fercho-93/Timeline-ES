@@ -1,9 +1,9 @@
 {
   "version": "0.1.1",
-  "cache": 902,
+  "cache": 904,
   "platforms": [
     "ios"
   ],
   "upload_testflight": true,
-  "reason": "Primera versión de tienda: solo iPhone (sin iPad), de Grandes colecciones solo Historia, Naturaleza y Geografía, declaración de cifrado exento (ITSAppUsesNonExemptEncryption) y aviso legal y condiciones con descripción genérica (segundo reintento tras revisar los contratos de Apple)"
+  "reason": "Versión candidata para la App Store: arrastrar texto seleccionado ya no abre la pantalla de fallo, más las pruebas de reglas y de navegador al día tras el stress test"
 }
