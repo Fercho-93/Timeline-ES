@@ -464,11 +464,13 @@ async function prepareApple() {
     catch { appleNativeEnabled = false; }
   }
 }
+// El botón de Apple, con su logotipo como piden sus pautas. Lo usan «Tu cuenta y tus datos» y la pantalla de entrada.
+const appleButton = attrs => `<button class="btn account-apple" ${attrs}><svg class="account-apple-logo" viewBox="0 0 814 1000" aria-hidden="true" focusable="false"><path fill="currentColor" d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76.5 0-103.7 40.8-165.9 40.8s-105.6-57-155.5-127C46.7 790.7 0 663 0 541.8c0-194.4 126.4-297.5 250.8-297.5 66.1 0 121.2 43.4 162.7 43.4 39.5 0 101.1-46 176.3-46 28.5 0 130.9 2.6 198.3 99.2zm-234-181.5c31.1-36.9 53.1-88.1 53.1-139.3 0-7.1-.6-14.3-1.9-20.1-50.6 1.9-110.8 33.7-147.1 75.8-28.5 32.4-55.1 83.6-55.1 135.5 0 7.8 1.3 15.6 1.9 18.1 3.2.6 8.4 1.3 13.6 1.3 45.4 0 102.5-30.4 135.5-71.3z"/></svg><span>Continuar con Apple</span></button>`;
 function appleControls() {
   const signed = appleUser(identity);
   if (!signed && !appleNativeEnabled) return `<section class="account-signin" aria-label="Acceso a tu cuenta"><p>Juegas como invitado, sin cuenta.</p><p id="account-auth-message" role="status"></p></section>`;
   return `<section class="account-signin" aria-label="Acceso a tu cuenta"><p>${signed ? 'Has entrado con tu cuenta de Apple.' : 'Con Apple conservas tu progreso si cambias de móvil.'}</p>
-    ${signed ? '<button class="btn btn-secondary" data-account-action="signout">Cerrar sesión de Apple</button>' : '<button class="btn account-apple" data-account-action="apple"><svg class="account-apple-logo" viewBox="0 0 814 1000" aria-hidden="true" focusable="false"><path fill="currentColor" d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76.5 0-103.7 40.8-165.9 40.8s-105.6-57-155.5-127C46.7 790.7 0 663 0 541.8c0-194.4 126.4-297.5 250.8-297.5 66.1 0 121.2 43.4 162.7 43.4 39.5 0 101.1-46 176.3-46 28.5 0 130.9 2.6 198.3 99.2zm-234-181.5c31.1-36.9 53.1-88.1 53.1-139.3 0-7.1-.6-14.3-1.9-20.1-50.6 1.9-110.8 33.7-147.1 75.8-28.5 32.4-55.1 83.6-55.1 135.5 0 7.8 1.3 15.6 1.9 18.1 3.2.6 8.4 1.3 13.6 1.3 45.4 0 102.5-30.4 135.5-71.3z"/></svg><span>Continuar con Apple</span></button>'}
+    ${signed ? '<button class="btn btn-secondary" data-account-action="signout">Cerrar sesión de Apple</button>' : appleButton('data-account-action="apple"')}
     <p id="apple-account-note">${signed ? 'Puedes cerrar sesión cuando quieras; tu progreso sigue en tu cuenta. Para borrarla del todo, usa «Eliminar».' : 'El juego no pide a Apple tu nombre ni tu correo: solo guarda el identificador que Apple asigna a esta app.'}</p>
     <p id="account-auth-message" role="status"></p></section>`;
 }
@@ -501,7 +503,9 @@ async function afterNativeSheet() {
   if (document.visibilityState === 'hidden') await new Promise(resolve => document.addEventListener('visibilitychange', resolve, {once:true}));
   await new Promise(resolve => setTimeout(resolve, 700));
 }
-async function signInApple() {
+// `preguntar: false` (pantalla de entrada, antes de jugar): el invitado recién creado no tiene progreso que
+// conservar, así que si la cuenta de Apple ya existía se entra en ella sin preguntar con cuál quedarse.
+async function signInApple({ preguntar = true } = {}) {
   if (CT.isSessionActive?.()) throw Error('Sal de la partida antes de acceder con Apple.');
   if (!appleNativeEnabled) throw Object.assign(Error('Apple no está disponible en este dispositivo.'),{code:'apple/unavailable'});
   await flush();
@@ -515,7 +519,7 @@ async function signInApple() {
     catch (error) {
       if (error.code !== 'auth/credential-already-in-use') throw error;
       // La cuenta ya existía con su propio progreso: se pregunta cuál conservar. Nunca se mezclan.
-      const choice = await chooseProgress('apple.com');
+      const choice = preguntar ? await chooseProgress('apple.com') : 'cuenta';
       if (!choice) throw Object.assign(Error('Cancelado'), {code:'apple/cancelled'});
       // El token de Apple es de un solo uso y ya se gastó al intentar vincular: reutilizarlo hace que Firebase
       // lo rechace por duplicado (auth/missing-or-invalid-nonce). El propio error trae la credencial lista
@@ -839,7 +843,7 @@ async function removeAccount() {
 export async function startAccounts(callback) {
   startGame=callback;
   CT.Bloqueos={has:uid=>blocked.has(String(uid)),reload:loadBlocked};
-  CT.Accounts={get ready(){return ready;},get user(){return identity;},get profile(){return profile;},card:accountCard,flush,renombra:alias=>rename(alias),sincronizaAvatar:syncAvatar,cargaAvatares:loadAvatars,get rankingPublico(){return rankingPublico();},setRanking};
+  CT.Accounts={get ready(){return ready;},get appleDisponible(){return appleNativeEnabled && !appleUser(identity);},appleButton,entraConApple:()=>signInApple({preguntar:false}),get user(){return identity;},get profile(){return profile;},card:accountCard,flush,renombra:alias=>rename(alias),sincronizaAvatar:syncAvatar,cargaAvatares:loadAvatars,get rankingPublico(){return rankingPublico();},setRanking};
   await auth.authStateReady();
   await setPersistence(auth,browserLocalPersistence);
   onAuthStateChanged(auth,u=>{

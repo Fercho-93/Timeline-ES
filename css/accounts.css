@@ -125,3 +125,8 @@ html body #app[data-screen][data-screen][data-screen][data-screen][data-screen] 
 .report-reasons { margin: 12px 0; padding: 0; border: 0; }
 .report-modal .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .report-modal .actions.actions-columna { display: grid; }
+/* La entrada del iPhone (antes de la bienvenida): Apple o invitado, los dos botones del mismo ancho. */
+#app .entrada-emblema { width: 150px; height: auto; }
+#app .entrada-opciones { display: grid; gap: 10px; width: 100%; max-width: 340px; }
+#app .entrada-opciones .btn { width: 100%; min-height: 50px; font-size: 1.05rem; }
+#app .entrada .hint { max-width: 340px; }

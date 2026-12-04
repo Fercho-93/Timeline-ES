@@ -565,7 +565,7 @@
 
   function backMenu() {
     // La bienvenida no tiene nada detrás: hasta tener nombre no se entra en el juego.
-    if (screen === "bienvenida") return;
+    if (screen === "bienvenida" || screen === "entrada") return;
     CT.prepareReturn?.();
     // Tras una partida, la pantalla desde la que se empezó queda arriba del rastro y es
     // también la que se ve: volver a ella no sería volver a ningún sitio.
@@ -636,6 +636,52 @@
       <p class="hint" id="bienvenida-pista">Toca el avatar para elegirlo. Podrás cambiarlo después.</p>
       <p class="hint bienvenida-datos" id="bienvenida-datos">Tu progreso se guarda en un servidor junto a tu apodo, sin pedirte correo ni nombre real. El ranking es opcional: te preguntaremos al terminar tu primer reto diario. <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a> · <a href="terminos.html" target="_blank" rel="noopener">Condiciones</a></p>
     </section></div>`);
+  }
+
+  // ── Entrada (iPhone) ───────────────────────────────────────────────────────────────
+  //
+  // Antes de la bienvenida, en la app de iPhone se elige cómo entrar: con la cuenta de Apple (el progreso
+  // sigue al cambiar de móvil) o como invitado. Solo la primera vez y solo donde Apple está disponible; en la
+  // web, en Android y sin conexión se pasa directo a la bienvenida. Elegir invitado no cierra la puerta:
+  // Apple sigue en el Atlas («Tu cuenta y tus datos»).
+  const ENTRADA_ELEGIDA = "continuum-entrada-elegida-v1";
+  function pideEntrada() {
+    if (!CT.Accounts?.ready || !CT.Accounts.appleDisponible) return false;
+    try { return !CT.Storage.getItem(ENTRADA_ELEGIDA); } catch { return false; }
+  }
+  function entrada(error = "") {
+    screen = "entrada";
+    paint(`<div class="shell bienvenida-shell entrada-shell"><section class="bienvenida entrada">
+      <img class="entrada-emblema" src="assets/continuum-emblem-800.webp" alt="" width="800" height="533" decoding="async">
+      <h1 data-focus tabindex="-1">Bienvenido a Continuum</h1>
+      <p class="lead">¿Cómo quieres entrar?</p>
+      <div class="entrada-opciones">
+        ${CT.Accounts.appleButton('data-action="entrada-apple"')}
+        <button class="btn btn-secondary btn-block" data-action="entrada-invitado">Jugar como invitado</button>
+      </div>
+      <p id="entrada-error" class="bienvenida-error" role="alert">${escapeHtml(error)}</p>
+      <p class="hint">Con Apple conservas tu progreso si cambias de móvil o reinstalas el juego. El juego no pide a Apple tu nombre ni tu correo. Como invitado juegas igual, y puedes entrar con Apple más adelante desde el Atlas.</p>
+      <p class="hint bienvenida-datos"><a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
+    </section></div>`);
+  }
+  async function entradaConApple() {
+    app.querySelectorAll(".entrada-opciones button").forEach(b => { b.disabled = true; });
+    try {
+      try { CT.Storage.setItem(ENTRADA_ELEGIDA, "apple"); } catch { /* sin almacenamiento */ }
+      // Si sale bien, la app se recarga ya con la cuenta de Apple: con nombre propio va a Inicio y, si es
+      // nueva, a la bienvenida para elegirlo.
+      await CT.Accounts.entraConApple();
+    } catch (error) {
+      try { CT.Storage.removeItem(ENTRADA_ELEGIDA); } catch { /* sin almacenamiento */ }
+      if (screen !== "entrada") return;
+      const cancelado = error?.code === "apple/cancelled" || /cancel/i.test(error?.message || "");
+      entrada(cancelado ? "" : (error?.message || "No se pudo entrar con Apple. Vuelve a intentarlo o juega como invitado."));
+      if (!cancelado) app.querySelector('[data-action="entrada-apple"]')?.focus();
+    }
+  }
+  function entradaInvitado() {
+    try { CT.Storage.setItem(ENTRADA_ELEGIDA, "invitado"); } catch { /* sin almacenamiento */ }
+    if (CT.Identidad.reconoce()) home(); else bienvenida();
   }
 
   // El nombre se guarda también en la cuenta, si la hay: es el del ranking y los duelos.
@@ -4775,6 +4821,8 @@
     else if (action === "daily-play") playDaily();
     else if (action === "identidad-nombre") editaNombre();
     else if (action === "identidad-avatar") eligeAvatar();
+    else if (action === "entrada-apple") entradaConApple();
+    else if (action === "entrada-invitado") entradaInvitado();
     else if (action === "avatar-select") seleccionaAvatar(target.dataset.avatarId);
     // Con el resultado de la carta a la vista, los huecos siguen pintados pero ya no se
     // eligen: la carta está resuelta y solo queda «Siguiente carta». Elegir uno aquí
@@ -4986,7 +5034,7 @@
     const leido = CT.Duelo.descodificar(duelPayload);
     if (leido.ok) { pendingDuel = leido.duelo; duelIntro(); }
     else duelInvalido(leido.motivo, leido.mode);
-  } else if (!CT.Identidad.reconoce()) bienvenida();
+  } else if (!CT.Identidad.reconoce()) { if (pideEntrada()) entrada(); else bienvenida(); }
   // Abrir el juego (pulsando «Jugar» en la portada) lleva siempre al Inicio: la pantalla
   // que dejó la pestaña no se restaura. Una partida a medias se sigue desde su «Continuar».
   else home();

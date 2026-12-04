@@ -166,6 +166,9 @@ actual es el candidato, sujeto a la elección del titular.
   invitado anónimo de Firebase Authentication, sin correo, contraseña ni nombre real.
 - **Iniciar sesión con Apple** es opcional y solo vincula el invitado para conservar el
   progreso en otro iPhone. El juego no pide a Apple ni nombre ni correo.
+- La primera vez que se abre en iPhone (tras la pregunta de la edad) se elige **«Continuar con
+  Apple»** o **«Jugar como invitado»**. Para revisar sin cuenta, elegir «Jugar como invitado»: todo
+  funciona igual, y Apple sigue disponible después en Atlas → «Tu cuenta y tus datos».
 - **Eliminar la cuenta**: Atlas → «Tu cuenta y tus datos» → eliminar. Pide confirmación; en una
   cuenta de Apple, además, reautentica y revoca el acceso de la app (`revokeAccessToken`).
 - El ranking del reto diario es opcional (se pregunta al terminar el primer reto y se cambia

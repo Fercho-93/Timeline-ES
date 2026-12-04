@@ -76,6 +76,22 @@ async function conEleccion(w, choice) {
   assert.equal(w.localStorage.getItem('continuum-progress-handoff'),null,'quedarse con el de la cuenta no aparta nada');dom.window.close();
 }
 {
+  // Desde la pantalla de entrada (antes de jugar) el invitado está recién creado: si la cuenta de Apple ya
+  // existía, se entra en ella sin preguntar con qué progreso quedarse.
+  const {w,dom,calls}=setup();await w.appleTest.startAccounts(()=>{});
+  assert.equal(w.CONTINUUM.Accounts.appleDisponible,true,'un invitado de iPhone ve la opción de Apple');
+  assert.match(w.CONTINUUM.Accounts.appleButton('data-action="entrada-apple"'),/class="btn account-apple" data-action="entrada-apple">.*account-apple-logo.*Continuar con Apple/s);
+  w.linkWithCredential=async()=>{throw Object.assign(Error('existente'),{code:'auth/credential-already-in-use',credential:{idToken:'credencial-de-la-cuenta'}});};
+  await w.CONTINUUM.Accounts.entraConApple();
+  assert.equal(w.document.querySelector('[data-choose]'),null,'no pregunta con qué progreso quedarse');
+  assert.equal(calls.login,1);assert.equal(w.auth.currentUser.uid,'existing-apple');
+  assert.equal(w.localStorage.getItem('continuum-progress-handoff'),null,'no aparta el progreso vacío del invitado');dom.window.close();
+}
+{
+  const {w,dom}=setup({enabled:false});await w.appleTest.startAccounts(()=>{});
+  assert.equal(w.CONTINUUM.Accounts.appleDisponible,false,'sin Apple en el dispositivo no hay entrada con Apple');dom.window.close();
+}
+{
   // Quedarse con el progreso del móvil: se aparta para subirlo a la cuenta tras recargar.
   const {w,dom,data,calls}=setup();await w.appleTest.startAccounts(()=>{});
   w.CONTINUUM.Storage.setItem('hilo-perfil-v1',JSON.stringify({totals:{hits:42}}));

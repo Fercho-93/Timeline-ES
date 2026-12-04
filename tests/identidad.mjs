@@ -152,5 +152,44 @@ console.log("\nEl nombre que se propone al jugar es siempre el del perfil");
   }
 }
 
+console.log("\nLa entrada del iPhone: Apple o invitado, antes de la bienvenida");
+{
+  // Una cuenta de mentira con lo justo que usa la pantalla de entrada (la real está en js/nube/accounts.js).
+  const conCuenta = ({ apple = true, almacen = {}, entra = async () => {} } = {}) => {
+    const llamadas = { apple: 0 };
+    const w = arrancarJuego({ bienvenida: true, almacen, antes: w => { w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = function () {}; },
+      transformar: (archivo, texto) => archivo.endsWith("js/juego/app.js")
+        ? `window.CONTINUUM.Accounts = { ready: true, appleDisponible: ${apple}, profile: { alias: "Jugador 4821" }, appleButton: a => '<button class="btn account-apple" ' + a + '><span>Continuar con Apple</span></button>', entraConApple: () => { window.__llamadas.apple++; return window.__entra(); } };\n${texto}`
+        : texto });
+    w.__llamadas = llamadas; w.__entra = entra;
+    return w;
+  };
+  {
+    const w = conCuenta();
+    ok("con Apple disponible, la primera pantalla es la entrada", pantalla(w) === "entrada");
+    ok("ofrece Apple con su botón y jugar como invitado", existe(w, '.account-apple[data-action="entrada-apple"]') && existe(w, '[data-action="entrada-invitado"]'));
+    ok("no hay flecha de volver ni barra de abajo", !existe(w, ".home-nav"));
+    click(w, '[data-action="entrada-invitado"]');
+    ok("como invitado se pasa a elegir el nombre", pantalla(w) === "bienvenida");
+    ok("y la elección se recuerda", w.localStorage.getItem("continuum-entrada-elegida-v1") === "invitado");
+    const otra = conCuenta({ almacen: { "continuum-entrada-elegida-v1": "invitado" } });
+    ok("la entrada no vuelve a salir una vez elegida", pantalla(otra) === "bienvenida");
+  }
+  {
+    const w = conCuenta({ entra: async () => { throw Object.assign(Error("cancelado"), { code: "apple/cancelled" }); } });
+    click(w, '[data-action="entrada-apple"]'); await espera(); await espera();
+    ok("«Continuar con Apple» abre la hoja de Apple", w.__llamadas.apple === 1);
+    ok("cancelarla deja en la entrada, sin mensaje de error", pantalla(w) === "entrada" && !w.document.getElementById("entrada-error").textContent);
+    ok("y sin dar la entrada por elegida", w.localStorage.getItem("continuum-entrada-elegida-v1") === null);
+  }
+  {
+    const w = conCuenta({ entra: async () => { throw Error("Sin conexión con Apple."); } });
+    click(w, '[data-action="entrada-apple"]'); await espera(); await espera();
+    ok("si Apple falla, se explica y se puede seguir como invitado", /Sin conexión con Apple/.test(w.document.getElementById("entrada-error").textContent) && existe(w, '[data-action="entrada-invitado"]'));
+  }
+  ok("sin Apple (web, Android o ya con Apple) se va directo a la bienvenida", pantalla(conCuenta({ apple: false })) === "bienvenida");
+  ok("quien ya tiene nombre no ve la entrada", pantalla(conCuenta({ almacen: { "continuum-identidad-v1": JSON.stringify({ nombre: "Lucía" }) } })) === "home");
+}
+
 console.log(`\n${fail} fallos`);
 process.exit(fail ? 1 : 0);
