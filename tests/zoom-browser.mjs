@@ -234,6 +234,8 @@ try {
    await duelPage.locator('[data-action="accept-duel"]').click();
    await duelPage.locator('[data-action="duel-play"]').click();
    // La carta del turno va arriba, sobre la línea; se ve entera y sin el pliegue dorado.
+   // WebKit puede medirla antes de pintarla (salía 0×0): se espera a que esté a la vista.
+   await duelPage.locator('.atlas-hand-section .hand-card.selected').waitFor({state:'visible'});
    const selectedStyle=await duelPage.locator('.atlas-hand-section .hand-card.selected').evaluate(el=>({
      fold:getComputedStyle(el,'::before').display,
      width:el.getBoundingClientRect().width,
