@@ -242,7 +242,7 @@ try {
    // Sin pliegue, Chromium da 'none' y WebKit una cadena vacía (el pseudo-elemento no existe).
    assert.ok(['none',''].includes(selectedStyle.fold),`la carta de la mano no conserva el pliegue dorado (${selectedStyle.fold})`);
    // En una pantalla baja la mesa encoge la carta para que quepa también la línea: legible, pero sin pasar de un cuarto del alto.
-   assert.ok(selectedStyle.width>=100&&selectedStyle.height>=130&&selectedStyle.height<=664*.25,'la carta gana presencia sin dominar la pantalla');
+   assert.ok(selectedStyle.width>=100&&selectedStyle.height>=130&&selectedStyle.height<=664*.25,`la carta gana presencia sin dominar la pantalla (${Math.round(selectedStyle.width)}×${Math.round(selectedStyle.height)})`);
    await duelPage.locator('[data-action="solo-place"]').first().click();
    const dockBox=await duelPage.locator('.placement-dock').boundingBox();
    const timelineBox=await duelPage.locator('.timeline-wrap').boundingBox();
