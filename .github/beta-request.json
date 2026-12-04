@@ -1,9 +1,9 @@
 {
   "version": "0.1.1",
-  "cache": 906,
+  "cache": 907,
   "platforms": [
     "ios"
   ],
   "upload_testflight": true,
-  "reason": "Versión candidata para la App Store con pantalla de entrada: «Continuar con Apple» o «Jugar como invitado» antes de jugar"
+  "reason": "Versión candidata para la App Store: entrada con Apple o invitado, ranking preguntado al registrarse, «Proteger con Face ID» en Ajustes y sin versión instalada a la vista"
 }
