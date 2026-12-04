@@ -1,9 +1,9 @@
 {
   "version": "0.1.1",
-  "cache": 904,
+  "cache": 906,
   "platforms": [
     "ios"
   ],
   "upload_testflight": true,
-  "reason": "Versión candidata para la App Store: arrastrar texto seleccionado ya no abre la pantalla de fallo, más las pruebas de reglas y de navegador al día tras el stress test"
+  "reason": "Versión candidata para la App Store con pantalla de entrada: «Continuar con Apple» o «Jugar como invitado» antes de jugar"
 }
