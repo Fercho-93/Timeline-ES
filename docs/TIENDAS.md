@@ -228,9 +228,8 @@ las respuestas.
 
 **Lo que no se marca, y por qué:**
 - *Información de contacto* (nombre, correo, teléfono, dirección): el juego no la pide. Con Apple
-  se recibe solo el identificador, no el nombre ni el correo. Excepción a decidir con la revisión
-  legal: las cuentas de Apple vinculadas antes del 10 de octubre de 2026 pudieron entregar un correo
-  que Firebase conserva y el juego no usa.
+  se recibe solo el identificador, no el nombre ni el correo. (Los correos que Apple pudo entregar
+  antes del 10 de octubre de 2026 desaparecieron con el borrado del lanzamiento, el 4 de diciembre.)
 - *Identificador del dispositivo*: no mientras los avisos del móvil sigan apagados. Si se activan,
   marcar «Identificadores → ID del dispositivo» (funcionalidad, vinculado, sin rastreo).
 - *Diagnóstico*: no hay informes automáticos. El comentario de Ajustes abre un correo que la

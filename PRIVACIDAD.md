@@ -1,6 +1,6 @@
 # Privacidad de Continuum
 
-Versión 2 · Actualizada el 9 de noviembre de 2026.
+Versión 2 · Actualizada el 4 de diciembre de 2026.
 
 Esta página explica qué datos trata Continuum, para qué, con quién se comparten, cuánto tiempo se guardan y cómo puedes decidir sobre ellos. Continuum no tiene publicidad, no usa analítica de terceros y no vende ni cede datos a nadie con fines comerciales.
 
@@ -46,7 +46,7 @@ Se guardan en Firestore (de Google) y en el propio dispositivo: el alias y el av
 
 ## Acceso con Apple (opcional)
 
-En la app de iPhone puedes entrar con tu cuenta de Apple para conservar el progreso si cambias de móvil. El juego no pide a Apple tu nombre ni tu correo: solo recibe el identificador que Apple asigna a esta app. Si vinculaste tu cuenta antes del 10 de octubre de 2026, Apple pudo facilitar entonces un correo (el real o uno de reenvío privado) que Firebase conserva en el registro de acceso; el juego no lo usa ni lo muestra, y se borra al eliminar la cuenta. Los tokens de Apple no se guardan en el dispositivo.
+En la app de iPhone puedes entrar con tu cuenta de Apple para conservar el progreso si cambias de móvil. El juego no pide a Apple tu nombre ni tu correo: solo recibe el identificador que Apple asigna a esta app. Los tokens de Apple no se guardan en el dispositivo.
 
 Si al vincular una cuenta de Apple esta ya tenía progreso, eliges cuál conservar; el invitado descartado se borra del servidor. Al eliminar tu cuenta, Apple te pide confirmar y el juego revoca su acceso a tu cuenta de Apple.
 

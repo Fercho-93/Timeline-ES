@@ -149,10 +149,7 @@ Naturaleza y Geografía; Entretenimiento, Ciencia y Gran mezcla temporal están 
       [TIENDAS.md](TIENDAS.md#decisión-del-titular-21-de-octubre-de-2026-gratis-al-lanzar-ventas-más-adelante)).
 - [ ] Play Console: declararse «no comerciante» al crear la ficha.
 - [ ] (Futuro, solo si compensa) Lanzar las compras (colecciones y mazos): condiciones de venta, política de privacidad sin «no hay compras» y con una sección «Compras» (cobran Apple o Google; el juego no ve datos de pago; qué se guarda para desbloquear y restaurar), restauración de compras, reglas de menores de las tiendas. Antes: ser comerciante, NIF y dirección física públicos y gestoría (ver `docs/TIENDAS.md`).
-- [ ] Revisión legal (por un abogado: los textos publicados son borradores, no asesoramiento
-      jurídico) de la política de privacidad, las condiciones de uso, el aviso legal, la página de
-      soporte, la de borrado de cuenta, los plazos de conservación y las declaraciones de cada
-      tienda.
+- [x] Revisión legal: decisión del titular (4 de diciembre de 2026) de publicar sin abogado, tras una revisión de coherencia de privacidad, condiciones y aviso legal con el comportamiento de la app. Riesgo asumido: art. 10 LSSI (NIF y domicilio en el aviso legal).
 - [ ] Rellenar los cuestionarios de edad, público objetivo, «Privacidad de la app» y «Seguridad de los
       datos» con las respuestas de [TIENDAS.md](TIENDAS.md) al crear las fichas.
 - [ ] Capturas reales desde una compilación final e icono definitivo.
@@ -160,7 +157,7 @@ Naturaleza y Geografía; Entretenimiento, Ciencia y Gran mezcla temporal están 
 - [ ] Validar comprensión, repetición y disposición a pagar con testers.
 - [ ] Decidir la monetización después de la beta; si se venden mazos, compras oficiales,
       restauración, reembolsos y validación en servidor.
-- [ ] **Empezar de cero al salir a la App Store** (decidido por el titular; ya solo prueba él la beta). Preparado:
+- [x] **Empezar de cero al salir a la App Store** (borrado hecho el 4 de diciembre de 2026) (decidido por el titular; ya solo prueba él la beta). Preparado:
       `SEASON` = `launch-2` en `js/jugador/account-storage.js` (las reglas aceptan las dos temporadas) y
       `audience: 'public'` en `js/nube/deployment.js`. Orden el día de publicar:
       1. Subir la beta con esos cambios, instalarla y probar sin App Check obligatorio.
