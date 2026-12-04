@@ -156,10 +156,10 @@ console.log("\nLa entrada del iPhone: Apple o invitado, antes de la bienvenida")
 {
   // Una cuenta de mentira con lo justo que usa la pantalla de entrada (la real está en js/nube/accounts.js).
   const conCuenta = ({ apple = true, almacen = {}, entra = async () => {} } = {}) => {
-    const llamadas = { apple: 0 };
+    const llamadas = { apple: 0, ranking: 0 };
     const w = arrancarJuego({ bienvenida: true, almacen, antes: w => { w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = function () {}; },
       transformar: (archivo, texto) => archivo.endsWith("js/juego/app.js")
-        ? `window.CONTINUUM.Accounts = { ready: true, appleDisponible: ${apple}, profile: { alias: "Jugador 4821" }, appleButton: a => '<button class="btn account-apple" ' + a + '><span>Continuar con Apple</span></button>', entraConApple: () => { window.__llamadas.apple++; return window.__entra(); } };\n${texto}`
+        ? `window.CONTINUUM.Accounts = { ready: true, appleDisponible: ${apple}, profile: { alias: "Jugador 4821" }, appleButton: a => '<button class="btn account-apple" ' + a + '><span>Continuar con Apple</span></button>', entraConApple: () => { window.__llamadas.apple++; return window.__entra(); }, preguntaRanking: () => { window.__llamadas.ranking++; } };\n${texto}`
         : texto });
     w.__llamadas = llamadas; w.__entra = entra;
     return w;
@@ -172,6 +172,9 @@ console.log("\nLa entrada del iPhone: Apple o invitado, antes de la bienvenida")
     click(w, '[data-action="entrada-invitado"]');
     ok("como invitado se pasa a elegir el nombre", pantalla(w) === "bienvenida");
     ok("y la elección se recuerda", w.localStorage.getItem("continuum-entrada-elegida-v1") === "invitado");
+    ok("todavía no se ha preguntado por el ranking", w.__llamadas.ranking === 0);
+    escribeNombre(w, "Lucía"); await new Promise(r => setTimeout(r, 600));
+    ok("nada más elegir el nombre se pregunta si aparecer en el ranking", w.__llamadas.ranking === 1 && pantalla(w) === "home");
     const otra = conCuenta({ almacen: { "continuum-entrada-elegida-v1": "invitado" } });
     ok("la entrada no vuelve a salir una vez elegida", pantalla(otra) === "bienvenida");
   }

@@ -115,14 +115,14 @@
           <input id="ajuste-volumen-efectos" type="range" min="0" max="100" step="5" value="${Math.max(0, Math.min(100, Number(s.sfxVolume) || 0))}" data-settings-action="sfx-volume">
         </div>
       </section>
+      ${window.CONTINUUM.Bloqueo?.ajuste?.() || ""}
 
-      </div><details class="settings-section settings-support"><summary><span><b>Versión y conexión</b><small>Uso sin conexión e información de la aplicación</small></span><i aria-hidden="true">+</i></summary><div class="settings-support-body">
-        <p class="hint">Versión instalada: ${CT.escapeHtml(CT.APP_VERSION || "desconocida")}</p>
+      </div><details class="settings-section settings-support"><summary><span><b>Sin conexión</b><small>Qué funciona sin internet</small></span><i aria-hidden="true">+</i></summary><div class="settings-support-body">
         <p class="hint">Las partidas locales y las cartas ya descargadas funcionan sin conexión. Las salas, duelos por turnos, ranking y comentarios necesitan conexión. Si una ilustración no aparece, recarga cuando tengas internet.</p>
       </div></details>
 
       ${window.CONTINUUM?.Accounts?.ready ? `<details class="settings-section settings-support settings-privacy"><summary><span><b>Privacidad y ranking</b><small>Tu cuenta, tus datos y quién los ve</small></span><i aria-hidden="true">+</i></summary><div class="settings-support-body">
-        <p class="hint" style="text-align:left">Puedes registrarte con Google, con Apple o con tu correo electrónico. Así tu progreso (partidas, aciertos, logros y retos diarios) se guarda en tu cuenta y lo recuperas si cambias de móvil. Solo guardamos lo necesario para identificar tu cuenta; nunca publicamos tu correo.</p>
+        <p class="hint" style="text-align:left">Tu progreso (partidas, aciertos, logros y retos diarios) se guarda en tu cuenta sin pedirte correo ni nombre real. En iPhone puedes entrar con Apple para recuperarlo si cambias de móvil (Atlas → Tu cuenta y tus datos).</p>
         <p class="hint" style="text-align:left">El ranking del reto diario es público y opcional: solo apareces si lo decides, con tu nombre de perfil, avatar, aciertos y tiempo. Puedes salir de él cuando quieras.</p>
         <label class="opt-row"><span>Aparecer en el ranking público <small>Nombre de perfil, avatar, aciertos y tiempo</small></span><input type="checkbox" data-ranking-toggle ${window.CONTINUUM.Accounts.rankingPublico === true ? "checked" : ""}></label>
         <p class="hint" style="text-align:left"><a href="privacidad.html" target="_blank" rel="noopener noreferrer">Política de privacidad</a> · <a href="borrar-cuenta.html" target="_blank" rel="noopener noreferrer">Cómo borrar tus datos</a> (en el juego: Atlas → Tu cuenta y tus datos).</p>

@@ -52,7 +52,7 @@ Si al vincular una cuenta de Apple esta ya tenía progreso, eliges cuál conserv
 
 ## Ranking (opcional)
 
-Al terminar tu primer reto diario se te pregunta si quieres aparecer en el ranking; puedes cambiarlo cuando quieras en Ajustes o en el Atlas. Sin aceptar no se publica nada. Si aceptas, cualquier jugador puede ver tu alias, tu avatar, tus aciertos y el tiempo que tardaste en el reto diario, del día y de la semana, y cuántas cartas has descubierto (en total, en Grandes colecciones y en Retos rápidos). Si dejas de aparecer, se retiran todas tus filas, también las de días y semanas anteriores. Los resultados los declara el juego en el dispositivo; no son una clasificación competitiva validada.
+Al elegir tu nombre se te pregunta si quieres aparecer en el ranking (si entonces no contestas, se vuelve a preguntar al terminar tu primer reto diario); puedes cambiarlo cuando quieras en Ajustes o en el Atlas. Sin aceptar no se publica nada. Si aceptas, cualquier jugador puede ver tu alias, tu avatar, tus aciertos y el tiempo que tardaste en el reto diario, del día y de la semana, y cuántas cartas has descubierto (en total, en Grandes colecciones y en Retos rápidos). Si dejas de aparecer, se retiran todas tus filas, también las de días y semanas anteriores. Los resultados los declara el juego en el dispositivo; no son una clasificación competitiva validada.
 
 **Base jurídica:** tu consentimiento (art. 6.1.a del RGPD), que puedes retirar en cualquier momento.
 
@@ -92,7 +92,7 @@ Si das permiso al crear o aceptar un duelo, el navegador puede mostrar un aviso 
 
 ## Datos en tu dispositivo
 
-El juego guarda en el almacenamiento del navegador o de la app tu progreso, tus ajustes, la sesión de Firebase y, si juegas en un solo móvil, los nombres de los jugadores recientes. También puede guardar los nombres e identificadores de tus rivales para los duelos. Las copias de seguridad del sistema (de Google en Android o de iCloud en iPhone) pueden incluir estos datos y restaurarlos. Si el guardado falla, el juego te ofrece descargar una copia de tu progreso en un archivo.
+El juego guarda en el almacenamiento del navegador o de la app tu progreso, tus ajustes, la sesión de Firebase y, si juegas en un solo móvil, los nombres de los jugadores recientes. También puede guardar los nombres e identificadores de tus rivales para los duelos. Las copias de seguridad del sistema (de Google en Android o de iCloud en iPhone) pueden incluir estos datos y restaurarlos. Si el guardado falla, el juego te ofrece descargar una copia de tu progreso en un archivo. Si en la app de iPhone activas «Proteger con Face ID», ese ajuste también se guarda solo en el dispositivo: el reconocimiento lo hace el propio iPhone y el juego no recibe ningún dato de tu cara.
 
 ## Alojamiento y servicios técnicos
 

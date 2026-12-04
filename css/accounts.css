@@ -130,3 +130,9 @@ html body #app[data-screen][data-screen][data-screen][data-screen][data-screen] 
 #app .entrada-opciones { display: grid; gap: 10px; width: 100%; max-width: 340px; }
 #app .entrada-opciones .btn { width: 100%; min-height: 50px; font-size: 1.05rem; }
 #app .entrada .hint { max-width: 340px; }
+/* «Proteger con Face ID»: la capa que tapa el juego hasta desbloquear (js/jugador/bloqueo.js). */
+.bloqueo-faceid { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: calc(var(--safe-top, 0px) + 24px) 24px calc(var(--safe-bottom, 0px) + 24px); background: var(--paper); color: var(--ink); }
+.bloqueo-faceid-panel { display: grid; justify-items: center; gap: 14px; max-width: 340px; width: 100%; text-align: center; }
+.bloqueo-faceid-emblema { width: 140px; height: auto; }
+.bloqueo-faceid h1 { margin: 0; font-size: 1.7rem; }
+.bloqueo-faceid p { margin: 0; }

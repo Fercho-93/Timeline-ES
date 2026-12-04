@@ -634,7 +634,7 @@
         <button class="btn btn-primary btn-block" type="submit">Empezar a jugar <span aria-hidden="true">→</span></button>
       </form>
       <p class="hint" id="bienvenida-pista">Toca el avatar para elegirlo. Podrás cambiarlo después.</p>
-      <p class="hint bienvenida-datos" id="bienvenida-datos">Tu progreso se guarda en un servidor junto a tu apodo, sin pedirte correo ni nombre real. El ranking es opcional: te preguntaremos al terminar tu primer reto diario. <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a> · <a href="terminos.html" target="_blank" rel="noopener">Condiciones</a></p>
+      <p class="hint bienvenida-datos" id="bienvenida-datos">Tu progreso se guarda en un servidor junto a tu apodo, sin pedirte correo ni nombre real. El ranking es opcional: te lo preguntamos ahora y podrás cambiarlo después en Ajustes. <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a> · <a href="terminos.html" target="_blank" rel="noopener">Condiciones</a></p>
     </section></div>`);
   }
 
@@ -720,6 +720,9 @@
       return;
     }
     bienvenidaNombre = "";
+    // Recién registrado se pregunta si quiere aparecer en el ranking público (el diálogo avisa de que se cambia en
+    // Ajustes). No sale con menos de 14 años sin permiso, sin cuenta o si ya contestó (accounts.js, askRanking).
+    setTimeout(() => CT.Accounts?.preguntaRanking?.(), 400);
     // Con el nombre puesto se entra en Inicio. La guía no se abre sola: está en la barra de
     // abajo (y en «Ver el manual», bajo «Jugar» en la portada) para quien quiera verla.
     home();

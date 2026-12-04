@@ -1,10 +1,10 @@
 // La pantalla principal de la app de iPhone: carga el juego y registra las piezas nativas (Apple, App
-// Attest, salas cercanas y Wi-Fi).
+// Attest, Face ID, salas cercanas y Wi-Fi).
 import UIKit
 import Capacitor
 
 // Capacitor solo descubre los plugins de npm: los que viven en el propio proyecto
-// (`LocalPeer`, `LocalLanSignal`, `AppleSignIn`, `AppAttestation`) hay que registrarlos aquí a mano, como hace Android en
+// (`LocalPeer`, `LocalLanSignal`, `AppleSignIn`, `AppAttestation`, `BiometricLock`) hay que registrarlos aquí a mano, como hace Android en
 // MainActivity.
 class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
@@ -17,5 +17,6 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(LocalLanSignalPlugin())
         bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(AppAttestationPlugin())
+        bridge?.registerPluginInstance(BiometricLockPlugin())
     }
 }

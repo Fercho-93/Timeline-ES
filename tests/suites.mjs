@@ -71,6 +71,7 @@ export const SUITES = {
     "tests/revancha-local.mjs",
     "tests/qr-local.mjs",
     "tests/camera-permissions.mjs",
+    "tests/bloqueo-faceid.mjs",
     "tests/cifras.mjs",
     "tests/cartera.mjs",
     "tests/colecciones-publicadas.mjs",

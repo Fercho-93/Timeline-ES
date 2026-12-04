@@ -57,7 +57,7 @@ function periods(records, now = new Date()) {
   };
 }
 function readRecords() { try { return JSON.parse(CT.Storage.getItem(R) || '{}'); } catch { return {}; } }
-// ¿Aparece quien juega en el ranking público? Se pregunta al terminar su primer reto diario y la respuesta
+// ¿Aparece quien juega en el ranking público? Se pregunta al elegir su nombre (y, si no contestó, al terminar su primer reto diario); la respuesta
 // viaja con su progreso (dentro de los retos), así que vale en cualquier móvil con la misma cuenta. Sin
 // decidir, no se publica nada: ni aciertos, ni tiempo, ni nombre.
 const rankingPublico = () => { const v = readRecords().rankingPublico; return v === true ? true : v === false ? false : null; };
@@ -843,7 +843,7 @@ async function removeAccount() {
 export async function startAccounts(callback) {
   startGame=callback;
   CT.Bloqueos={has:uid=>blocked.has(String(uid)),reload:loadBlocked};
-  CT.Accounts={get ready(){return ready;},get appleDisponible(){return appleNativeEnabled && !appleUser(identity);},appleButton,entraConApple:()=>signInApple({preguntar:false}),get user(){return identity;},get profile(){return profile;},card:accountCard,flush,renombra:alias=>rename(alias),sincronizaAvatar:syncAvatar,cargaAvatares:loadAvatars,get rankingPublico(){return rankingPublico();},setRanking};
+  CT.Accounts={get ready(){return ready;},get appleDisponible(){return appleNativeEnabled && !appleUser(identity);},appleButton,preguntaRanking:askRanking,entraConApple:()=>signInApple({preguntar:false}),get user(){return identity;},get profile(){return profile;},card:accountCard,flush,renombra:alias=>rename(alias),sincronizaAvatar:syncAvatar,cargaAvatares:loadAvatars,get rankingPublico(){return rankingPublico();},setRanking};
   await auth.authStateReady();
   await setPersistence(auth,browserLocalPersistence);
   onAuthStateChanged(auth,u=>{

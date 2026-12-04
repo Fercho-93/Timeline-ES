@@ -62,7 +62,7 @@
     if (!otraVez && estado()) return Promise.resolve(estado());
     if (preguntando) return preguntando;
     preguntando = (async () => {
-      const mayor = await paso("¿Tienes 14 años o más?", "Lo preguntamos una vez para saber si puedes jugar online y aparecer en el ranking. La respuesta se guarda solo en este dispositivo.", "Sí, 14 o más", "No, tengo menos de 14");
+      const mayor = await paso("¿Tienes 14 años o más?", "Lo preguntamos una vez para saber si puedes jugar online y aparecer en el ranking. La respuesta se guarda solo en este dispositivo y puedes cambiarla después en Ajustes.", "Sí, 14 o más", "No, tengo menos de 14");
       if (mayor) { fijar("mayor"); return "mayor"; }
       const permiso = await paso("¿Tienes permiso de tu madre, padre o tutor?", "Con menos de 14 años necesitas su permiso para jugar online y aparecer en el ranking. Sin él, Continuum funciona igual sin conexión: tu progreso se guarda solo en este dispositivo.", "Sí, tengo su permiso", "No, jugar sin conexión");
       fijar(permiso ? "permiso" : "menor");

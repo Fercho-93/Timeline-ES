@@ -118,6 +118,7 @@ cuando hacen falta.
 | `identidad.js`, `avatares.js` | El nombre y el dibujo (avatar) del jugador. |
 | `moderacion.js` | Filtro de nombres ofensivos o reservados y botón «Denunciar» junto a los nombres ajenos. |
 | `edad.js` | Pregunta una vez si quien juega tiene 14 años o más (o el permiso de sus padres). Sin permiso, el juego funciona sin conexión y sin ranking. |
+| `bloqueo.js` | «Proteger con Face ID» en la app de iPhone: el interruptor de Ajustes y la capa que tapa el juego al abrirlo (o al volver tras un minuto fuera) hasta desbloquear con la cara o el código. Usa el plugin nativo `BiometricLockPlugin.swift`. |
 | `enciclopedia.js` | La Enciclopedia: las cartas de cada mazo, con su lámina cuando ya se ha descubierto. |
 | `cartera.js` | Decide a qué mazos tiene acceso cada jugador. Hoy todos están abiertos. |
 | `recent-players.js` | Los nombres de las últimas personas con las que se jugó en el mismo móvil. |
@@ -264,6 +265,7 @@ Lo importante está en `ios/App/App/`:
 | `AppDelegate.swift`, `MainViewController.swift` | Arrancan la app y registran las piezas nativas de abajo. |
 | `AppleSignInPlugin.swift` | «Iniciar sesión con Apple». |
 | `AppAttestationPlugin.swift` | App Attest: Apple certifica que la app es la original (para App Check). |
+| `BiometricLockPlugin.swift` | Face ID (o el código del iPhone) para «Proteger con Face ID» (`js/jugador/bloqueo.js`). |
 | `LocalPeerPlugin.swift` | Salas cercanas entre iPhones sin Wi-Fi (la tecnología de AirDrop). |
 | `LocalLanSignalPlugin.swift` | Ayuda a dos móviles de la misma Wi-Fi a encontrarse. |
 | `Info.plist`, `App.entitlements` | Permisos que pide la app (cámara, red local) y capacidades (Apple, App Attest, enlaces). |

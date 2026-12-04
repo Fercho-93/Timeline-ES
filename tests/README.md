@@ -69,6 +69,7 @@ Columna «Dónde»: **test** = `npm test`; **reglas** = `npm run test:reglas` (e
 | `avatar-propio.mjs` | test | El avatar elegido en el Atlas es el que aparece en las partidas. |
 | `avatares-duelos.mjs` | test | Un mismo UID conserva su avatar entre partidas, tamaños y cambios de alias. |
 | `board-fit-browser.mjs` | navegador | La mesa cabe al 100 % en móviles de distintos tamaños en todos los formatos. |
+| `bloqueo-faceid.mjs` | test | «Proteger con Face ID»: solo en iPhone, capa al abrir y al volver tras un minuto, activarlo o quitarlo pide la cara, se retira solo si el iPhone ya no puede autenticar, y el plugin nativo con su permiso. |
 | `borrado-cuenta.mjs` | test | El borrado de cuenta del servidor (`functions/account-purge.js`) con una base en memoria: borra todo lo de la cuenta, incluidas las filas de ranking y subcolecciones, sin tocar otras cuentas, y a la vez (no fila a fila). |
 | `build-movil.mjs` | test | `npm run build` deja un `dist/` completo y sincronizado con `capacitor.config.json`. |
 | `camera-permissions.mjs` | test | Las declaraciones de cámara de iOS y Android que necesita leer un QR. |
