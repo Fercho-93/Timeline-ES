@@ -13,7 +13,7 @@ enviarla.
 
 - Nombre: **Continuum**.
 - Identificador: `com.continuum.game` (estable: cambiarlo equivale a publicar otra app).
-- Versión de la app: `1.0`, la del lanzamiento en la App Store (`versionName` en `android/app/build.gradle` y
+- Versión de la app: `1.0.1` (la 1.0 salió en la App Store el 5 de diciembre de 2026) (`versionName` en `android/app/build.gradle` y
   `MARKETING_VERSION` en el proyecto de Xcode).
 - Colecciones del lanzamiento: de Grandes colecciones, **solo Historia, Naturaleza y Geografía**
   (decisión del titular, 15 de noviembre de 2026). Entretenimiento, Ciencia y Gran mezcla temporal

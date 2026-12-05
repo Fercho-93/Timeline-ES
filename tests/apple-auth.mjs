@@ -10,6 +10,7 @@ function setup({enabled = true, ios = true, apple = false} = {}) {
   const u = {uid:'guest',isAnonymous:!apple,providerData:apple?[{providerId:'apple.com'}]:[],getIdToken:async()=>''};
   const auth = {currentUser:u,authStateReady:async()=>{}};
   let listener;
+  const spent = new Set();
   const calls = {authorize:0,link:0,login:0,logout:0,reauth:0,revoke:[],deleted:0,batch:0};
   data.set('playerProfiles/guest',{alias:'Player 1234',avatar:'compass',season:'launch-1',privacyVersion:1});
   w.Capacitor = {isNativePlatform:()=>ios,getPlatform:()=>ios?'ios':'web',Plugins:{AppleSignIn:{availability:async()=>({enabled}),authorize:async()=>{calls.authorize++;return {idToken:'apple-token',rawNonce:'random-request-nonce',authorizationCode:'codigo-apple'};}}}};
@@ -17,8 +18,8 @@ function setup({enabled = true, ios = true, apple = false} = {}) {
   Object.assign(w,{auth,db:{},firebaseApp:{id:'app'},appleReloads:0,browserLocalPersistence:{},setPersistence:async()=>{},signInAnonymously:async()=>({user:u}),onAuthStateChanged:(_,fn)=>{listener=fn;},doc:(_,...parts)=>parts.join('/'),getDocFromServer:async key=>snap(key),serverTimestamp:()=>123,
     runTransaction:async(_,fn)=>fn({get:async key=>snap(key),set:(key,value)=>data.set(key,value),delete:key=>data.delete(key)}),
     OAuthProvider:class {constructor(id){assert.equal(id,'apple.com');}credential(value){assert.equal(value.rawNonce,'random-request-nonce');return value;}static credentialFromError(error){return error.credential||null;}},
-    linkWithCredential:async(user,credential)=>{calls.link++;assert.equal(credential.idToken,'apple-token');user.providerData=[{providerId:'apple.com'}];user.isAnonymous=false;listener?.(user);return {user};},
-    signInWithCredential:async(_,credential)=>{calls.login++;assert.equal(credential.idToken,'credencial-de-la-cuenta','nunca se reutiliza el token de Apple ya gastado al vincular');if(w.loginFails)throw Error('falla');auth.currentUser={...u,uid:'existing-apple',providerData:[{providerId:'apple.com'}]};listener?.(auth.currentUser);return {user:auth.currentUser};},
+    linkWithCredential:async(user,credential)=>{calls.link++;spent.add(credential);assert.equal(credential.idToken,'apple-token');user.providerData=[{providerId:'apple.com'}];user.isAnonymous=false;listener?.(user);return {user};},
+    signInWithCredential:async(_,credential)=>{calls.login++;calls.loginToken=credential.idToken;assert.ok(!spent.has(credential),'nunca se reutiliza el token de Apple ya gastado al vincular');if(w.loginFails)throw Error('falla');auth.currentUser={...u,uid:'existing-apple',providerData:[{providerId:'apple.com'}]};listener?.(auth.currentUser);return {user:auth.currentUser};},
     signOut:async()=>{calls.logout++;auth.currentUser=null;listener?.(null);},
     reauthenticateWithCredential:async(user,credential)=>{calls.reauth++;assert.equal(credential.idToken,'apple-token');},
     revokeAccessToken:async(_,code)=>{calls.revoke.push(code);if(w.revokeFails)throw Error('sin red al revocar');},
@@ -76,16 +77,34 @@ async function conEleccion(w, choice) {
   assert.equal(w.localStorage.getItem('continuum-progress-handoff'),null,'quedarse con el de la cuenta no aparta nada');dom.window.close();
 }
 {
-  // Desde la pantalla de entrada (antes de jugar) el invitado está recién creado: si la cuenta de Apple ya
-  // existía, se entra en ella sin preguntar con qué progreso quedarse.
+  // Desde la pantalla de entrada (antes de jugar) el invitado está recién creado: no se vincula, se entra con
+  // Apple directamente, en su cuenta si ya existía, con una sola hoja de Apple y sin preguntar nada.
   const {w,dom,calls}=setup();await w.appleTest.startAccounts(()=>{});
   assert.equal(w.CONTINUUM.Accounts.appleDisponible,true,'un invitado de iPhone ve la opción de Apple');
   assert.match(w.CONTINUUM.Accounts.appleButton('data-action="entrada-apple"'),/class="btn account-apple" data-action="entrada-apple">.*account-apple-logo.*Continuar con Apple/s);
-  w.linkWithCredential=async()=>{throw Object.assign(Error('existente'),{code:'auth/credential-already-in-use',credential:{idToken:'credencial-de-la-cuenta'}});};
   await w.CONTINUUM.Accounts.entraConApple();
+  assert.equal(calls.link,0,'no intenta vincular el invitado vacío');
+  assert.equal(calls.authorize,1,'una sola hoja de Apple');
+  assert.equal(calls.login,1);assert.equal(calls.loginToken,'apple-token');assert.equal(w.auth.currentUser.uid,'existing-apple');
   assert.equal(w.document.querySelector('[data-choose]'),null,'no pregunta con qué progreso quedarse');
-  assert.equal(calls.login,1);assert.equal(w.auth.currentUser.uid,'existing-apple');
+  assert.equal(calls.batch,1,'se borran los datos del invitado');assert.equal(calls.deleted,1,'y su usuario');
   assert.equal(w.localStorage.getItem('continuum-progress-handoff'),null,'no aparta el progreso vacío del invitado');dom.window.close();
+}
+{
+  // Si Apple falla tras borrar los datos del invitado, se le rehace el perfil y se puede seguir jugando.
+  const {w,dom,data}=setup();await w.appleTest.startAccounts(()=>{});
+  w.loginFails=true;
+  await assert.rejects(w.CONTINUUM.Accounts.entraConApple(),/falla/);
+  assert.equal(w.auth.currentUser.uid,'guest');assert.ok(w.CONTINUUM.Accounts.profile,'el invitado conserva un perfil');dom.window.close();
+}
+{
+  // Lo que pasó en el iPhone: al vincular desde el Atlas una cuenta de Apple que ya existe, el error de Firebase
+  // no trae la credencial de esa cuenta. En vez de fallar, se pide a Apple una autorización nueva y se entra.
+  const {w,dom,calls}=setup();await w.appleTest.startAccounts(()=>{});
+  w.linkWithCredential=async(user,credential)=>{calls.link++;throw Object.assign(Error('existente'),{code:'auth/credential-already-in-use'});};
+  await conEleccion(w,'cuenta');
+  assert.equal(calls.authorize,2,'segunda hoja de Apple, con su propio nonce');
+  assert.equal(calls.login,1);assert.equal(w.auth.currentUser.uid,'existing-apple');assert.equal(w.appleReloads,1);dom.window.close();
 }
 {
   const {w,dom}=setup({enabled:false});await w.appleTest.startAccounts(()=>{});

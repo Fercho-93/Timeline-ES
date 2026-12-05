@@ -509,33 +509,43 @@ async function signInApple({ preguntar = true } = {}) {
   if (CT.isSessionActive?.()) throw Error('Sal de la partida antes de acceder con Apple.');
   if (!appleNativeEnabled) throw Object.assign(Error('Apple no está disponible en este dispositivo.'),{code:'apple/unavailable'});
   await flush();
-  const result = await window.Capacitor.Plugins.AppleSignIn.authorize();
-  if (!result?.idToken || !result?.rawNonce) throw Error('Apple no devolvió una identidad válida.');
-  const credential = new OAuthProvider('apple.com').credential({idToken:result.idToken,rawNonce:result.rawNonce});
+  const credential = await appleCredential();
   authChanging = true;
+  // El invitado de este móvil se descarta de verdad: sus datos del servidor se borran mientras aún es él quien
+  // escribe (las reglas solo dejan borrar lo propio) y, ya dentro de la cuenta de Apple, se elimina su usuario.
+  const guest = auth.currentUser;
+  const discardGuest = async () => { clearTimeout(timer); if (guest?.isAnonymous) await purgeServerData(guest.uid, profile?.aliasKey).catch(error => console.warn('No se pudo borrar el invitado', error)); };
+  const forgetGuest = async () => { if (!guest?.isAnonymous) return; await deleteUser(guest).catch(() => {}); forgetLocalDuels(guest.uid); try { const prefix = `continuum-account:${CT.AccountStorage.season}:${guest.uid}:`; for (const key of Object.keys(localStorage)) if (key.startsWith(prefix)) localStorage.removeItem(key); } catch {} };
   try {
     let signed;
-    try { signed = await linkWithCredential(auth.currentUser, credential); }
-    catch (error) {
-      if (error.code !== 'auth/credential-already-in-use') throw error;
-      // La cuenta ya existía con su propio progreso: se pregunta cuál conservar. Nunca se mezclan.
-      const choice = preguntar ? await chooseProgress('apple.com') : 'cuenta';
-      if (!choice) throw Object.assign(Error('Cancelado'), {code:'apple/cancelled'});
-      // El token de Apple es de un solo uso y ya se gastó al intentar vincular: reutilizarlo hace que Firebase
-      // lo rechace por duplicado (auth/missing-or-invalid-nonce). El propio error trae la credencial lista
-      // para iniciar sesión con esa cuenta.
-      const existing = OAuthProvider.credentialFromError(error);
-      if (!existing) throw Error('No se pudo entrar con esa cuenta de Apple. Vuelve a intentarlo.');
-      if (choice === 'movil') { const {progress, records} = payload(); try { localStorage.setItem(HANDOFF, JSON.stringify({progress, records, at: Date.now()})); } catch {} }
-      // El invitado de este móvil se descarta de verdad: sus datos del servidor se borran mientras
-      // aún es él quien escribe (las reglas solo dejan borrar lo propio) y, ya dentro de la cuenta de
-      // Apple, se elimina su usuario. Si se eligió su progreso, viaja en el traspaso local de arriba.
-      const guest = auth.currentUser;
-      clearTimeout(timer);
-      if (guest?.isAnonymous) await purgeServerData(guest.uid, profile?.aliasKey).catch(error => console.warn('No se pudo borrar el invitado', error));
-      try { signed = await signInWithCredential(auth, existing); }
-      catch (failure) { try { localStorage.removeItem(HANDOFF); } catch {} throw failure; }
-      if (guest?.isAnonymous) { await deleteUser(guest).catch(() => {}); forgetLocalDuels(guest.uid); try { const prefix = `continuum-account:${CT.AccountStorage.season}:${guest.uid}:`; for (const key of Object.keys(localStorage)) if (key.startsWith(prefix)) localStorage.removeItem(key); } catch {} }
+    if (!preguntar) {
+      // Pantalla de entrada: el invitado acaba de nacer y no tiene progreso que conservar. No se vincula: se entra
+      // con Apple directamente (en su cuenta si ya existía; si no, Firebase la crea), con una sola hoja de Apple.
+      await discardGuest();
+      try { signed = await signInWithCredential(auth, credential); }
+      catch (failure) {
+        // Si Apple falla después de borrar sus datos, el invitado sigue siendo quien juega: se le rehace el perfil.
+        if (guest && auth.currentUser?.uid === guest.uid) profile = await ensureProfile(guest.uid).catch(() => profile);
+        throw failure;
+      }
+      await forgetGuest();
+    } else {
+      try { signed = await linkWithCredential(auth.currentUser, credential); }
+      catch (error) {
+        if (error.code !== 'auth/credential-already-in-use') throw error;
+        // La cuenta ya existía con su propio progreso: se pregunta cuál conservar. Nunca se mezclan.
+        const choice = await chooseProgress('apple.com');
+        if (!choice) throw Object.assign(Error('Cancelado'), {code:'apple/cancelled'});
+        // El token de Apple es de un solo uso y ya se gastó al intentar vincular: reutilizarlo hace que Firebase lo
+        // rechace por duplicado (auth/missing-or-invalid-nonce). A veces el error trae la credencial de esa cuenta;
+        // en el iPhone, con el nonce de Apple, suele llegar vacía: entonces se pide a Apple una autorización nueva.
+        const existing = OAuthProvider.credentialFromError(error) || await appleCredential();
+        if (choice === 'movil') { const {progress, records} = payload(); try { localStorage.setItem(HANDOFF, JSON.stringify({progress, records, at: Date.now()})); } catch {} }
+        await discardGuest();
+        try { signed = await signInWithCredential(auth, existing); }
+        catch (failure) { try { localStorage.removeItem(HANDOFF); } catch {} throw failure; }
+        await forgetGuest();
+      }
     }
     await signed.user.getIdToken(true);
     await afterNativeSheet();location.reload();
@@ -546,6 +556,13 @@ async function signInApple({ preguntar = true } = {}) {
     if (auth.currentUser?.uid !== identity.uid || appleUser(auth.currentUser)) { await afterNativeSheet();location.reload();return; }
     throw error;
   }
+}
+// Una identidad de Apple recién pedida (la hoja del sistema, con Face ID). Cada una lleva su propio nonce y solo
+// vale para una operación de Firebase.
+async function appleCredential() {
+  const result = await window.Capacitor.Plugins.AppleSignIn.authorize();
+  if (!result?.idToken || !result?.rawNonce) throw Error('Apple no devolvió una identidad válida.');
+  return new OAuthProvider('apple.com').credential({idToken:result.idToken,rawNonce:result.rawNonce});
 }
 async function signOutApple() {
   if (CT.isSessionActive?.()) throw Error('Sal de la partida antes de cerrar sesión.');

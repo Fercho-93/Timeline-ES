@@ -1,9 +1,9 @@
 {
-  "version": "1.0",
-  "cache": 907,
+  "version": "1.0.1",
+  "cache": 908,
   "platforms": [
     "ios"
   ],
   "upload_testflight": true,
-  "reason": "Versión 1.0 para la App Store (la ficha de App Store Connect es la 1.0)"
+  "reason": "1.0.1: entrar con Apple cuando la cuenta ya existe (en la 1.0 fallaba con «No se pudo entrar con esa cuenta de Apple»)"
 }
