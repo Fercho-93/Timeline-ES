@@ -60,6 +60,9 @@ export async function startHarness() {
         await page.fill('#bienvenida-nombre', name);
         await page.locator('[data-bienvenida] button[type="submit"]').click();
         await waitScreen('home', 20000);
+        // Recién registrada, el juego pregunta si aparecer en el ranking público: se contesta como haría una persona.
+        const ranking = page.locator('[data-account-action="ranking-no"]');
+        if (await ranking.waitFor({ timeout: 3000 }).then(() => true, () => false)) await ranking.click();
       }
       await page.waitForTimeout(500);
     };

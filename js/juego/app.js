@@ -720,12 +720,13 @@
       return;
     }
     bienvenidaNombre = "";
-    // Recién registrado se pregunta si quiere aparecer en el ranking público (el diálogo avisa de que se cambia en
-    // Ajustes). No sale con menos de 14 años sin permiso, sin cuenta o si ya contestó (accounts.js, askRanking).
-    setTimeout(() => CT.Accounts?.preguntaRanking?.(), 400);
     // Con el nombre puesto se entra en Inicio. La guía no se abre sola: está en la barra de
     // abajo (y en «Ver el manual», bajo «Jugar» en la portada) para quien quiera verla.
     home();
+    // En seguida, como siguiente paso del registro (con retraso saltaría encima de lo que ya se esté tocando), la
+    // pregunta del ranking público; avisa de que se cambia en Ajustes. No sale con menos de 14 años sin permiso,
+    // sin cuenta o si ya contestó (accounts.js, askRanking).
+    CT.Accounts?.preguntaRanking?.();
   }
 
   // ── Inicio ─────────────────────────────────────────────────────────────────────────
