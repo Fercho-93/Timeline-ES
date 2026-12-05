@@ -18,7 +18,7 @@ como comprobación técnica; eso no sustituye una prueba física.
 
 Ya se ha ejecutado con credenciales reales: la firma y la subida a TestFlight funcionan. Cada
 subida necesita un número de compilación nuevo (`github.run_number`). La versión visible de la
-beta (`0.1.1`) está en `android/app/build.gradle` (`versionName`) y en
+app (`1.0`, la del lanzamiento) está en `android/app/build.gradle` (`versionName`) y en
 `ios/App/App.xcodeproj/project.pbxproj` (`MARKETING_VERSION`), y es distinta del número de caché
 del service worker.
 

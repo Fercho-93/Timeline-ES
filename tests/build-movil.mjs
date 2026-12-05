@@ -40,7 +40,8 @@ const androidGradle = fs.readFileSync(path.join(REPO, "android", "app", "build.g
 const androidVersion = androidGradle.match(/versionName\s+["']([^"']+)["']/)?.[1];
 const iosProject = fs.readFileSync(path.join(REPO, "ios", "App", "App.xcodeproj", "project.pbxproj"), "utf8");
 const iosVersions = [...iosProject.matchAll(/MARKETING_VERSION\s*=\s*([^;]+);/g)].map(match => match[1].trim());
-ok("la versión pública de Android tiene formato válido", /^\d+\.\d+\.\d+$/.test(androidVersion || ""));
+// «1.0» o «1.0.1»: la de App Store Connect tiene que coincidir letra a letra con la de la compilación.
+ok("la versión pública de Android tiene formato válido", /^\d+\.\d+(\.\d+)?$/.test(androidVersion || ""));
 ok("iPhone y Android llevan la misma versión pública", iosVersions.length > 0 && iosVersions.every(version => version === androidVersion));
 
 // Rutas rotas: cada imagen referenciada de forma literal (no armada a partir de una

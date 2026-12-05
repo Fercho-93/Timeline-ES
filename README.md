@@ -110,7 +110,7 @@ sin reescribir el juego ni duplicarlo por plataforma:
   es solo el icono de la web instalada.
 - El botón Atrás de Android y el gesto de deslizar para volver se explican en
   [docs/REGLAS_Y_MODOS.md](docs/REGLAS_Y_MODOS.md#manejo-en-el-móvil).
-- La versión de la beta (`0.1.1`, distinta del número de caché del service worker) vive en
+- La versión de la app (`1.0`, distinta del número de caché del service worker) vive en
   `android/app/build.gradle` (`versionName`) y en `ios/App/App.xcodeproj/project.pbxproj`
   (`MARKETING_VERSION`).
 - La beta de iPhone se compila, firma y sube a TestFlight desde GitHub Actions al cambiar
