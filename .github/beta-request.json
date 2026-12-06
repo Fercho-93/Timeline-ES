@@ -1,9 +1,9 @@
 {
   "version": "1.0.1",
-  "cache": 908,
+  "cache": 910,
   "platforms": [
     "ios"
   ],
   "upload_testflight": true,
-  "reason": "1.0.1: entrar con Apple cuando la cuenta ya existe (en la 1.0 fallaba con «No se pudo entrar con esa cuenta de Apple»)"
+  "reason": "1.0.1 (nueva compilación): Apple ya no vuelve en bucle a la entrada; Face ID se activa de verdad al abrir"
 }

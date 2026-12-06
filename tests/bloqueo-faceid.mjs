@@ -80,6 +80,24 @@ const capa = w => w.document.querySelector(".bloqueo-faceid");
   assert.equal(caja.checked, true);
 }
 {
+  // El ajuste se lee al abrir, antes de saber qué cuenta hay: tiene que ser del dispositivo, no de la cuenta (si no,
+  // se guardaba en la cuenta y al abrir se buscaba en otro sitio, y la protección nunca saltaba). Lo mismo la
+  // marca de la pantalla de entrada, que si no volvía a salir con cada invitado nuevo.
+  const { window: w } = new JSDOM("", { url: "https://example.com", runScripts: "outside-only" });
+  const fisico = new Map();
+  w.CONTINUUM = { Storage: { getItem: k => fisico.get(k) ?? null, setItem: (k, v) => { fisico.set(k, v); return true; }, removeItem: k => fisico.delete(k) } };
+  w.eval(read("js/jugador/account-storage.js"));
+  const S = w.CONTINUUM.Storage;
+  S.setItem("continuum-faceid-v1", "1"); S.setItem("continuum-entrada-elegida-v1", "apple");
+  w.CONTINUUM.AccountStorage.use("cuenta-apple");
+  assert.equal(S.getItem("continuum-faceid-v1"), "1", "Face ID: lo guardado antes de abrir la cuenta se lee dentro");
+  assert.equal(S.getItem("continuum-entrada-elegida-v1"), "apple", "la entrada elegida no depende de la cuenta");
+  S.setItem("continuum-otra-cosa-v1", "x");
+  w.CONTINUUM.AccountStorage.use("otro-invitado");
+  assert.equal(S.getItem("continuum-otra-cosa-v1"), null, "lo demás sigue siendo de cada cuenta");
+  assert.equal(S.getItem("continuum-faceid-v1"), "1", "y Face ID sigue activo con otra cuenta en el mismo móvil");
+}
+{
   const plist = read("ios/App/App/Info.plist"), proyecto = read("ios/App/App.xcodeproj/project.pbxproj"), vista = read("ios/App/App/MainViewController.swift"), swift = read("ios/App/App/BiometricLockPlugin.swift");
   assert.match(plist, /<key>NSFaceIDUsageDescription<\/key>\s*<string>[^<]*Face ID[^<]*<\/string>/, "iOS exige explicar para qué se usa Face ID");
   assert.match(proyecto, /BiometricLockPlugin\.swift in Sources \*\/,/, "el plugin se compila con la app");

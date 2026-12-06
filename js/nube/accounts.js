@@ -515,6 +515,9 @@ async function signInApple({ preguntar = true } = {}) {
   // escribe (las reglas solo dejan borrar lo propio) y, ya dentro de la cuenta de Apple, se elimina su usuario.
   const guest = auth.currentUser;
   const discardGuest = async () => { clearTimeout(timer); if (guest?.isAnonymous) await purgeServerData(guest.uid, profile?.aliasKey).catch(error => console.warn('No se pudo borrar el invitado', error)); };
+  // Borrar un usuario de Firebase cierra la sesión activa (`deleteUser` acaba en `auth.signOut()`): el invitado se
+  // borra ANTES de entrar con Apple, mientras aún es él quien tiene la sesión. Borrado después, cerraba la sesión de
+  // Apple recién abierta y la app volvía a empezar con otro invitado, en bucle.
   const forgetGuest = async () => { if (!guest?.isAnonymous) return; await deleteUser(guest).catch(() => {}); forgetLocalDuels(guest.uid); try { const prefix = `continuum-account:${CT.AccountStorage.season}:${guest.uid}:`; for (const key of Object.keys(localStorage)) if (key.startsWith(prefix)) localStorage.removeItem(key); } catch {} };
   try {
     let signed;
@@ -522,13 +525,9 @@ async function signInApple({ preguntar = true } = {}) {
       // Pantalla de entrada: el invitado acaba de nacer y no tiene progreso que conservar. No se vincula: se entra
       // con Apple directamente (en su cuenta si ya existía; si no, Firebase la crea), con una sola hoja de Apple.
       await discardGuest();
-      try { signed = await signInWithCredential(auth, credential); }
-      catch (failure) {
-        // Si Apple falla después de borrar sus datos, el invitado sigue siendo quien juega: se le rehace el perfil.
-        if (guest && auth.currentUser?.uid === guest.uid) profile = await ensureProfile(guest.uid).catch(() => profile);
-        throw failure;
-      }
       await forgetGuest();
+      // Si Apple fallara ahora, no queda sesión: el bloque de abajo recarga y el juego crea un invitado nuevo.
+      signed = await signInWithCredential(auth, credential);
     } else {
       try { signed = await linkWithCredential(auth.currentUser, credential); }
       catch (error) {
@@ -542,9 +541,10 @@ async function signInApple({ preguntar = true } = {}) {
         const existing = OAuthProvider.credentialFromError(error) || await appleCredential();
         if (choice === 'movil') { const {progress, records} = payload(); try { localStorage.setItem(HANDOFF, JSON.stringify({progress, records, at: Date.now()})); } catch {} }
         await discardGuest();
-        try { signed = await signInWithCredential(auth, existing); }
-        catch (failure) { try { localStorage.removeItem(HANDOFF); } catch {} throw failure; }
         await forgetGuest();
+        // Si fallara, el invitado ya no existe: al recargar nace otro, y el progreso apartado (si se eligió el del
+        // móvil) se queda para él en vez de perderse.
+        signed = await signInWithCredential(auth, existing);
       }
     }
     await signed.user.getIdToken(true);

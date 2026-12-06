@@ -11,7 +11,7 @@ function setup({enabled = true, ios = true, apple = false} = {}) {
   const auth = {currentUser:u,authStateReady:async()=>{}};
   let listener;
   const spent = new Set();
-  const calls = {authorize:0,link:0,login:0,logout:0,reauth:0,revoke:[],deleted:0,batch:0};
+  const calls = {order:[],authorize:0,link:0,login:0,logout:0,reauth:0,revoke:[],deleted:0,batch:0};
   data.set('playerProfiles/guest',{alias:'Player 1234',avatar:'compass',season:'launch-1',privacyVersion:1});
   w.Capacitor = {isNativePlatform:()=>ios,getPlatform:()=>ios?'ios':'web',Plugins:{AppleSignIn:{availability:async()=>({enabled}),authorize:async()=>{calls.authorize++;return {idToken:'apple-token',rawNonce:'random-request-nonce',authorizationCode:'codigo-apple'};}}}};
   const snap = key => ({exists:()=>data.has(key),data:()=>data.get(key)});
@@ -19,11 +19,12 @@ function setup({enabled = true, ios = true, apple = false} = {}) {
     runTransaction:async(_,fn)=>fn({get:async key=>snap(key),set:(key,value)=>data.set(key,value),delete:key=>data.delete(key)}),
     OAuthProvider:class {constructor(id){assert.equal(id,'apple.com');}credential(value){assert.equal(value.rawNonce,'random-request-nonce');return value;}static credentialFromError(error){return error.credential||null;}},
     linkWithCredential:async(user,credential)=>{calls.link++;spent.add(credential);assert.equal(credential.idToken,'apple-token');user.providerData=[{providerId:'apple.com'}];user.isAnonymous=false;listener?.(user);return {user};},
-    signInWithCredential:async(_,credential)=>{calls.login++;calls.loginToken=credential.idToken;assert.ok(!spent.has(credential),'nunca se reutiliza el token de Apple ya gastado al vincular');if(w.loginFails)throw Error('falla');auth.currentUser={...u,uid:'existing-apple',providerData:[{providerId:'apple.com'}]};listener?.(auth.currentUser);return {user:auth.currentUser};},
+    signInWithCredential:async(_,credential)=>{calls.login++;calls.order.push('login');calls.loginToken=credential.idToken;assert.ok(!spent.has(credential),'nunca se reutiliza el token de Apple ya gastado al vincular');if(w.loginFails)throw Error('falla');auth.currentUser={...u,uid:'existing-apple',providerData:[{providerId:'apple.com'}]};listener?.(auth.currentUser);return {user:auth.currentUser};},
     signOut:async()=>{calls.logout++;auth.currentUser=null;listener?.(null);},
     reauthenticateWithCredential:async(user,credential)=>{calls.reauth++;assert.equal(credential.idToken,'apple-token');},
     revokeAccessToken:async(_,code)=>{calls.revoke.push(code);if(w.revokeFails)throw Error('sin red al revocar');},
-    deleteUser:async()=>{calls.deleted++;},
+    // Como el Firebase real: borrar un usuario acaba en auth.signOut() y cierra la sesión activa, sea quien sea.
+    deleteUser:async()=>{calls.deleted++;calls.order.push('delete');auth.currentUser=null;listener?.(null);},
     writeBatch:()=>({set(){},delete(){},update(){},commit:async()=>{calls.batch++;}})
   });
   const source=read('js/nube/accounts.js').replace(/^import .*;\n/gm,'').replace('export async function startAccounts','async function startAccounts').replaceAll('location.reload()','window.appleReloads++');
@@ -88,14 +89,16 @@ async function conEleccion(w, choice) {
   assert.equal(calls.login,1);assert.equal(calls.loginToken,'apple-token');assert.equal(w.auth.currentUser.uid,'existing-apple');
   assert.equal(w.document.querySelector('[data-choose]'),null,'no pregunta con qué progreso quedarse');
   assert.equal(calls.batch,1,'se borran los datos del invitado');assert.equal(calls.deleted,1,'y su usuario');
+  assert.deepEqual(calls.order,['delete','login'],'el invitado se borra antes de entrar: borrarlo después cerraba la sesión de Apple');
+  assert.equal(w.auth.currentUser.uid,'existing-apple','y la sesión de Apple sigue abierta');
   assert.equal(w.localStorage.getItem('continuum-progress-handoff'),null,'no aparta el progreso vacío del invitado');dom.window.close();
 }
 {
-  // Si Apple falla tras borrar los datos del invitado, se le rehace el perfil y se puede seguir jugando.
-  const {w,dom,data}=setup();await w.appleTest.startAccounts(()=>{});
+  // Si Apple falla cuando el invitado ya se ha borrado, no queda sesión: se recarga y el juego crea otro invitado.
+  const {w,dom}=setup();await w.appleTest.startAccounts(()=>{});
   w.loginFails=true;
-  await assert.rejects(w.CONTINUUM.Accounts.entraConApple(),/falla/);
-  assert.equal(w.auth.currentUser.uid,'guest');assert.ok(w.CONTINUUM.Accounts.profile,'el invitado conserva un perfil');dom.window.close();
+  await w.CONTINUUM.Accounts.entraConApple();
+  assert.equal(w.auth.currentUser,null);assert.equal(w.appleReloads,1,'recarga para empezar con un invitado nuevo');dom.window.close();
 }
 {
   // Lo que pasó en el iPhone: al vincular desde el Atlas una cuenta de Apple que ya existe, el error de Firebase
@@ -180,10 +183,11 @@ async function conEleccion(w, choice) {
   await assert.rejects(w.appleTest.removeAccount(),/No se ha borrado nada/);assert.equal(calls.batch,0);assert.equal(calls.deleted,0);dom.window.close();
 }
 {
-  // Si entrar con la cuenta existente falla, no queda apartado el progreso del móvil.
+  // Si entrar con la cuenta existente falla cuando el invitado ya se ha borrado, se recarga (nace otro invitado) y
+  // el progreso del móvil que se eligió conservar sigue apartado para él: no se pierde.
   const {w,dom}=setup();await w.appleTest.startAccounts(()=>{});
   w.linkWithCredential=async()=>{throw Object.assign(Error('existente'),{code:'auth/credential-already-in-use',credential:{idToken:'credencial-de-la-cuenta'}});};
-  w.loginFails=true;await assert.rejects(conEleccion(w,'movil'),/falla/);
-  assert.equal(w.localStorage.getItem('continuum-progress-handoff'),null);dom.window.close();
+  w.loginFails=true;await conEleccion(w,'movil');
+  assert.equal(w.appleReloads,1);assert.ok(w.localStorage.getItem('continuum-progress-handoff'),'el progreso del móvil sigue apartado');dom.window.close();
 }
 console.log('Apple: abierto a todos, vinculación, reentrada, salida y borrado con revocación correctos.');

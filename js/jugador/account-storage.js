@@ -5,8 +5,9 @@
   const SEASON = 'launch-2';
   let uid = null;
   const listeners = new Set();
-  // Del dispositivo, no de la cuenta: los ajustes y la edad declarada (edad.js).
-  const deviceKeys = new Set(['hilo-ajustes-v1', 'continuum-edad-v1']);
+  // Del dispositivo, no de la cuenta: los ajustes, la edad declarada (edad.js), cómo se eligió entrar (la pantalla de
+  // entrada, app.js) y «Proteger con Face ID» (bloqueo.js, que se lee al abrir, antes de saber qué cuenta hay).
+  const deviceKeys = new Set(['hilo-ajustes-v1', 'continuum-edad-v1', 'continuum-entrada-elegida-v1', 'continuum-faceid-v1']);
   const scoped = key => !deviceKeys.has(key) && /^(hilo-|continuum-)/.test(key);
   const physical = key => scoped(key) ? `continuum-account:${SEASON}:${uid || 'locked'}:${key}` : key;
   CT.AccountStorage = {
