@@ -1,6 +1,6 @@
 // Al cambiar cualquier archivo hay que subir este número: es lo que hace que el
 // navegador reinstale el service worker y descarte la caché anterior.
-const CACHE = "continuum-v915";
+const CACHE = "continuum-v916";
 // Qué se precarga (lo comprueba tests/service-worker.mjs y lo cuenta asset-budget.json):
 // todo lo que pide la página y sus hojas, los avatares, las texturas y las láminas enteras
 // de Retos rápidos, Superficie, Población e Idiomas. Las del resto de mazos —animales,
@@ -300,6 +300,8 @@ self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url, self.location.href);
   if (url.origin !== self.location.origin) return;
+  // La página de descarga de la web no se guarda: siempre llega la última que se haya publicado.
+  if (url.pathname.endsWith("/descargar.html")) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(event.request, { ignoreSearch: true });
