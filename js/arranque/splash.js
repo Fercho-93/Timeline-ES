@@ -53,7 +53,8 @@
   const show = () => {
     // DOMContentLoaded y boot pueden pedir la misma apertura: no reiniciar su reloj.
     if (startedAt !== null) return;
-    startedAt = performance.now(); ready = false; minVisible = MIN_VISIBLE;
+    // Tras entrar con Apple no se vuelve a ver la intro entera: es la misma visita, solo se ha recargado.
+    startedAt = performance.now(); ready = false; minVisible = repinta ? ENTER_VISIBLE : MIN_VISIBLE;
     root.classList.add('splash-active');
     const el = splash();
     el?.classList.remove('splash-exit');
@@ -120,6 +121,9 @@
   const gate = () => new Promise(resolve => {
     const el = splash();
     if (!el) { resolve(); return; }
+    // Recién vuelta de la hoja de Apple, la persona ya pulsó «Jugar» antes de entrar con su cuenta: no se le
+    // vuelve a pedir, se entra directamente en el juego.
+    if (repinta) { resolve(); return; }
     // Aquí se espera a una persona, no a la red: el aviso de carga lenta sobra.
     clearTimeout(timeout);
     el.classList.add('splash-gate');

@@ -20,4 +20,20 @@ for (const returning of [false, true]) {
   assert.deepEqual(requests, []);
   dom.window.close();
 }
-console.log('Intro directa: primera visita y regreso, sin cofre ni vídeo previo: OK');
+{
+  // Recién vuelta de la hoja de Apple (accounts.js deja la marca antes de recargar), quien juega ya pulsó «Jugar»:
+  // no se le vuelve a pedir, se entra directamente. Y solo esa vez: la marca se gasta.
+  const dom = new JSDOM('<div id="app-splash"></div><main id="app">Juego</main>', {url:'https://intro.test/', runScripts:'outside-only'});
+  const w = dom.window;
+  w.sessionStorage.setItem('continuum-repinta', '1');
+  w.eval(source);
+  w.CONTINUUM_SPLASH.show();
+  let entrado = false;
+  w.CONTINUUM_SPLASH.gate().then(() => { entrado = true; });
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(entrado, true, 'tras entrar con Apple se pasa al juego sin pulsar «Jugar» otra vez');
+  assert.equal(w.document.getElementById('splash-play'), null, 'y no aparece el botón');
+  assert.equal(w.sessionStorage.getItem('continuum-repinta'), null, 'la marca se gasta: la próxima vez sí se espera a «Jugar»');
+  dom.window.close();
+}
+console.log('Intro directa: primera visita y regreso, sin cofre ni vídeo previo, y sin repetir «Jugar» tras Apple: OK');
