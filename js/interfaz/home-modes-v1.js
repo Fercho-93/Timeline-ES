@@ -90,6 +90,16 @@
     playWrap.append(play, reveal, join);
 
     doors.replaceChildren(playWrap, dailyWrap);
+    // Solo en la web: quien juega en el navegador tiene aquí el enlace a la app de iPhone.
+    if (!window.Capacitor?.isNativePlatform?.()) {
+      const store = document.createElement('a');
+      store.className = 'home-store-link';
+      store.href = 'https://apps.apple.com/es/app/id6810414464';
+      store.target = '_blank';
+      store.rel = 'noopener noreferrer';
+      store.innerHTML = '<b>Descárgala en la App Store</b><small>Continuum para iPhone, gratis y sin anuncios</small>';
+      doors.append(store);
+    }
     doors.dataset.modesV1 = 'true';
   }
 
