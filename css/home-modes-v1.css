@@ -253,8 +253,3 @@ html #app button.mode-play-card:hover, html #app button.mode-play-card:active { 
   #app .mode-inline-drawer .gallery { margin-inline-start: 8px; padding-inline-start: 8px; }
 }
 #app .mode-inline-drawer .gallery-panel .collection-open::after { transform: none; }
-
-#app .home-store-link { display: block; margin: 14px 4px 4px; padding: 14px 18px; border-radius: 16px; border: 1px solid #cbb99e; background: #93694b; color: #fff; text-align: center; text-decoration: none; font-family: var(--ui-font); }
-#app .home-store-link b { display: block; font-size: 1rem; }
-#app .home-store-link small { display: block; margin-top: 2px; font-size: .8rem; opacity: .9; }
-#app .home-store-link:focus-visible { outline: 3px solid #453729; outline-offset: 2px; }

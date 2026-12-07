@@ -119,7 +119,6 @@
 
       </div><details class="settings-section settings-support"><summary><span><b>Sin conexión</b><small>Qué funciona sin internet</small></span><i aria-hidden="true">+</i></summary><div class="settings-support-body">
         <p class="hint">Las partidas locales y las cartas ya descargadas funcionan sin conexión. Las salas, duelos por turnos, ranking y comentarios necesitan conexión. Si una ilustración no aparece, recarga cuando tengas internet.</p>
-        ${window.Capacitor?.isNativePlatform?.() ? "" : `<p class="hint" style="text-align:left"><a href="https://apps.apple.com/es/app/id6810414464" target="_blank" rel="noopener noreferrer">Descargar Continuum en la App Store</a></p>`}
       </div></details>
 
       ${window.CONTINUUM?.Accounts?.ready ? `<details class="settings-section settings-support settings-privacy"><summary><span><b>Privacidad y ranking</b><small>Tu cuenta, tus datos y quién los ve</small></span><i aria-hidden="true">+</i></summary><div class="settings-support-body">

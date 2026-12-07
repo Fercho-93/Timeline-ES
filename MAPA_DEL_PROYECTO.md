@@ -48,6 +48,7 @@ cuando hacen falta.
 | --- | --- |
 | `index.html` | La página principal: el esqueleto que el navegador abre primero y que carga todo lo demás, en orden. |
 | `service-worker-258.js` | Guarda una copia del juego para que funcione sin internet. Su número de versión (`continuum-vNNN`) se sube en cada cambio para que los móviles descarguen lo nuevo, y su lista `ASSETS` es también lo que lleva dentro la app móvil, más las carpetas `assets/` y `vendor/` enteras (`scripts/build.mjs`). Tiene que estar en la raíz (solo controla su carpeta y las de debajo) y llamarse así: el «258» es un accidente histórico, pero es la dirección que tienen registrada los móviles que ya lo instalaron. |
+| `descargar.html` | La portada de la web: enlace a la App Store y a los textos legales. Sustituye al juego en `continuumjuego.es`. |
 | `invitation.html` | La página que abre un enlace de invitación en la app. |
 | `actualizar.html` | «Actualizar Continuum»: descarta la copia guardada sin borrar el perfil. |
 | `privacidad.html`, `terminos.html`, `aviso-legal.html`, `soporte.html`, `borrar-cuenta.html`, `licencias.html` | Páginas legales, de soporte y de licencias, con dirección pública (las enlazan las tiendas). `privacidad.html` cuenta lo mismo que `PRIVACIDAD.md`; `licencias.html` la genera `scripts/licencias.mjs`. `aviso-legal.html` identifica al titular (LSSI art. 10) sin NIF ni domicilio mientras el juego sea gratuito (ver `docs/TIENDAS.md`). |
@@ -72,6 +73,7 @@ cuando hacen falta.
 
 | Archivo | Qué es |
 | --- | --- |
+| `solo-app.js` | Se ejecuta en `<head>`: en `continuumjuego.es` (fuera de la app) manda a `descargar.html`, porque el juego solo se juega en la app. No actúa en la app, en localhost ni con enlaces de invitación. |
 | `splash.js` | La portada animada de apertura mientras carga el juego. Se ejecuta en `<head>`, antes que nada. |
 | `boot.js` | Lo último que carga `index.html`: espera a que se pulse «Jugar», prepara la cuenta y carga `js/juego/app.js`. |
 | `updates.js` | Detecta que hay una versión nueva y la instala (`CT.APP_VERSION`, que se sube a la vez que la caché del service worker). |
