@@ -95,8 +95,13 @@ try {
   await swipe(28, 200, {steps: 10, pause: 20}); after = await settled('desde la flecha');
   assert.notEqual(shift(before, after), 0, 'deslizar empezando en una flecha gira el abanico');
   before = after;
+  // Girar el abanico repinta la mesa: las cartas de la línea conservan su imagen (el mismo nodo, ya
+  // descodificado), porque Safari deja en blanco un fotograma la de un nodo nuevo y la línea parpadeaba.
+  await page.evaluate(() => { window.__arteLinea = [...document.querySelectorAll('.timeline-card img')]; });
   await page.locator('[data-fan-step="1"]').click(); after = await settled('flecha');
   assert.equal(shift(before, after), 1, 'la flecha avanza una carta');
+  const arte = await page.evaluate(() => ({antes: window.__arteLinea.length, conservadas: [...document.querySelectorAll('.timeline-card img')].filter(img => window.__arteLinea.includes(img)).length}));
+  assert.ok(arte.antes > 0 && arte.conservadas === arte.antes, `la línea conserva sus imágenes al girar la mano (${arte.conservadas} de ${arte.antes})`);
 
   // Con pocas cartas (donde la vuelta casi se ve) todo sigue en su sitio.
   const play = async () => {

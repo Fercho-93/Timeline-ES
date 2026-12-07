@@ -247,8 +247,11 @@ function render() {
       ${!active && (finished || nextTargets.length) ? `<div class="turn-duel-actions">${finished && current.playersOrder.length === 2 ? '<button class="btn btn-primary" data-turn-action="rematch">Revancha</button>' : ''}${nextTargets.length ? `<button class="btn btn-secondary" data-turn-action="next" aria-label="Ver los duelos pendientes en Tus duelos">Ver los pendientes <small>(${nextTargets.length})</small></button>` : ''}${finished && !nextTargets.length ? '<button class="btn btn-secondary" data-turn-action="next">Volver a Tus duelos</button>' : ''}</div>` : ''}
       ${!finished && !active ? `<p class="hint">${recordatorio() ? 'Un recordatorio tras 48 horas. ' : ''}Caduca a los 7 días sin actividad.</p>` : ''}
     </section></div>`;
+  const mismaPantalla = app.dataset.screen === 'turn-duel';
   app.dataset.screen = 'turn-duel';
-  app.innerHTML = html;
+  // Como en CT.paint: las imágenes que siguen a la vista conservan su nodo y no parpadean en Safari.
+  if (mismaPantalla && CT.conservaImagenes) CT.conservaImagenes(app, () => { app.innerHTML = html; });
+  else app.innerHTML = html;
   CT.applyTimelineZoom?.(app);
   const wrap = app.querySelector('.timeline-wrap');
   if (wrap) wrap.scrollLeft = oldLeft;

@@ -400,6 +400,29 @@
     });
   }
 
+  // Repintar la misma pantalla crea de nuevo cada <img>. Safari descodifica aparte la imagen de un nodo
+  // nuevo aunque ya esté en caché, y durante un fotograma la deja en blanco: girar el abanico de la mano
+  // hacía parpadear las cartas de la línea. Cada imagen nueva cuyo archivo ya estaba a la vista se cambia
+  // por el nodo anterior, ya descodificado, con los atributos del nuevo (el src, igual, no se vuelve a
+  // escribir: hacerlo la recargaría).
+  function conservaImagenes(container, pinta) {
+    const previas = new Map();
+    for (const img of container.querySelectorAll("img[src]")) {
+      if (!img.complete || !img.naturalWidth) continue;
+      const src = img.getAttribute("src");
+      if (!previas.has(src)) previas.set(src, []);
+      previas.get(src).push(img);
+    }
+    pinta();
+    if (!previas.size) return;
+    for (const nueva of container.querySelectorAll("img[src]")) {
+      const vieja = previas.get(nueva.getAttribute("src"))?.shift();
+      if (!vieja || vieja.isConnected) continue;
+      for (const { name } of [...vieja.attributes]) if (!nueva.hasAttribute(name)) vieja.removeAttribute(name);
+      for (const { name, value } of [...nueva.attributes]) if (vieja.getAttribute(name) !== value) vieja.setAttribute(name, value);
+      nueva.replaceWith(vieja);
+    }
+  }
   // Pinta y decide dónde queda el foco:
   //
   // - Al cambiar de pantalla, en su titular. Así el lector lee dónde está, y quien usa
@@ -454,7 +477,8 @@
     // Si volvemos justo a esa pantalla, movemos sus nodos en vez de destruirlos y crear
     // otros: las imágenes permanecen decodificadas y no aparece un fotograma oscuro.
     if (encyclopediaBackground) container.replaceChildren(...encyclopediaBackground.childNodes);
-    else container.innerHTML = html;
+    else if (cambioDePantalla) container.innerHTML = html;
+    else conservaImagenes(container, () => { container.innerHTML = html; });
     // Una instantánea de Enciclopedia puede contener una clase de entrada activa:
     // es estado transitorio del nodo original, no del fondo restaurado.
     container.querySelectorAll('.motion-entering').forEach(node => node.classList.remove('motion-entering'));
@@ -972,6 +996,7 @@
 
   window.CONTINUUM = window.CONTINUUM || {};
   window.CONTINUUM.paint = paint;
+  window.CONTINUUM.conservaImagenes = conservaImagenes;
   window.CONTINUUM.dealIn = dealIn;
   window.CONTINUUM.dealDuration = dealDuration;
   window.CONTINUUM.celebrateCard = celebrateCard;
