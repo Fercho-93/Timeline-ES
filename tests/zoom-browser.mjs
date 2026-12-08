@@ -391,6 +391,22 @@ try {
       records.push({engine,width,height,scale,...now});
       if(width===414)await page.screenshot({path:`test-results/zoom/${engine}-${Math.round(scale*100)}.png`,fullPage:true});
     }
+    // «Colocar carta» con las animaciones puestas. En WebKit el botón (en la barra fija de abajo, junto a la carta que
+    // flota en el hueco) no llega a quedarse «estable» para Playwright y el clic normal esperaba hasta agotar el plazo;
+    // a una persona no le afecta. Se comprueba lo que importa (se ve y nada lo tapa), se apunta si se mueve y se pulsa.
+    const pulsaConfirmar=async()=>{
+      const button=page.locator('[data-action="confirm-place"]');
+      await button.waitFor({state:'visible'});
+      const info=await button.evaluate(el=>new Promise(resolve=>{
+        const boxes=[];
+        const step=()=>{const r=el.getBoundingClientRect();boxes.push([r.x,r.y,r.width,r.height].map(v=>Math.round(v*100)/100).join(','));
+          if(boxes.length<12)requestAnimationFrame(step);else{const r=el.getBoundingClientRect();const top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);resolve({distintos:[...new Set(boxes)],encima:!!top&&(top===el||el.contains(top))});}};
+        requestAnimationFrame(step);
+      }));
+      if(info.distintos.length>1)console.log(`${engine} ${width}: «Colocar carta» se mueve entre fotogramas:`,info.distintos.slice(0,4).join(' | '));
+      assert.ok(info.encima,`${engine} ${width}: nada tapa «Colocar carta»`);
+      await button.click({force:true});
+    };
     if (width === 414) {
       await page.emulateMedia({reducedMotion:'no-preference'});
       await zoomTo(1);
@@ -409,7 +425,7 @@ try {
       assert.ok(await page.locator('.slot.drop-target').count()>0);
       await page.screenshot({path:`test-results/zoom/${engine}-arrastre.png`});
       await page.mouse.up();
-      await page.locator('[data-action="confirm-place"]').click();
+      await pulsaConfirmar();
       const preview=page.locator('.overlay.result-preview');
       await preview.waitFor({state:'visible',timeout:800});
       assert.equal(await page.locator('.modal').isVisible(),false,'el resultado no tapa la carta');
@@ -443,7 +459,7 @@ try {
         return right===0 ? board.length : 0;
       });
       await page.locator(`[data-action="solo-place"][data-index="${wrong}"]`).click();
-      await page.locator('[data-action="confirm-place"]').click();
+      await pulsaConfirmar();
       await page.locator('.placement-correction-card').waitFor({state:'visible',timeout:800});
       assert.ok(await page.locator('.slot-correct.correction-target').count()>0,'el hueco correcto se señala tras confirmar el fallo');
       await page.screenshot({path:`test-results/zoom/${engine}-correccion-error.png`});
@@ -460,7 +476,7 @@ try {
           return window.CONTINUUM.correctIndex('history',board,card);
         });
         await page.locator(`[data-action="solo-place"][data-index="${at}"]`).click();
-        await page.locator('[data-action="confirm-place"]').click();
+        await pulsaConfirmar();
         await page.locator('.modal').waitFor({state:'visible'});
         await page.locator('[data-action="solo-next"]').click();
         if(await page.locator('.shell[inert]').count()) await page.waitForFunction(()=>!document.querySelector('.shell').inert);

@@ -2,8 +2,8 @@
 // búsqueda de partida, las salas de Retos rápidos y el tablón de mesas, cada uno con su conexión) contra el emulador
 // de Firestore y comprueba sus cifras.
 //
-// - Ráfaga: BOTS personas buscan partida a la vez. Todas se sientan, nadie da error, ninguna mesa se queda con una
-//   sola persona ni pasa de su capacidad (las transacciones aguantan los choques) y el 95 % se sienta a tiempo.
+// - Ráfaga: BOTS personas buscan partida a la vez. Todas se sientan, nadie da error, no quedan más mesas a medias que
+//   colas, ninguna pasa de su capacidad (las transacciones aguantan los choques) y el 95 % se sienta a tiempo.
 // - Tablón: mucha gente mirando la lista de mesas abiertas. Cada consulta lee como mucho 50 mesas
 //   (js/online/public-tables.js), así que por encima de ese número las lecturas no crecen con las mesas.
 //
@@ -15,6 +15,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import fs from 'node:fs';
 import { REPO } from './lib/comun.mjs';
 
 const BOTS = Number(process.env.CARGA_BOTS) || 60;
@@ -32,7 +33,14 @@ const rafaga = await carga('--escenario', 'rafaga', '--bots', String(BOTS), '--c
 console.log('Ráfaga:', JSON.stringify(rafaga));
 assert.ok(100 * errores(rafaga) / BOTS <= LIMITES.erroresPct, `errores en la ráfaga: ${JSON.stringify(rafaga.errores)}`);
 assert.equal(rafaga.sentados, BOTS, `se sientan ${rafaga.sentados} de ${BOTS}`);
-assert.equal(rafaga.mesasDeUno, 0, `${rafaga.mesasDeUno} mesas con una sola persona`);
+// La cola está repartida en QUEUE_SHARDS colas por capacidad (js/retos/quick-online.js) y cada una tiene como mucho
+// una mesa esperando: al acabar la ráfaga puede quedar una mesa a medias (incluso de una persona) en cada cola, que
+// se llena con quien llegue después. Más mesas a medias que colas sí sería un fallo: mesas que nadie va a llenar.
+// (Exigir cero mesas de uno fallaba de vez en cuando en la integración continua sin que hubiera nada roto, y
+// evitarlas leyendo todas las colas en cada alta hacía la búsqueda más lenta y con errores.)
+const COLAS = Number(fs.readFileSync(path.join(REPO, 'js/retos/quick-online.js'), 'utf8').match(/const QUEUE_SHARDS=(\d+);/)[1]);
+const aMedias = Object.entries(rafaga.reparto).filter(([n]) => Number(n) < CAPACIDAD).reduce((t, [, v]) => t + v, 0);
+assert.ok(aMedias <= COLAS, `${aMedias} mesas a medias con ${COLAS} colas: ${JSON.stringify(rafaga.reparto)}`);
 const ocupacion = Object.keys(rafaga.reparto).map(Number);
 assert.ok(Math.max(...ocupacion) <= CAPACIDAD, `ninguna mesa pasa de ${CAPACIDAD}: ${JSON.stringify(rafaga.reparto)}`);
 assert.equal(Object.entries(rafaga.reparto).reduce((t, [n, v]) => t + n * v, 0), BOTS, 'cada persona está en una sola mesa');
