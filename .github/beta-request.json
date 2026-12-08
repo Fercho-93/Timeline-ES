@@ -1,9 +1,9 @@
 {
   "version": "1.0.2",
-  "cache": 910,
+  "cache": 923,
   "platforms": [
     "ios"
   ],
   "upload_testflight": true,
-  "reason": "1.0.2: Apple ya no vuelve en bucle a la entrada y Face ID salta al abrir (la 1.0.1 publicada tenía el bucle)"
+  "reason": "Avisos «te toca» de los duelos en iPhone (aps-environment y clave APNs), avatar del rival, jugada del rival al entrar y volver a la partida online"
 }
