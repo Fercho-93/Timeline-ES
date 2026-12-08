@@ -144,6 +144,7 @@ cuando hacen falta.
 | `duelo.js` | Duelo por enlace: los dos juegan las mismas cartas, cada uno cuando quiere. |
 | `duelo-turnos.js` | Duelo por turnos entre dos móviles a través de internet. |
 | `links.js`, `invitation.js` | Los enlaces de invitación y los códigos de sala: qué dirección tienen y el script de `invitation.html`. |
+| `partida-en-curso.js` | La mesa online en la que se está jugando: «Volver a la partida» en el inicio y en «Jugar online» tras salir o cerrar el juego. |
 
 ### `js/retos/` — Retos rápidos
 

@@ -86,6 +86,7 @@ export const SUITES = {
     "tests/interfaz-atlas.mjs",
     "scripts/check-assets.mjs",
     "tests/motor-enlaces.mjs",
+    "tests/partida-en-curso.mjs",
     "tests/motor-invariantes.mjs",
     "scripts/audit-content.mjs",
     "tests/entrada-multijugador.mjs",
@@ -157,6 +158,7 @@ export const SUITES = {
   // `npm run test:online-e2e`: «Jugar online» en Chromium contra los emuladores de Auth y Firestore.
   e2e: [
     "tests/online-e2e.mjs",
+    "tests/volver-partida-e2e.mjs",
   ],
   // Lo que .github/workflows/functions.yml exige antes de publicar las Cloud Functions
   // (también está en `juego`).

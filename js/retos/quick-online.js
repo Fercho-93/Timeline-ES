@@ -1,6 +1,6 @@
 // Retos rápidos por internet: salas y duelos guardados en Firestore, con cada jugada firmada por su autor.
 import {auth, db} from '../nube/firebase-client.js';
-import {collection, doc, getDoc, getDocs, query, where, limit, runTransaction, onSnapshot, serverTimestamp} from '../../vendor/firebase/firebase-firestore.js';
+import {collection, doc, getDoc, getDocs, query, where, limit, runTransaction, onSnapshot, serverTimestamp, disableNetwork, enableNetwork} from '../../vendor/firebase/firebase-firestore.js';
 import {queueFresh} from '../online/public-matchmaking.js';
 const CT=window.CONTINUUM, R=CT.QuickRoom;
 export const PUBLIC_VERSION=1;
@@ -31,6 +31,37 @@ export function overdue(room,uid,now=Date.now()){
 // En una mesa pública, si quien no responde ya se quedó sin jugar su turno anterior (forzado por otro), quien lleva la
 // mesa le saca de la partida (`drop`): así deja de costar un plazo entero en cada vuelta.
 function forcedBefore(room){const own=(room.commands||[]).filter(c=>c&&c.by===room.actor);return !!own.at(-1)?.forcedBy;}
+// Una jugada se calcula sobre la foto de la mesa que se ve. Si la del servidor ya es otra (alguien jugó, o el móvil
+// estuvo en segundo plano y la escucha se quedó atrás), no se aplica: se pone al día la pantalla con la mesa real
+// (`fresh`) y se pide repetirla, en vez de dejar la partida atascada en una foto vieja.
+const STALE=Symbol('stale');
+async function actOn(ref,uid,action,revision,fresh,missing){
+  let current=null;
+  try{
+    await runTransaction(db,async tx=>{
+      const snap=await tx.get(ref);if(!snap.exists())throw Error(missing);
+      const data=snap.data();
+      if(data.revision!==revision){current=data;throw STALE;}
+      tx.update(ref,{...R.reduce(data,uid,action,revision),updatedAt:serverTimestamp()});
+    });
+  }catch(error){
+    if(error!==STALE)throw error;
+    try{fresh(R.validate(current));}catch{/* la escucha la traerá */}
+    throw Error('La mesa acababa de cambiar. Ya la tienes al día: vuelve a hacer tu jugada.');
+  }
+}
+// Al volver al juego (otra app, pantalla bloqueada, sin cobertura un momento), la escucha de Firestore puede haberse
+// quedado colgada y la mesa se vería parada: se corta y se reabre la conexión, como en las salas de online.js.
+function watchReturn(){
+  const resync=event=>{
+    if(document.visibilityState==='hidden'||(event.type==='pageshow'&&!event.persisted))return;
+    void disableNetwork(db).then(()=>enableNetwork(db)).catch(()=>{});
+  };
+  document.addEventListener('visibilitychange',resync);window.addEventListener('online',resync);window.addEventListener('pageshow',resync);
+  return ()=>{document.removeEventListener('visibilitychange',resync);window.removeEventListener('online',resync);window.removeEventListener('pageshow',resync);};
+}
+// Una foto más vieja que la que ya se tiene (la caché tras reconectar) no hace retroceder la mesa.
+const older=(data,latest)=>!!latest&&Number.isInteger(data?.revision)&&data.revision<latest.revision;
 function forceWatch(current,uid,act){
   let trying=false;
   return setInterval(()=>{
@@ -190,7 +221,7 @@ async function watchPublic({uid,code,seconds,length,keep,queueRef:qref=null,onCh
       api.act({type:'start',rounds:catalog.map(x=>({id:x.id,order:CT.shuffle(x.cards.map(c=>c.id)).slice(0,CT.QuickEngine.MULTI_CARDS)})),kind:'public',historyId:'public-'+code,keep:tableKeep,...(tableSeconds?{seconds:tableSeconds}:{}),...(Number.isInteger(first)?{first}:{})}).catch(e=>{setTimeout(()=>{started=false;},2000);});
     },STARTER_RESULT_MS);
   };
-  const stop=onSnapshot(ref,snap=>{try{if(!snap.exists())throw Error('La mesa ya no existe.');latest=R.validate(snap.data());onChange(latest,uid,code);syncTable();tryStart();
+  const stop=onSnapshot(ref,snap=>{try{if(!snap.exists())throw Error('La mesa ya no existe.');if(older(snap.data(),latest))return;latest=R.validate(snap.data());onChange(latest,uid,code);syncTable();tryStart();
   }catch(e){onError(e);}},onError);
   const startTimer=setInterval(tryStart,1000);
   let warned=false;
@@ -224,7 +255,8 @@ async function watchPublic({uid,code,seconds,length,keep,queueRef:qref=null,onCh
   };
   const keepTimer=setInterval(keepAlive,45000);
   const forceTimer=forceWatch(()=>latest,uid,action=>api.act(action));
-  const close=()=>{clearInterval(keepTimer);clearInterval(startTimer);clearInterval(forceTimer);stop();};
+  const unwatch=watchReturn();
+  const close=()=>{clearInterval(keepTimer);clearInterval(startTimer);clearInterval(forceTimer);unwatch();stop();};
   // Dejar de buscar: se libera la plaza (o se cierra la mesa si no quedaba nadie más).
   async function leave(){
     close();
@@ -235,7 +267,7 @@ async function watchPublic({uid,code,seconds,length,keep,queueRef:qref=null,onCh
       tx.update(ref,{...R.reduce(data,uid,{type:'leave'}),updatedAt:serverTimestamp()});
     });}catch(error){console.warn('QUICK_PUBLIC_LEAVE',error?.code||error);}
   }
-  const api={kind:'internet',public:true,code,secondsLeft,leave,get seconds(){return tableSeconds;},get host(){return latest?.host===uid;},close,async act(action){if(!latest)throw Error('Espera a que se cargue la mesa.');const revision=latest.revision;await runTransaction(db,async tx=>{const snap=await tx.get(ref);if(!snap.exists())throw Error('La mesa ya no existe.');const next=R.reduce(snap.data(),uid,action,revision);tx.update(ref,{...next,updatedAt:serverTimestamp()});});}};
+  const api={kind:'internet',public:true,code,secondsLeft,leave,get seconds(){return tableSeconds;},get host(){return latest?.host===uid;},close,async act(action){if(!latest)throw Error('Espera a que se cargue la mesa.');await actOn(ref,uid,action,latest.revision,fresh=>{if(older(fresh,latest))return;latest=fresh;onChange(latest,uid,code);},'La mesa ya no existe.');}};
   return api;
 }
 
@@ -315,17 +347,13 @@ export async function connect({code, name, create=false, capacity=4, invite=null
   });
   let latest=null;
   const stop=onSnapshot(ref,snap=>{
-    try{if(!snap.exists())throw Error('La sala ya no existe.');latest=R.validate(snap.data());onChange(latest,uid,code);}catch(error){onError(error);}
+    try{if(!snap.exists())throw Error('La sala ya no existe.');if(older(snap.data(),latest))return;latest=R.validate(snap.data());onChange(latest,uid,code);}catch(error){onError(error);}
   },onError);
-  const room={kind:'internet',code, get host(){return latest?.host===uid;},close(){clearInterval(watch);stop();},
+  const unwatch=watchReturn();
+  const room={kind:'internet',code, get host(){return latest?.host===uid;},close(){clearInterval(watch);unwatch();stop();},
     async act(action) {
       if(!latest)throw Error('Espera a que se cargue la sala.');
-      const revision=latest.revision;
-      await runTransaction(db,async tx=>{
-        const snap=await tx.get(ref);if(!snap.exists())throw Error('La sala ya no existe.');
-        const next=R.reduce(snap.data(),uid,action,revision);
-        tx.update(ref,{...next,updatedAt:serverTimestamp()});
-      });
+      await actOn(ref,uid,action,latest.revision,fresh=>{if(older(fresh,latest))return;latest=fresh;onChange(latest,uid,code);},'La sala ya no existe.');
     }
   };
   const watch=forceWatch(()=>latest,uid,action=>room.act(action));

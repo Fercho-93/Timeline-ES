@@ -463,6 +463,12 @@
     room=CT.QuickRoom.validate(withOutbox(next,id,code));myId=id;busy=false;page='network-lobby';
     if(readOutbox()&&!flushing&&navigator.onLine!==false)void flushOutbox();
     if(code)CT.Storage.setItem(NET,JSON.stringify({code,name:room.names[room.members.indexOf(id)],duel:duelRoom,len:roomLength,...(duelDeck?{deck:duelDeck}:{})}));
+    // Una mesa por internet empezada (no un duelo: esos están en «Tus duelos») se apunta para poder volver a ella desde
+    // el inicio o «Jugar online» tras salir, cambiar de app o cerrar el juego (js/online/partida-en-curso.js).
+    if(code&&connection?.kind==='internet'&&room.config&&!isDuel(room)){
+      if(room.phase==='finished'||!room.members.includes(id))CT.PartidaEnCurso?.borra(code);
+      else CT.PartidaEnCurso?.guarda({tipo:'quick',code,titulo:deckOf(room.config)?CT.mode?.(deckOf(room.config))?.name||'Grandes colecciones':'Retos rápidos'});
+    }
     // Un duelo de una colección sin publicar (`PUBLISHED_BLOCKS` en modes.js) solo puede venir de un móvil de antes del
     // lanzamiento: no se empieza. Uno que ya iba por la mitad se puede terminar.
     if(room.config&&E.isColDuel(room.config)&&!room.commands.length&&!CT.published(deckOf(room.config))){stopNetwork();errorNotice(Error('Ese duelo es de un mazo que aún no está disponible.'));return;}
@@ -647,7 +653,8 @@
     if(!known()){app().querySelector('#quick-link-name')?.removeAttribute('hidden');app().querySelector('#quick-link-go')?.removeAttribute('hidden');}
     else{
       try{await connectRoom(false);}
-      catch(e){errorNotice(e);app().querySelector('#quick-link-name')?.removeAttribute('hidden');app().querySelector('#quick-link-go')?.removeAttribute('hidden');}
+      // Si ya no se puede entrar (terminó, se borró o te sacaron), deja de ofrecerse «Volver a la partida».
+      catch(e){CT.PartidaEnCurso?.borra(roomCodeFromText(code));errorNotice(e);app().querySelector('#quick-link-name')?.removeAttribute('hidden');app().querySelector('#quick-link-go')?.removeAttribute('hidden');}
     }
   }
   async function openRoom(renderPage,code,back) {
@@ -1450,7 +1457,7 @@
       if(!todayDecks().some(c=>c.id===id)){freeSetup();return;}
       prepare({names:['Tú'],rounds:rounds(1,id,null,E.SOLO_CARDS+1,true),kind:'free',length:1,seconds:CT.Tiempo.chosen('quick-solo')}); return;
     }
-    if (action === 'exit') {CT.UI.confirmExit(connection?.kind==='local' ? 'Al salir se cierra la conexión con la sala local.' : 'La partida se conserva para que puedas continuar después.', toEntry, undefined, undefined, (state || room) && connection?.kind!=='internet' ? {label:'Salir sin guardar', proceed:abandonQuick} : duelDiscard()); return;}
+    if (action === 'exit') {CT.UI.confirmExit(connection?.kind==='local' ? 'Al salir se cierra la conexión con la sala local.' : connection?.kind==='internet'&&room&&!isDuel(room)?'La partida sigue: vuelve con «Volver a la partida», en el inicio o en «Jugar online», aunque cierres el juego. Si se acaba tu tiempo, la mesa juega tu turno por ti.':'La partida se conserva para que puedas continuar después.', toEntry, undefined, undefined, (state || room) && connection?.kind!=='internet' ? {label:'Salir sin guardar', proceed:abandonQuick} : duelDiscard()); return;}
     if (action === 'abandon') {CT.UI.confirmExit('Se borrará esta partida y no podrás continuarla después.', abandonQuick, '¿Salir sin guardar?', 'Salir sin guardar'); return;}
     if (action === 'setup') {setup(); return;}
     if (action === 'starter-guess') {starterGuess(); return;}

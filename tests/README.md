@@ -133,6 +133,7 @@ Columna «Dónde»: **test** = `npm test`; **reglas** = `npm run test:reglas` (e
 | `lanzamiento-reglas.mjs` | reglas | Lo cerrado antes de las tiendas: retos solo a quien ya jugó contigo, nombres que no se hacen pasar por el juego, documentos que no se inflan, mesas públicas sin secuestro ni expulsiones de quien sigue jugando, cuota de denuncias y turnos de Retos rápidos que se fuerzan si alguien no responde. |
 | `moderacion-reglas.mjs` | reglas | Nombres reservados, el nombre se libera al borrar el perfil, denuncias de solo escritura y topes de tamaño. |
 | `moderacion.mjs` | test | El filtro de nombres (ofensivos y reservados bloqueados, nombres normales intactos) y el botón de denuncia. |
+| `partida-en-curso.mjs` | test | La partida online en curso se apunta, se ofrece con «Volver a la partida», se borra al terminarla y caduca en un día. |
 | `motor-enlaces.mjs` | test | Los enlaces del dominio propio y de GitHub se aceptan, con y sin `www`; otras rutas no. |
 | `motor-invariantes.mjs` | test | Motor puro: inmutabilidad, conservación de cartas, Pulso e índices inválidos. |
 | `movimiento.mjs` | test | Navegación, arrastre con el dedo, deslizar para volver, foco y movimiento reducido. |
@@ -143,6 +144,7 @@ Columna «Dónde»: **test** = `npm test`; **reglas** = `npm run test:reglas` (e
 | `nombres-salas.mjs` | test | Los nombres escritos al crear o unirse a una sala pasan por el mismo filtro de nombres que el perfil. |
 | `online-e2e-harness.mjs` | (auxiliar) | Arnés de `online-e2e.mjs`: la app real en Chromium contra los emuladores. |
 | `online-e2e.mjs` | `test:online-e2e` | «Jugar online» con varias personas a la vez: mesas, sala de espera, salida y relevo. |
+| `volver-partida-e2e.mjs` | `test:online-e2e` | Salir de una mesa online (o cerrar el juego) y volver con «Volver a la partida»: la mesa sigue al día y se sigue jugando. |
 | `orden-salida-online.mjs` | reglas | Minijuego de quién empieza y relevo del anfitrión en mesas públicas, con `js/online/online.js` real. |
 | `partida-local.mjs` | test | Partidas completas de un solo móvil sobre el DOM real. |
 | `partidas-al-azar.mjs` | test | Partidas reproducibles en cuatro mazos: sin bloqueos y sin cartas creadas ni perdidas. |

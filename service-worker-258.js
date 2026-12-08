@@ -1,6 +1,6 @@
 // Al cambiar cualquier archivo hay que subir este número: es lo que hace que el
 // navegador reinstale el service worker y descarte la caché anterior.
-const CACHE = "continuum-v919";
+const CACHE = "continuum-v920";
 // Qué se precarga (lo comprueba tests/service-worker.mjs y lo cuenta asset-budget.json):
 // todo lo que pide la página y sus hojas, los avatares, las texturas y las láminas enteras
 // de Retos rápidos, Superficie, Población e Idiomas. Las del resto de mazos —animales,
@@ -25,7 +25,7 @@ const ASSETS = [
   "./assets/voyage-collection-v1.webp", "./assets/voyage-daily-v1.webp", "./assets/voyage-duels-v1.webp", "./assets/voyage-journey-v1.webp", "./assets/voyage-account-v1.webp", "./assets/atlas-ocean-v1.webp", "./assets/ranking-trophy-v1.webp", "./assets/menu-quick.webp", "./assets/menu-daily.webp", "./assets/menu-collections.webp",
   "./js/nube/deployment.js", "./css/accounts.css", "./js/nube/firebase-client.js", "./js/jugador/account-storage.js", "./js/jugador/recent-players.js", "./js/nube/accounts.js", "./js/arranque/boot.js",
   "./privacidad.html", "./terminos.html", "./aviso-legal.html", "./soporte.html", "./borrar-cuenta.html", "./licencias.html",
-  "./js/juego/engine.js", "./js/juego/final.js", "./js/juego/tournament.js", "./js/online/links.js",
+  "./js/juego/engine.js", "./js/juego/final.js", "./js/juego/tournament.js", "./js/online/links.js", "./js/online/partida-en-curso.js",
   "./", "./index.html", "./js/interfaz/guia-modos.js", "./js/interfaz/home-modes-v1.js", "./css/home-modes-v1.css", "./css/guia-modos.css", "./css/splash.css", "./js/arranque/solo-app.js", "./js/arranque/splash.js", "./css/styles.css", "./css/edition.css", "./css/atlas-voyage.css", "./css/navigation-nautical.css", "./css/guide-journal.css", "./css/tutorial.css", "./js/interfaz/tutorial.js", "./assets/guide-notebook-v1.webp", "./assets/saved-journey-v1.webp", "./service-worker-258.js", "./mazos/cards.js", "./mazos/movies.js", "./mazos/music.js", "./mazos/videogames.js",
   "./mazos/animals.js", "./mazos/lifespan.js", "./mazos/speed.js", "./mazos/inventos.js", "./mazos/mundo.js", "./mazos/astronomy.js",
   "./mazos/medicine.js", "./mazos/countries.js", "./mazos/population.js", "./mazos/idiomas.js", "./mazos/distances.js", "./js/juego/modes.js", "./js/jugador/storage.js", "./js/jugador/saves.js", "./js/arranque/updates.js", "./js/juego/session.js", "./js/jugador/avatares.js", "./js/jugador/moderacion.js", "./js/jugador/edad.js", "./js/jugador/bloqueo.js", "./js/jugador/identidad.js", "./js/jugador/enciclopedia.js", "./js/jugador/progreso.js", "./js/jugador/cartera.js", "./js/online/duelo.js", "./js/interfaz/starter-presentation.js", "./js/online/duelo-turnos.js", "./js/nube/push.js", "./js/nube/app-config.js", "./js/online/public-matchmaking.js", "./js/online/public-matchmaking-online.js", "./js/online/public-tables.js", "./js/sin-conexion/local-transport.js", "./js/sin-conexion/local-peer.js", "./js/sin-conexion/local-room.js", "./js/sin-conexion/local-session.js", "./js/sin-conexion/local-share.js", "./vendor/qr/qrcode-generator.js", "./js/sin-conexion/qr-encode.js", "./js/sin-conexion/qr-scanner.js", "./js/sin-conexion/local-multiplayer.js", "./vendor/qr/jsqr.js",

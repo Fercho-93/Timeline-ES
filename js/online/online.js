@@ -677,6 +677,9 @@ function connectToRoom(code) {
     }
     ensurePresence();
     syncPublicTable();
+    // Una partida empezada se apunta para poder volver a ella tras salir o cerrar el juego (js/online/partida-en-curso.js).
+    if (roomState.status === "playing") CT.PartidaEnCurso?.guarda({ tipo: "sala", code: roomCode, mode: roomState.mode, titulo: CT.mode?.(roomState.mode)?.name || "" });
+    else if (roomState.status === "ended") CT.PartidaEnCurso?.borra(roomCode);
     if (roomState.status === "lobby") ensureStarterListeners(); else stopStarterListeners();
     if (roomState.phase !== "turn") pendingIndex = null;
     anotaProgreso();
@@ -1869,6 +1872,7 @@ async function skipTurn(expectedVersion = null) {
 async function removePlayer(targetUid, { silent = false } = {}) {
   if (busy) return false;
   if (targetUid !== user.uid && roomState?.hostUid !== user.uid) return false;
+  if (targetUid === user.uid) CT.PartidaEnCurso?.borra(roomCode);
   busy = true;
   const publicLobby = roomState?.matchmaking === "public" && roomState.status === "lobby";
   const code = roomCode, queueKey = roomState?.queueKey;
@@ -1969,6 +1973,7 @@ async function scanRoomQr() {
 // ── Cerrar la sala y navegar ─────────────────────────────────────────────────────────────────────
 async function deleteRoom() {
   if (!roomRef || roomState?.hostUid !== user.uid) return;
+  CT.PartidaEnCurso?.borra(roomCode);
   await deleteDoc(roomRef);
 }
 function closeRoom() {
@@ -2010,6 +2015,8 @@ function detachOnline() {
   history.replaceState({}, '', location.pathname);
 }
 function leaveOnline(message = '') {
+  // Solo se llega aquí si la sala se ha cerrado o ya no estás en ella: no hay partida a la que volver.
+  CT.PartidaEnCurso?.borra(roomCode);
   detachOnline();
   if (returnToMenu) returnToMenu(); else CT.localNavigate?.('home-top');
   if (message) showToast(message);
@@ -2035,8 +2042,8 @@ function navigateOnline(action) {
   const esAnfitrion = roomState?.hostUid === user?.uid;
   const salirSinGuardar = { label: 'Salir sin guardar', proceed: () => { if (esAnfitrion) closeRoom(); else void removePlayer(user.uid); } };
   if (roomState?.status === 'playing') CT.UI.confirmExit(esAnfitrion
-    ? 'La sala seguirá en marcha y podrás volver a entrar con su código; tu turno no se pausa. «Salir sin guardar» cierra la sala para todos.'
-    : 'La sala seguirá en marcha y podrás volver a entrar con su código; tu turno no se pausa. «Salir sin guardar» abandona la partida y tus cartas pasan al descarte.', go, '¿Salir de la partida?', 'Guardar y salir', salirSinGuardar);
+    ? 'La sala seguirá en marcha y podrás volver con «Volver a la partida», en el inicio o en «Jugar online», aunque cierres el juego. Si se acaba tu tiempo, la mesa juega tu turno por ti. «Salir sin guardar» cierra la sala para todos.'
+    : 'La sala seguirá en marcha y podrás volver con «Volver a la partida», en el inicio o en «Jugar online», aunque cierres el juego. Si se acaba tu tiempo, la mesa juega tu turno por ti. «Salir sin guardar» abandona la partida y tus cartas pasan al descarte.', go, '¿Salir de la partida?', 'Guardar y salir', salirSinGuardar);
   else go();
 }
 CT.onlineNavigate = navigateOnline;

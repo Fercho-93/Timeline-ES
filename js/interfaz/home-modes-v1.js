@@ -113,6 +113,7 @@
   // eligen dónde sentarse. La partida rápida sigue ahí para quien no quiere elegir.
   function openOnlineHub() {
     hub('hub-online', 'Jugar online', 'Mesas públicas', [
+      window.CONTINUUM?.PartidaEnCurso?.boton() || '',
       modeDoor('public-create', modeArt['public-create'], 'Crear mesa', 'Elige el juego, cuántos jugadores y el tiempo. Los demás la verán en la lista y se sentarán.', true, '', 'Crear'),
       `<section class="public-board" aria-labelledby="public-board-title"><h2 class="mode-section-title" id="public-board-title">Mesas abiertas <small data-board-count></small></h2>
         <ul class="public-board-list" data-public-board aria-live="polite"><li class="public-board-empty">Buscando mesas…</li></ul></section>`,

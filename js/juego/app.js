@@ -605,8 +605,18 @@
 
   function quickActions() {
     const resume = game && !game.winners;
-    const buttons = resume ? '<button class="btn btn-secondary" data-action="continue">Continuar partida</button>' : '';
+    // Una partida online a medias (saliste de la mesa o cerraste el juego) va primero: los demás te esperan.
+    const buttons = (CT.PartidaEnCurso?.boton() || '') + (resume ? '<button class="btn btn-secondary" data-action="continue">Continuar partida</button>' : '');
     return buttons ? `<section class="quick-actions" aria-label="Jugar ahora">${buttons}</section>` : '';
+  }
+  // «Volver a la partida»: la mesa online que se dejó a medias (js/online/partida-en-curso.js). Se entra como
+  // por su enlace; si ya no se puede (terminó o te sacaron), cada modo lo dice y deja de ofrecerse.
+  async function resumeOnline() {
+    const pending = CT.PartidaEnCurso?.lee();
+    if (!pending) { home(); return; }
+    if (pending.tipo === 'quick') { quickChallenges({ quickRoom: pending.code }); return; }
+    const online = await import("../online/online.js");
+    await online.openOnlineMode({ roomCode: pending.code, modeKey: pending.mode, onBack: () => CT.ModeHubs ? CT.ModeHubs.open("hub-online") : home() });
   }
   function quickChallenges(target) {
     screen = "quick-challenges";
@@ -4783,6 +4793,7 @@
       // Ordenar las cartas por turnos va con las reglas de Retos rápidos; escribir la cifra sigue con su duelo de siempre.
       if (duelKind() === "orden") startCollectionTurnDuel(); else duelReady(duelKind(), null, "turnos");
     }
+    else if (action === "resume-online") resumeOnline();
     else if (action === "open-quick-duel") { CT.Quick.openRoom((html, playing) => { screen = playing === 'lobby' ? 'quick-lobby' : playing ? 'quick-game' : 'quick-challenges'; paint(html); }, target.dataset.quickCode, duelsView).catch(() => showToast('No se pudo abrir el duelo. Comprueba tu conexión.')); }
     else if (action === "rematch-quick-duel" || action === "challenge-quick-rival") {
       target.disabled = true;
