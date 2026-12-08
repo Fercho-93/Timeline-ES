@@ -468,7 +468,10 @@ try {
       await page.locator('[data-action="solo-next"]').click();
       if(await page.locator('.shell[inert]').count()) await page.waitForFunction(()=>!document.querySelector('.shell').inert);
       // Completar la partida permite revisar el abanico y la página de resultados reales.
+      // Diagnóstico de WebKit en la integración continua: si el proceso de la página cae, se sabe en qué turno.
+      page.on('crash',()=>console.log(`${engine} ${width}: la página se ha caído (crash)`));
       for(let turn=0;turn<40 && await page.locator('[data-action="solo-place"]').count();turn++) {
+        if(engine==='webkit')console.log(`webkit turno ${turn}:`,JSON.stringify(await page.evaluate(()=>({nodos:document.getElementsByTagName('*').length,imagenes:document.images.length,capas:document.querySelectorAll('#app > .overlay').length}))));
         const at=await page.evaluate(()=>{
           const cards=new Map(window.HISTORY_CARDS.map(c=>[c.id,c]));
           const board=[...document.querySelectorAll('.timeline .timeline-card')].map(el=>cards.get(Number(el.dataset.id)));
