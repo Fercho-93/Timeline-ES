@@ -51,6 +51,12 @@
   appConfigReady.then(module => module?.start?.());
   window.addEventListener('continuum:duels-list', () => duelsView());
   window.addEventListener('continuum:turn-duel-open', event => turnDuelReady.then(() => CT.TurnDuel?.open({ gameId: event.detail?.duelId, back: home })));
+  // Tocar el aviso «te toca» de un duelo de Retos rápidos (js/nube/push.js) abre su sala, como la lista de duelos.
+  window.addEventListener('continuum:quick-duel-open', event => {
+    const code = event.detail?.code;
+    if (!code || !CT.Quick?.openRoom) return;
+    CT.Quick.openRoom((html, playing) => { screen = playing === 'lobby' ? 'quick-lobby' : playing ? 'quick-game' : 'quick-challenges'; paint(html); }, code, duelsView).catch(() => showToast('No se pudo abrir el duelo. Comprueba tu conexión.'));
+  });
   // ── Navegación: pintar y el rastro de «Volver» ─────────────────────────────────────
   // Pintar pasa por aquí para que el foco del teclado no se pierda en cada jugada.
   let playReturn = '';
@@ -3766,7 +3772,7 @@
     const plazo = Math.round((duel ? Number(duel.ms) || 0 : CT.Tiempo.chosen("amigos", 15) * 1000) / 1000);
     // El aviso al móvil solo se promete con las notificaciones nativas encendidas
     // (`nativePush` en js/nube/deployment.js); hasta entonces, la jugada del rival se ve en «Tus duelos».
-    const avisoRival = CT.Deployment?.nativePush === true ? "recibirás un aviso cuando el rival juegue" : "cuando el rival juegue, lo verás en «Tus duelos»";
+    const avisoRival = CT.Deployment?.pushDisponible?.() === true ? "recibirás un aviso cuando el rival juegue" : "cuando el rival juegue, lo verás en «Tus duelos»";
     const reglas = cifrasEsta
       ? [enTurnos ? `${Cifras.CARTAS} cartas de ${escapeHtml(currentMode().name)}: os turnáis, ${Cifras.CARTAS / 2} para cada uno.` : `${Cifras.CARTAS} cartas de ${escapeHtml(currentMode().name)}, una detrás de otra.`,
          `En cada una escribes el número. ${escapeHtml(regla.pregunta || "")}`,

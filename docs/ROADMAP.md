@@ -119,10 +119,13 @@ criterio de publicación, en [TIENDAS.md](TIENDAS.md#criterio-de-publicación).
 - [ ] Cuenta de Google Play Console.
 - [ ] AAB Android firmado y probado; Google Play Closed Testing.
 - [ ] TestFlight con testers externos.
-- [ ] Avisos del móvil: las Cloud Functions envían avisos, pero el registro del dispositivo
-      (`js/nube/push.js`) está apagado con `nativePush: false` en `js/nube/deployment.js` (`tests/push-apagado.mjs`): falta
-      `google-services.json` en Android, `aps-environment` en iPhone y la integración de APNs con FCM.
-      Al activarlo, declarar el token del dispositivo en las tiendas y en la política.
+- [ ] Avisos del móvil («te toca» en los duelos): las Cloud Functions los envían y la app ya pide permiso al crear o
+      aceptar un duelo y registra el token FCM (en iPhone, `AppDelegate.swift` cambia el token de Apple por el de FCM).
+      Apagados por plataforma con `nativePush` en `js/nube/deployment.js` (`tests/push-apagado.mjs`). Para encender
+      iPhone: activar Push Notifications en el App ID `com.continuum.game` y regenerar el perfil App Store, subir la
+      clave APNs (.p8) en Firebase › Cloud Messaging, añadir `aps-environment` a `App.entitlements` y `ios: true`.
+      Android: registrar la app en Firebase y añadir `android/app/google-services.json`. Al activarlo, declarar el
+      token del dispositivo en las tiendas y en la política.
 - [ ] Prueba de actualización conservando una partida y una sala pendiente.
 
 ## 7. Servidor de competición pública

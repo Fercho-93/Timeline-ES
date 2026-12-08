@@ -448,7 +448,11 @@
     toEntry();
     notice('El anfitrión te ha sacado de la sala.');
   }
+  // Al entrar en un duelo por turnos (crearlo, aceptarlo o volver a él), la app del móvil pide una vez el permiso para
+  // avisar cuando te toque (js/nube/push.js); el servidor envía el aviso (notifyQuickDuel).
+  let pushAskedFor=null;
   function roomChanged(next,id,code) {
+    if(code&&pushAskedFor!==code&&isDuel(next)&&next.members.includes(id)){pushAskedFor=code;CT.PushNotifications?.ask?.().catch(()=>{});}
     if(room&&!room.config&&room.members.includes(id)&&!next.members.includes(id)&&next.phase==='lobby'){kickedOut();return;}
     const wasLobby=page==='network-lobby'&&!room?.config;
     const previous=serverRoom;

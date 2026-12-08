@@ -152,7 +152,7 @@ Columna «Dónde»: **test** = `npm test`; **reglas** = `npm run test:reglas` (e
 | `public-matchmaking-rules.mjs` | reglas | Colas y mesas públicas: carreras, capacidad, versiones y cuota. |
 | `public-matchmaking.mjs` | test | Claves de cola, capacidad de 2 a 4 y compatibilidad de mesas. |
 | `pulso.mjs` | test | El Pulso: cuándo se ofrece, aciertos y fallos, escudo de ronda y cartas que no se pierden. |
-| `push-apagado.mjs` | test | Los avisos push del móvil siguen apagados (`deployment.nativePush`): sin él, `push.start()` no pide permiso ni llama a `register()`. |
+| `push-apagado.mjs` | test | Avisos push del móvil: interruptor por plataforma (`deployment.nativePush`, que exige `aps-environment` o `google-services.json` para encenderse); al abrir la app no se pide permiso, se pide al crear o aceptar un duelo. |
 | `qr-local.mjs` | test | El QR de invitación se genera y se decodifica de verdad con `jsQR`. |
 | `quick-challenges-browser.mjs` | navegador | Retos rápidos en un solo móvil, en Chromium. |
 | `quick-challenges.mjs` | test | Catálogo de Retos rápidos: curiosidades, fuentes trazables y motor. |

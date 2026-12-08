@@ -103,8 +103,10 @@ desde `main`: ver [CONFIGURAR_MULTIJUGADOR.md](CONFIGURAR_MULTIJUGADOR.md#despli
 servidor.
 
 **Avisos del móvil:** las Functions envían por Firebase Cloud Messaging a los tokens guardados en
-`playerProfiles/{uid}/pushTokens`, pero la app todavía no registra el dispositivo (`js/nube/push.js` no se
-inicia) y falta integrar el token APNs de iOS con FCM. Mientras tanto, el navegador puede mostrar
+`playerProfiles/{uid}/pushTokens`. La app (`js/nube/push.js`) pide permiso al crear o aceptar un duelo, y al
+abrirse solo renueva el registro si ya se dio; en iPhone el token de Apple se cambia por el de FCM en
+`AppDelegate.swift`. Tocar el aviso abre el duelo. Sigue apagado por plataforma (`nativePush` en
+`js/nube/deployment.js`) hasta completar la configuración de Apple y Firebase (ver ROADMAP). Mientras tanto, el navegador puede mostrar
 un aviso local cuando te toca y no tienes la pestaña a la vista. Los fallos de entrega no se
 reintentan, para evitar duplicados.
 

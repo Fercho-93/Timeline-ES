@@ -42,6 +42,7 @@ public class AppAttestationPlugin: CAPPlugin, CAPBridgedPlugin {
                 options.projectID = projectId
                 options.bundleID = Bundle.main.bundleIdentifier ?? ""
                 FirebaseApp.configure(options: options)
+                FirebaseListo.avisa()
             }
             AppCheck.appCheck().token(forcingRefresh: call.getBool("forceRefresh") ?? false) { token, error in
                 guard let token else {
@@ -54,5 +55,24 @@ public class AppAttestationPlugin: CAPPlugin, CAPBridgedPlugin {
                 ])
             }
         }
+    }
+}
+
+// Firebase se configura arriba, con el primer token de App Check (que el juego pide nada más arrancar). Los
+// avisos push necesitan Firebase listo para cambiar el token de Apple por el de FCM (AppDelegate): si el
+// token de Apple llega antes, la tarea espera aquí. Todo en el hilo principal.
+enum FirebaseListo {
+    private static var pendientes: [() -> Void] = []
+
+    static func cuando(_ tarea: @escaping () -> Void) {
+        DispatchQueue.main.async {
+            if FirebaseApp.app() != nil { tarea() } else { pendientes.append(tarea) }
+        }
+    }
+
+    static func avisa() {
+        let tareas = pendientes
+        pendientes = []
+        tareas.forEach { $0() }
     }
 }

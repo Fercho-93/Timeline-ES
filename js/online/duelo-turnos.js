@@ -15,7 +15,7 @@ const firstTurnOf = game => game?.status === 'waiting' && game.playersOrder?.len
 const ended = game => ['finished', 'cancelled', 'expired', 'resigned'].includes(game.status);
 // El recordatorio de las 48 horas llega como aviso al móvil: mientras estén apagados
 // (`nativePush` en js/nube/deployment.js), no se promete.
-const recordatorio = () => CT.Deployment?.nativePush === true;
+const recordatorio = () => CT.Deployment?.pushDisponible?.() === true;
 const inactive = game => !ended(game) && game.updatedAt?.seconds && Date.now() - game.updatedAt.seconds * 1000 >= INACTIVE_DAYS * 86400000;
 const asVisible = game => inactive(game) ? { ...game, status: 'expired', turnUid: null, resultText: 'Duelo caducado tras siete días sin actividad.' } : game;
 let cachedGames = [], busy = false;
@@ -35,9 +35,12 @@ const safe = value => CT.escapeHtml(String(value ?? ''));
 const uid = () => auth.currentUser?.uid || CT.Accounts?.user?.uid;
 const alias = () => CT.Identidad?.propio?.() || 'Explorador';
 const id = () => crypto.randomUUID().replaceAll('-', '');
-// El aviso de turno (con la pestaña en segundo plano) se pide al crear o aceptar un duelo, que es
-// cuando tiene sentido, y no al abrir cualquiera.
-function askTurnAlerts() { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); }
+// El aviso de turno se pide al crear o aceptar un duelo, que es cuando tiene sentido, y no al abrir cualquiera:
+// en la app del móvil, el aviso push (js/nube/push.js); en el navegador, el de la pestaña en segundo plano.
+function askTurnAlerts() {
+  if (window.Capacitor?.isNativePlatform?.()) { CT.PushNotifications?.ask?.().catch(() => {}); return; }
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+}
 function notify(text) {
   CT.toast?.(text, 2800);
   if (document.visibilityState === 'hidden' && 'Notification' in window && Notification.permission === 'granted') new Notification('Continuum', { body: text });

@@ -21,6 +21,8 @@ target 'App' do
   # Add your Pods here
   # App Check con App Attest (AppAttestationPlugin.swift).
   pod 'FirebaseAppCheck', '~> 12.0'
+  # Avisos de los duelos: el token de Apple se cambia por el de Firebase Cloud Messaging (AppDelegate.swift).
+  pod 'FirebaseMessaging', '~> 12.0'
 end
 
 post_install do |installer|

@@ -3,6 +3,8 @@
 import UIKit
 import AVFoundation
 import Capacitor
+import FirebaseCore
+import FirebaseMessaging
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -19,8 +21,20 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return true
     }
 
+    // Las Cloud Functions envían los avisos por Firebase Cloud Messaging: el token de Apple se cambia por el de FCM
+    // antes de dárselo al juego (js/nube/push.js lo guarda en la cuenta). Capacitor acepta el token como texto.
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+        FirebaseListo.cuando {
+            Messaging.messaging().apnsToken = deviceToken
+            Messaging.messaging().token { token, error in
+                if let token {
+                    NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: token)
+                } else {
+                    NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications,
+                                                    object: error ?? NSError(domain: "FCM", code: 0))
+                }
+            }
+        }
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
