@@ -27,7 +27,7 @@ Esta página explica qué datos trata Continuum, para qué, con quién se compar
 | Partidas entre móviles cercanos | Nombre de la sala y dirección IP local | Directo entre los móviles | No pasa por nuestros servidores |
 | Verificación de la app | Señales técnicas del navegador o de la app y la dirección IP | Google (reCAPTCHA) o Apple (App Attest) | Sí |
 | Comentarios (opcional) | Tu texto y un diagnóstico de versión y dispositivo | Tu correo | Solo si tú lo envías |
-| Avisos del móvil (si se activan) | Un identificador del dispositivo | Firebase (Google) y Apple | Sí |
+| Avisos del móvil (si das permiso) | Un identificador del dispositivo | Firebase (Google) y Apple | Sí |
 | Ajustes y copia de seguridad | Ajustes, sesión y copias del progreso | Tu dispositivo | No |
 
 Cada dato se explica con más detalle, con su base jurídica, en las secciones siguientes.
@@ -89,7 +89,7 @@ Para comprobar que las peticiones llegan del juego y no de un programa automáti
 
 ## Avisos
 
-Si das permiso al crear o aceptar un duelo, el navegador puede mostrar un aviso cuando te toca y no tienes la pestaña a la vista; se genera en tu dispositivo. Si en el futuro se activan los avisos del móvil, se guardará un identificador del dispositivo para enviarlos a través de Google (Firebase Cloud Messaging) y, en iPhone, de Apple; ese identificador se borra con tu cuenta.
+Si das permiso al crear o aceptar un duelo, el navegador puede mostrar un aviso cuando te toca y no tienes la pestaña a la vista; se genera en tu dispositivo. En la app de iPhone, si das permiso, se guarda un identificador del dispositivo para avisarte cuando te toca en un duelo, a través de Google (Firebase Cloud Messaging) y Apple; ese identificador se borra con tu cuenta o cuando deja de ser válido. Puedes quitar el permiso cuando quieras en los Ajustes del iPhone.
 
 ## Datos en tu dispositivo
 
@@ -101,8 +101,8 @@ La web se aloja en GitHub Pages, que recibe las peticiones necesarias para servi
 
 ## Con quién se comparten los datos
 
-- **Google** (Firebase Authentication, Firestore, Cloud Functions, App Check con reCAPTCHA Enterprise y, si se activan, los avisos del móvil), como encargado del tratamiento.
-- **Apple**, si entras con Apple (acceso), en la app de iPhone (App Attest) y, si se activan, para los avisos del móvil.
+- **Google** (Firebase Authentication, Firestore, Cloud Functions, App Check con reCAPTCHA Enterprise y los avisos del móvil, si das permiso), como encargado del tratamiento.
+- **Apple**, si entras con Apple (acceso), en la app de iPhone (App Attest) y para los avisos del móvil, si das permiso.
 - **GitHub**, como alojamiento de la web.
 - **Otros jugadores**, solo en lo descrito en «Partidas online», «Ranking» y «Partidas entre móviles cercanos».
 - Las apps que tú elijas para compartir enlaces o enviar comentarios (por ejemplo, WhatsApp o tu correo).
