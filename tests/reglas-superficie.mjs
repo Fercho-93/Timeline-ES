@@ -99,6 +99,7 @@ const DELETES = {
   '/playerNames/{key}': 'su dueño, solo si el perfil ya no usa ese nombre',
   '/playerProfiles/{uid}': 'su dueño, solo soltando el nombre en la misma operación',
   '/playerProfiles/{uid}/pushTokens/{tokenId}': 'su dueño',
+  '/playerAvatars/{uid}': 'su dueño (el avatar elegido, al borrar la cuenta)',
   '/playerProgress/{uid}': 'su dueño, solo al borrar la cuenta (el perfil desaparece en la misma operación)',
   '/socialRanking/{uid}': 'su dueño',
   '/dailyScores/{day}/players/{uid}': 'su dueño, fila del ranking diario',

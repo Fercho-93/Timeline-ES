@@ -62,6 +62,7 @@ Las salas con amigos, las mesas públicas, los Retos rápidos y los duelos por t
 
 - Los participantes de una sala o de un duelo ven estos datos durante la partida.
 - En el tablón de **mesas públicas**, cualquier jugador puede ver el nombre y el avatar de quien abre la mesa y los nombres de quienes esperan en ella.
+- El avatar que eliges (solo la ilustración, sin tu nombre) se guarda aparte para que lo vean quienes juegan contigo; cualquier jugador que conozca el identificador seudónimo de tu cuenta podría leerlo. Se borra con tu cuenta.
 - Al retar a alguien a un duelo, la invitación guarda tu alias y el suyo, y le puede llegar un aviso con tu alias.
 - Si bloqueas a alguien, el juego guarda su alias en tu lista de bloqueados, que solo ves tú.
 - Internamente, el ranking, las salas y los duelos usan el identificador seudónimo de cada cuenta, que otra persona podría ver con herramientas técnicas. No revela quién eres, pero no equivale a anonimato absoluto.

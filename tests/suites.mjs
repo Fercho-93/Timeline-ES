@@ -159,6 +159,7 @@ export const SUITES = {
   e2e: [
     "tests/online-e2e.mjs",
     "tests/volver-partida-e2e.mjs",
+    "tests/avatar-rival-e2e.mjs",
   ],
   // Lo que .github/workflows/functions.yml exige antes de publicar las Cloud Functions
   // (también está en `juego`).

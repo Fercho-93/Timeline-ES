@@ -543,6 +543,18 @@ service cloud.firestore {
         && (!existsAfter(/databases/$(database)/documents/playerProfiles/$(request.auth.uid))
           || getAfter(/databases/$(database)/documents/playerProfiles/$(request.auth.uid)).data.aliasKey != key);
     }
+    // El avatar que cada persona eligió, para que lo vean quienes juegan con ella (duelos, salas, mesas). El perfil
+    // es privado y la fila del ranking solo existe si se aceptó el ranking público: sin esto, el rival veía otra
+    // ilustración, calculada a partir de su cuenta. Solo lleva la ilustración (una de la lista), nada más.
+    match /playerAvatars/{uid} {
+      allow get: if registered();
+      allow list: if false;
+      allow create, update: if owner(uid)
+        && request.resource.data.keys().hasOnly(['avatar','updatedAt'])
+        && validAvatar(request.resource.data.avatar)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if owner(uid);
+    }
     match /playerProfiles/{uid} {
       allow get: if owner(uid);
       allow list: if false;

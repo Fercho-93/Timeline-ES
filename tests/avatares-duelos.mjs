@@ -57,8 +57,17 @@ const resolver = accounts.slice(accounts.indexOf('const avatarReads ='), account
 let calls = 0, answer = 'marie-curie', unavailable = false;
 Object.assign(context, {
   identity: {uid: 'me'}, refs: player => ({ranking: 'dailyRanking/' + player}),
-  getDocFromServer: async () => {calls++; if (unavailable) throw Error('offline'); return {exists: () => !!answer, data: () => ({avatar: answer})};}
+  db: {}, doc: (_db, col, id) => col + '/' + id,
+  // playerAvatars/<uid> solo existe para quien lo publicó; si no, se mira su fila del ranking.
+  getDocFromServer: async path => {
+    if (path.startsWith('playerAvatars/')) {
+      const avatar = published[path.slice(14)];
+      return {exists: () => !!avatar, data: () => ({avatar})};
+    }
+    calls++; if (unavailable) throw Error('offline'); return {exists: () => !!answer, data: () => ({avatar: answer})};
+  }
 });
+const published = {};
 vm.runInContext(resolver, context);
 await Promise.all([context.loadAvatars(['makelele', 'makelele', 'me']), context.loadAvatars(['makelele'])]);
 assert.equal(calls, 1, 'Dos duelos no duplican consultas de la misma cuenta');
@@ -70,6 +79,10 @@ assert.equal(src(A.forUser('Sergio', 'sergio')), src(A.markup('Sergio', {seed: '
 answer = 'compass'; unavailable = false;
 await context.loadAvatars(['legacy']);
 assert.equal(src(A.forUser('Legacy', 'legacy')), src(A.markup('Legacy', {seed: 'uid:legacy'})), 'Los avatares antiguos no generan rutas inválidas');
+// El avatar publicado aparte manda aunque no haya fila de ranking (sin ranking público).
+published.privada = 'marie-curie'; answer = null;
+await context.loadAvatars(['privada']);
+assert.ok(src(A.forUser('Privada', 'privada')).includes('marie-curie'), 'Se ve el avatar elegido sin ranking público');
 assert.match(read('js/retos/quick-challenges.js'), /forUser\(p.name, room\?\.members\?\.\[i\], \{size:28\}\)/);
 assert.doesNotMatch(read('js/retos/quick-challenges.js'), /seed:'room:'\+room.members/);
 assert.doesNotMatch(turnSource, /seed: 'quick:' \+ x.code/);

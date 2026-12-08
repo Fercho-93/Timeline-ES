@@ -14,6 +14,7 @@ Lo que borra la eliminación de una cuenta está en
 | Colección | Para qué | Quién lee | Quién escribe | Conservación |
 | --- | --- | --- | --- | --- |
 | `playerProfiles/{uid}` | Alias, clave del alias, avatar, temporada y versión de privacidad aceptada | Su dueño | Su dueño (solo alias y avatar tras crearlo) | Mientras exista la cuenta; invitado sin uso, 1 año |
+| `playerAvatars/{uid}` | El avatar elegido (solo la ilustración), para que lo vean quienes juegan contigo | Cualquier jugador con sesión (uno a uno, sin listar) | Su dueño | Con la cuenta |
 | `playerProfiles/{uid}/pushTokens/{id}` | Token de avisos del móvil y plataforma | Su dueño; las Functions para enviar | Su dueño; las Functions borran los tokens caducados | Con la cuenta (hoy la app aún no registra tokens) |
 | `playerNames/{alias}` | Reserva única del alias (sin mayúsculas) → `uid` | Con sesión (`get`, sin listar) | Su dueño, en la misma transacción que el perfil | Con la cuenta |
 | `playerProgress/{uid}` | Progreso, récords, aciertos, partidas, revisión, aciertos del día y la semana y cartas descubiertas (`found`, `foundCollections`, `foundQuick`) | Su dueño | Su dueño, con revisión creciente | Con la cuenta |

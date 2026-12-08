@@ -37,6 +37,19 @@ try {
  batch=writeBatch(db);batch.update(doc(db,'playerProfiles','account-a'),{avatar:'tigre'});batch.update(doc(db,'dailyRanking','account-a'),{avatar:'tigre',updatedAt:serverTimestamp()});await assertSucceeds(batch.commit());
  await assertFails(setDoc(doc(db,'playerProfiles','account-a'),{...data,alias:'Fulanito',aliasKey:'fulanito',avatar:'inventado'}));
  await assertFails(setDoc(doc(db,'dailyRanking','account-a'),{...rank,alias:'Fulanito',avatar:'panda',updatedAt:serverTimestamp()})); // no coincide con el perfil
+ // El avatar publicado para quienes juegan contigo (playerAvatars): lo lee cualquiera con sesión y solo lo escribe su dueño,
+ // con una ilustración de la lista y nada más.
+ const avatar={avatar:'tigre',updatedAt:serverTimestamp()};
+ await assertSucceeds(setDoc(doc(db,'playerAvatars','account-a'),avatar));
+ await assertSucceeds(setDoc(doc(db,'playerAvatars','account-a'),{...avatar,avatar:'panda'}));
+ await assertSucceeds(getDoc(doc(other,'playerAvatars','account-a')));
+ await assertFails(getDoc(doc(unauthenticated,'playerAvatars','account-a')));
+ await assertFails(getDocs(collection(other,'playerAvatars')));
+ await assertFails(setDoc(doc(other,'playerAvatars','account-a'),avatar));
+ await assertFails(setDoc(doc(db,'playerAvatars','account-a'),{...avatar,avatar:'inventado'}));
+ await assertFails(setDoc(doc(db,'playerAvatars','account-a'),{...avatar,alias:'Fer'}));
+ await assertFails(deleteDoc(doc(other,'playerAvatars','account-a')));
+ await assertSucceeds(deleteDoc(doc(db,'playerAvatars','account-a')));
  // Tablas del ranking: hoy y esta semana. La fila tiene que cuadrar con el progreso, el nombre y el avatar.
  // Las filas nuevas solo valen para el día y la semana en curso (según la hora del servidor), como las del juego.
  const key=d=>d.toLocaleDateString('sv-SE'), shift=(d,n)=>{const c=new Date(d);c.setDate(c.getDate()+n);return c;};

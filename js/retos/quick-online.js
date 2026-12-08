@@ -53,6 +53,7 @@ async function actOn(ref,uid,action,revision,fresh,missing){
 // Al volver al juego (otra app, pantalla bloqueada, sin cobertura un momento), la escucha de Firestore puede haberse
 // quedado colgada y la mesa se vería parada: se corta y se reabre la conexión, como en las salas de online.js.
 function watchReturn(){
+  if(typeof document==='undefined'||typeof window==='undefined'||!window.addEventListener)return ()=>{};
   const resync=event=>{
     if(document.visibilityState==='hidden'||(event.type==='pageshow'&&!event.persisted))return;
     void disableNetwork(db).then(()=>enableNetwork(db)).catch(()=>{});

@@ -61,7 +61,7 @@ Atlas → «Tu cuenta y tus datos» → eliminar. Pide confirmación y no se pue
   confirmar la identidad, se reautentica y se revoca el acceso con `revokeAccessToken`. Si algo
   falla ahí, no se borra nada y se puede reintentar.
 - `purgeServerData` borra: todas las filas del ranking diario y semanal desde que existe la
-  cuenta, la fila antigua de `dailyRanking`, `socialRanking`, los tokens de avisos
+  cuenta, la fila antigua de `dailyRanking`, `socialRanking`, el avatar publicado (`playerAvatars`), los tokens de avisos
   (`playerProfiles/{uid}/pushTokens`), los bloqueados y archivados (`duelPreferences/{uid}`), los
   registros de cuota (`creationQuota`, `roomCreation`), el alias en `playerNames`, el progreso y el
   perfil. Después se borra el usuario de Firebase Authentication y la copia local de la cuenta y

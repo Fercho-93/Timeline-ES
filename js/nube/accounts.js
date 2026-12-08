@@ -2,7 +2,7 @@
 // la nube, gestiona el ranking opcional y borra la cuenta con todos sus datos cuando se pide.
 import { auth, db, firebaseApp } from './firebase-client.js';
 import { signInAnonymously, setPersistence, browserLocalPersistence, deleteUser, onAuthStateChanged, OAuthProvider, linkWithCredential, signInWithCredential, reauthenticateWithCredential, revokeAccessToken, signOut } from '../../vendor/firebase/firebase-auth.js';
-import { doc, getDocFromServer, runTransaction, serverTimestamp, writeBatch, collection, query, orderBy, limit, getDocsFromServer } from '../../vendor/firebase/firebase-firestore.js';
+import { doc, getDocFromServer, runTransaction, serverTimestamp, setDoc, writeBatch, collection, query, orderBy, limit, getDocsFromServer } from '../../vendor/firebase/firebase-firestore.js';
 
 const CT = window.CONTINUUM;
 const app = document.getElementById('app');
@@ -296,9 +296,21 @@ async function rename(aliasArg) {
 // El avatar que se ve en el ranking es el que cada persona eligió, no uno calculado. Se guarda en
 // el perfil (y en su fila del ranking, si la hay) cada vez que cambia. Si no se puede guardar
 // (sin conexión, por ejemplo), falla en silencio y se reintenta en la próxima apertura.
+// Además se publica aparte, en playerAvatars, para quienes juegan contigo (el perfil es privado y la fila del
+// ranking solo existe si aceptaste el ranking público): una escritura por sesión, o al cambiarlo.
+let publishedAvatar = null;
+async function publishAvatar(wanted) {
+  if (!identity || publishedAvatar === `${identity.uid}:${wanted}`) return;
+  try {
+    await setDoc(doc(db, 'playerAvatars', identity.uid), { avatar: wanted, updatedAt: serverTimestamp() });
+    publishedAvatar = `${identity.uid}:${wanted}`;
+  } catch { /* sin conexión: se reintenta al cambiarlo o en la próxima apertura */ }
+}
 async function syncAvatar() {
   const wanted = CT.Avatares?.ownId?.();
-  if (!identity || !profile || !wanted || wanted === profile.avatar || !CT.Avatares.ids.includes(wanted)) return;
+  if (!identity || !wanted || !CT.Avatares.ids.includes(wanted)) return;
+  await publishAvatar(wanted);
+  if (!profile || wanted === profile.avatar) return;
   const r = refs(identity.uid);
   try {
     await runTransaction(db, async tx => {
@@ -323,8 +335,14 @@ async function loadAvatars(players) {
     const entry = { at: Date.now() };
     entry.pending = (async () => {
       try {
-        const row = await getDocFromServer(refs(player).ranking);
-        const avatar = row.exists() ? row.data().avatar : null;
+        // Primero el avatar que publicó (playerAvatars); si es de una versión anterior que aún no lo publica,
+        // el de su fila del ranking, si la tiene.
+        const published = await getDocFromServer(doc(db, 'playerAvatars', player)).catch(() => null);
+        let avatar = published?.exists() ? published.data().avatar : null;
+        if (!CT.Avatares?.ids.includes(avatar)) {
+          const row = await getDocFromServer(refs(player).ranking);
+          avatar = row.exists() ? row.data().avatar : null;
+        }
         if (CT.Avatares?.ids.includes(avatar)) CT.Avatares.rememberUser(player, avatar);
       } catch { /* sin conexión: avatar conocido o alternativa estable por UID */ }
       finally { entry.pending = null; }
@@ -666,7 +684,7 @@ async function purgeServerData(uid, aliasKey) {
   await deleteAll([doc(db, 'creationQuota', uid), doc(db, 'roomCreation', uid), doc(db, 'reportQuota', uid)]).catch(() => {});
   const batch = writeBatch(db);
   if (aliasKey) batch.delete(nameRef(aliasKey));
-  batch.delete(r.ranking); batch.delete(doc(db, 'socialRanking', uid)); batch.delete(r.progress); batch.delete(r.profile);
+  batch.delete(r.ranking); batch.delete(doc(db, 'socialRanking', uid)); batch.delete(doc(db, 'playerAvatars', uid)); batch.delete(r.progress); batch.delete(r.profile);
   await batch.commit();
 }
 // Lo que los duelos guardaron en este móvil antes de ir al espacio de cada cuenta (favoritos con
