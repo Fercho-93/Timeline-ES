@@ -84,7 +84,18 @@ try {
   assert.equal(w.document.querySelector('.reveal .year').textContent, '200');
   assert.doesNotMatch(w.document.querySelector('.turn-duel-solution').textContent, /Debía ir después/);
   t.show({ ...clone(games.get('one')), plays: [{ uid: 'them', cardId: 2, index: 0, correct: false }], timeline: [1], status: 'playing', turnUid: 'me' });
+  // Al entrar, lo que hizo el rival sale arriba con la carta destapada, hasta pulsar «Seguir».
+  const panel = w.document.querySelector('.turn-duel-rival-move');
+  assert.ok(panel, 'la jugada del rival se enseña al entrar');
+  assert.match(panel.textContent, /Lo que ha hecho .*falló al colocar su carta/);
+  assert.match(panel.textContent, /Debía ir después/);
+  assert.equal(w.document.querySelector('.turn-duel-solution'), null, 'sin repetirla debajo');
+  w.document.querySelector('[data-turn-action="seen-rival"]').click();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(w.document.querySelector('.turn-duel-rival-move'), null, '«Seguir» la quita');
   assert.match(w.document.querySelector('.turn-duel-solution').textContent, /Debía ir después/);
+  t.show({ ...clone(games.get('one')), plays: [{ uid: 'them', cardId: 2, index: 0, correct: false }], timeline: [1], status: 'playing', turnUid: 'me' });
+  assert.equal(w.document.querySelector('.turn-duel-rival-move'), null, 'vista una vez, no vuelve a salir');
   games.set('late', game('late'));
   t.show(clone(games.get('late'))); now += 3600000;
   await t.place(1);

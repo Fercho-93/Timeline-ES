@@ -59,6 +59,14 @@ try {
     await page.locator('[data-turn-action="select-slot"]').last().click();
     await fits('confirmation');
     await page.locator('[data-turn-action="cancel-place"]').click();
+    // Al entrar tras la jugada del rival, arriba, lo que ha hecho, con la carta destapada; «Seguir» lo quita.
+    await page.evaluate(() => showDuel({ timeline: [1,2], turnIndex: 1, plays: [{uid:'them',cardId:2,correct:true}], scores:{me:0,them:1} }));
+    assert.equal(await page.locator('.turn-duel-rival-move').count(), 1);
+    assert.match(await page.locator('.turn-duel-rival-move').innerText(), /Lo que ha hecho Un rival con nombre largo/);
+    await fits('rival move');
+    if (process.env.DUEL_SCREENSHOT && width === 390) await page.screenshot({path:process.env.DUEL_SCREENSHOT.replace('.png','-rival.png'),fullPage:true});
+    await page.locator('[data-turn-action="seen-rival"]').click();
+    assert.equal(await page.locator('.turn-duel-rival-move').count(), 0);
     await page.evaluate(() => showDuel({ timeline: [1,2,3], turnUid: 'them', turnIndex: 3 }));
     await fits('opponent turn');
     assert.equal(await page.locator('.timeline-card').count(), 3, 'board stays visible while waiting');

@@ -144,6 +144,7 @@ export const SUITES = {
     "tests/transitions-browser.mjs",
     "tests/duelo-layout.mjs",
     "tests/duelos-amigos-browser.mjs",
+    "tests/jugada-rival-browser.mjs",
     "tests/navegacion-volver-browser.mjs",
     "tests/quick-challenges-browser.mjs",
     "tests/quick-formats-browser.mjs",

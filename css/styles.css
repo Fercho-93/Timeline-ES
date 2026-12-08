@@ -1901,3 +1901,9 @@ body::before {
 /* Los campos que se esconden según el ritmo (la prueba y los mazos en directo): su
    `display` propio no debe ganar al atributo `hidden`. */
 .duel-kind-field[hidden] { display: none; }
+/* Lo que hizo el rival desde la última vez: arriba, destacado, hasta pulsar «Seguir». */
+.turn-duel-rival-move{display:grid;gap:8px;padding:14px 16px;border:2px solid var(--accent,#b8862f);border-radius:18px;overflow-wrap:anywhere}
+.turn-duel-rival-move h2{margin:0;font-size:1.05rem}
+.turn-duel-rival-move p,.turn-duel-rival-move ul{margin:0}
+.turn-duel-rival-move ul{padding-left:1.1em;display:grid;gap:4px}
+.turn-duel-rival-score{font-size:.85rem;opacity:.8}

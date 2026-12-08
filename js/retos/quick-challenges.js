@@ -114,7 +114,7 @@
   let publicClock=null;
   // Una sala de duelo por turnos (la crea quien abre «Duelo con un amigo → Por turnos») no enseña mesa: se manda el enlace y
   // empieza sola cuando entra el amigo.
-  let previewCode=null, serverRoom=null, duelRoom=false, duelStarting=false, duelFirst=0, backTo=null, pendingInvite=null;
+  let previewCode=null, serverRoom=null, duelRoom=false, duelStarting=false, duelFirst=0, backTo=null, pendingInvite=null, seenCode=null;
   // Duelo por turnos de Grandes colecciones: el mazo elegido (su clave). Se juega con estas mismas reglas, con rondas
   // de ese mazo en vez de retos sorpresa (QuickEngine: «col:<mazo>»).
   let duelDeck=null, duelPlayers=null, duelHand=4;
@@ -130,7 +130,7 @@
   // Tu sitio en la mesa y tus cartas: en un duelo de colección cada uno tiene la suya (las de los demás no se enseñan).
   const mySeat=()=>room?room.members.indexOf(myId):state?.current??0;
   const handIds=()=>isCol()?(state.players[mySeat()]?.hand||[]):state.remaining;
-  function stopNetwork() {quickClock?.stop();quickClock=null;clearInterval(publicClock);publicClock=null;networkEpoch++;connection?.close();connection=null;room=null;serverRoom=null;myId=null;busy=false;invite=null;duelRoom=false;duelStarting=false;}
+  function stopNetwork() {quickClock?.stop();quickClock=null;clearInterval(publicClock);publicClock=null;networkEpoch++;connection?.close();connection=null;seenCode=null;room=null;serverRoom=null;myId=null;busy=false;invite=null;duelRoom=false;duelStarting=false;}
   function errorNotice(e) {busy=false;const message=e?.code==='permission-denied'||/missing or insufficient permissions/i.test(e?.message||'')?'No se pudo guardar el cambio en el duelo. Vuelve a abrirlo e inténtalo de nuevo.':e.message || String(e);let el=app().querySelector('#quick-error');if(!el){el=document.createElement('p');el.id='quick-error';el.setAttribute('role','alert');(app().querySelector('.modal') || app().querySelector('.quick-shell'))?.append(el);}if(el)el.textContent=message;CT.announce(message);}
   // `fresh`: en solitario, las cartas que aún no están en la colección salen antes que las ya descubiertas,
   // como en una ronda de Grandes colecciones; así cada partida de 10 cartas avanza la colección.
@@ -460,7 +460,7 @@
       && previous.actor===id && next.commands.at(-1)?.type==='place';
     serverRoom=next;
     if(!backTo&&next.capacity<=DUEL_CAP&&next.config?.kind==='duel'&&!next.matchmaking)backTo=()=>window.dispatchEvent(new CustomEvent('continuum:duels-list'));
-    room=CT.QuickRoom.validate(withOutbox(next,id,code));myId=id;busy=false;page='network-lobby';
+    room=CT.QuickRoom.validate(withOutbox(next,id,code));myId=id;busy=false;page='network-lobby';if(code)seenCode=code;
     if(readOutbox()&&!flushing&&navigator.onLine!==false)void flushOutbox();
     if(code)CT.Storage.setItem(NET,JSON.stringify({code,name:room.names[room.members.indexOf(id)],duel:duelRoom,len:roomLength,...(duelDeck?{deck:duelDeck}:{})}));
     // Una mesa por internet empezada (no un duelo: esos están en «Tus duelos») se apunta para poder volver a ella desde
@@ -1116,15 +1116,37 @@
       <button class="btn btn-secondary" data-action="home">Guardar y volver al inicio</button></section>
       <details class="panel quick-panel"><summary>Ver el orden completo de la línea y las fuentes</summary><ol>${[...state.timeline].map(id => c.cards.find(item => item.id === id)).map(item => `<li><strong>${esc(item.title)} · ${esc(item.label)}</strong><p>${esc(item.detail)} ${sourceLinks(item)}</p></li>`).join('')}</ol></details>`);
   }
+  // Lo que hizo el rival desde la última vez que miraste este duelo (cada jugada, porque acertar
+  // repite turno). Se enseña al entrar hasta pulsar «Seguir»; mirarlo en directo ya cuenta como visto.
+  const SEEN='continuum-reto-visto-v1';
+  function rivalPlays(){
+    if(!room||!record)return [];
+    let s=E.create(record.config);const out=[];
+    record.commands.forEach((c,at)=>{const before=s.current,round=s.index;s=E.step(s,c);if(c.type==='place')out.push({at,by:before,cardId:c.cardId,correct:s.result.correct,round});else if(c.type==='bank'&&E.isColDuel(record.config))out.push({at,by:before,timeout:true});});
+    return out;
+  }
+  function markSeen(){const code=connection?.code||seenCode;if(!code||!record)return;const seen=readJSON(SEEN,{})||{};delete seen[code];seen[code]=record.commands.length;Object.keys(seen).slice(0,-200).forEach(k=>delete seen[k]);CT.Storage.setItem(SEEN,JSON.stringify(seen));}
+  function playLine(last){
+    if(last.timeout)return `A ${esc(state.players[last.by].name)} se le acabó el tiempo y perdió el turno, sin colocar ninguna carta.`;
+    const item=E.challenge(record.config.rounds[last.round].id).cards.find(x=>x.id===last.cardId);
+    return item?`${esc(state.players[last.by].name)} ${last.correct?'acertó':'falló'} con «${esc(item.title)}» (${esc(item.label)}).`:'';
+  }
+  function rivalNews(){
+    const code=connection?.code||seenCode;
+    if(!room||!record||!code||!isDuel(room))return '';
+    const me=room.members.indexOf(myId),plays=rivalPlays(),mine=plays.filter(x=>x.by===me).at(-1);
+    const from=Math.max((readJSON(SEEN,{})||{})[code]||0,mine?mine.at+1:0);
+    const news=plays.filter(x=>x.at>=from&&x.by!==me).map(playLine).filter(Boolean);
+    if(!news.length)return '';
+    return `<section class="panel turn-duel-rival-move" aria-labelledby="quick-rival-title"><h2 id="quick-rival-title">Lo que ha hecho tu rival</h2><ul>${news.map(x=>`<li>${x}</li>`).join('')}</ul>${button('seen-rival','Seguir','btn btn-primary btn-block')}</section>`;
+  }
   function lastNote() {
     if(!room||!record||state.phase!=='turn')return '';
-    let s=E.create(record.config),last=null;
-    for(const c of record.commands){const before=s.current,round=s.index;s=E.step(s,c);if(c.type==='place')last={by:before,cardId:c.cardId,correct:s.result.correct,round};else if(c.type==='bank'&&E.isColDuel(record.config))last={by:before,timeout:true};}
+    const news=rivalNews();if(news)return news;
+    const last=rivalPlays().at(-1);
     if(!last||last.by===room.members.indexOf(myId))return '';
-    if(last.timeout)return `<aside class="turn-duel-last" aria-label="Última jugada"><b>Última jugada</b><p>A ${esc(state.players[last.by].name)} se le acabó el tiempo y perdió el turno, sin colocar ninguna carta.</p></aside>`;
-    const item=E.challenge(record.config.rounds[last.round].id).cards.find(x=>x.id===last.cardId);
-    if(!item)return '';
-    return `<aside class="turn-duel-last" aria-label="Última jugada"><b>Última jugada</b><p>${esc(state.players[last.by].name)} ${last.correct?'acertó':'falló'} con «${esc(item.title)}» (${esc(item.label)}).</p></aside>`;
+    const line=playLine(last);
+    return line?`<aside class="turn-duel-last" aria-label="Última jugada"><b>Última jugada</b><p>${line}</p></aside>`:'';
   }
   // «Revancha»: crea un duelo nuevo contra la misma persona, en el que empieza quien no abrió el anterior.
   function rematchButton() {
@@ -1254,7 +1276,7 @@
     }
     if (state.phase === 'result') {
       const r = state.result, item = get(r.cardId), fresh = noteDiscovery();
-      if(room && !myTurn()){shell(`${heading}${resultBoard(c,r,get)}<section class="panel quick-panel"><h2>${r.correct?'¡Bien colocado!':'No encaja ahí'}</h2><p>${esc(item.title)} · ${esc(item.label)}</p><p>Esperando a que continúe ${esc(p.name)}.</p></section>`);celebrateOnce(r);return;}
+      if(room && !myTurn()){markSeen();shell(`${heading}${resultBoard(c,r,get)}<section class="panel quick-panel"><h2>${r.correct?'¡Bien colocado!':'No encaja ahí'}</h2><p>${esc(item.title)} · ${esc(item.label)}</p><p>Esperando a que continúe ${esc(p.name)}.</p></section>`);celebrateOnce(r);return;}
       shell(`${heading}${resultBoard(c, r, get)}<div class="overlay" data-quick-result data-result-card="${r.correct ? esc(item.id) : ''}"${correctionAttrs(r, item)}><section class="modal quick-result ${r.correct ? 'success' : 'failure'}"><div class="result-mark" aria-hidden="true">${r.correct ? '✓' : '×'}</div><div class="eyebrow" aria-hidden="true">${r.correct ? '¡Bien colocado!' : 'No encaja ahí'}</div><h2><span class="solo-lectores">${r.correct ? '¡Bien colocado!' : 'No encaja ahí'}: </span>${esc(item.title)}${item.artist?`<small class="quick-card-artist">${esc(item.artist)}</small>`:""}</h2>${fresh ? '<div class="quick-new-card"><span aria-hidden="true">✦</span> Nueva carta en tu colección</div>' : ''}<div class="reveal">${resultArt(item)}<div class="year">${esc(item.label)}</div><p>${esc(item.detail)}</p></div>${failHint(c, r, get)}<p class="quick-sources">${sourceLinks(item)}</p>
         <p class="quick-result-note">${resultNote(r, p)}</p>
         ${button('ack', room && room.members.length < state.players.length ? 'Continuar y retar a mi amigo' : isCol() ? 'Siguiente turno <span>→</span>' : state.remaining.length ? (state.players.length > 1 ? 'Siguiente turno <span>→</span>' : 'Siguiente carta <span>→</span>') : 'Ver el resultado <span>→</span>', 'btn btn-primary btn-block')}${room ? button('exit','Salir de la sala','btn btn-ghost btn-block') : ''}</section></div>`);
@@ -1270,7 +1292,7 @@
     const gap = i => slot === i && selected ? `<div class="slot-confirm quick-confirm provisional-placement" data-index="${i}"><div class="slot-confirm-card"><small>Vista previa · sin confirmar</small><strong>${esc(get(selected).title)}</strong><span aria-hidden="true">Valor oculto</span></div>${button('confirm', 'Colocar carta →', 'btn btn-primary btn-block')}${button('cancel', 'Cambiar', 'btn btn-ghost btn-block')}</div>` : `<button class="slot" data-quick="slot" data-index="${i}" ${selected ? '' : 'disabled'} aria-label="${esc(CT.slotLabel(state.timeline.map(get), i))}"><span>${i === 0 ? '−' : '+'}</span></button>`;
     // Con la portada del mazo encima (o a punto de salir), el plazo aún no ha empezado: la barra
     // se ve llena y el reloj arranca cuando se toca la portada. Antes corría debajo de ella.
-    const covered=nextDeck||(!!splashLayer&&!splashLayer.dataset.closed&&splashLayer.dataset.game===(state.config.historyId||'sin-id')&&splashLayer.dataset.index===String(state.index));
+    const covered=nextDeck||(!!splashLayer&&!splashLayer.dataset.closed&&splashLayer.dataset.game===(state.config.historyId||'sin-id')&&splashLayer.dataset.index===String(state.index))||(myTurn()&&!!rivalNews());
     const ms=Number(state.config.seconds)*1000, timed=timedTurn(), startedAt=timed&&!covered?turnStartedAt(turnKey()):0;
     shell(`${heading}${timed?CT.Tiempo.bar(covered?ms:ms-(Date.now()-startedAt),ms):''}${lastNote()}<section><div class="hand-title"><h3>${room && !isCol() ? 'Cartas comunes' : 'Tus cartas'}</h3><small class="solo-lectores">${handIds().length} en mano</small></div><div class="hand">${handIds().filter(id => !(slot !== null && selected === id)).map(id => `<button class="hand-card${selected === id ? ' selected' : ''}" data-quick="select" data-id="${id}" aria-pressed="${selected === id}"${room && !myTurn() ? ' disabled' : ''}><span class="hidden-date">Valor oculto</span>${CT.cardBack('quick')}<strong>${esc(get(id).title)}${get(id).artist?`<small class="quick-card-artist">${esc(get(id).artist)}</small>`:""}</strong><span class="card-arrow">→</span></button>`).join('')}</div>
       <p class="hint">${selected ? 'Toca un hueco y confirma, o arrastra la carta hasta su lugar.' : 'Toca una carta o mantenla pulsada para arrastrarla hasta un hueco.'}</p></section>
@@ -1410,7 +1432,8 @@
     const target = event.target.closest('[data-quick]');
     if (!target || !app().contains(target) || !paint) return;
     const action = target.dataset.quick;
-    if (action === 'skip-turn') {CT.closeDialog(); void networkAction({type: 'force'}); return;}
+    if (action === 'seen-rival') {markSeen();render();app().querySelector('.quick-shell .hand-card:not([disabled]), .quick-shell [data-focus]')?.focus({preventScroll:true});return;}
+        if (action === 'skip-turn') {CT.closeDialog(); void networkAction({type: 'force'}); return;}
     if (action === 'drop') {
       const at = Number(target.dataset.player), name = state?.players?.[at]?.name || 'esta persona';
       CT.closeDialog();

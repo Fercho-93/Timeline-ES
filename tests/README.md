@@ -97,6 +97,7 @@ Columna «Dónde»: **test** = `npm test`; **reglas** = `npm run test:reglas` (e
 | `duelo-turnos-reglas.mjs` | reglas | Reglas de los duelos por turnos: cuota, tiempo por carta, turnos, bloqueo y archivo. |
 | `duelo.mjs` | test | Duelo por enlace: mismas cartas en dos móviles, carga útil y enlaces manipulados o de otra versión. |
 | `duelos-amigos-browser.mjs` | navegador | La lista de duelos a 360 y 393 px, sin desbordamiento ni texto cortado. |
+| `jugada-rival-browser.mjs` | navegador | Al entrar en un duelo de Retos rápidos sale lo que ha hecho el rival, con el reloj parado hasta «Seguir», y no se repite. |
 | `duelos-amigos-regresion.mjs` | test | Compatibilidad de los duelos de Retos rápidos con la huella del catálogo. |
 | `edad.mjs` | test | La pregunta de edad (14 años, permiso de los padres), el modo sin conexión de un menor sin permiso y el cambio desde Ajustes. |
 | `edicion.mjs` | test | Temas Claro y Oscuro, migración de preferencias antiguas y la portada animada. |

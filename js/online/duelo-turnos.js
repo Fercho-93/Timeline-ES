@@ -128,7 +128,7 @@ function lastMove(game) {
   const result = play.timeout ? 'agotó el tiempo' : game.kind === 'cifras' ? (play.points > 1 ? `sumó ${play.points} puntos` : play.points ? 'acertó' : 'no acertó') : play.correct ? 'acertó la posición' : 'falló la posición';
   return `<aside class="turn-duel-last" aria-label="Última jugada"><b>Última jugada</b><p>${safe(who)} ${result}${card ? `: ${safe(card.title)}` : ''}.</p><small>${game.playersOrder.map(player => `${safe(shownAlias(game.players?.[player]?.alias || 'Jugador'))}: ${game.scores?.[player] || 0}`).join(' · ')}</small></aside>`;
 }
-function solution(game) {
+function solution(game, bare = false) {
   const play = game.plays?.at(-1);
   const playTurn = (game.plays?.length || 1) - 1, mode = modeAt(game, playTurn);
   const card = play && CT.cards(mode).find(c => String(c.id) === String(play.cardId));
@@ -141,7 +141,31 @@ function solution(game) {
   const explanation = cifras
     ? `<p>${play.timeout ? 'Sin respuesta a tiempo.' : `Respuesta: <strong>${safe(CT.Duelo.Cifras.formato(game.mode, play.respuesta))}</strong>. Diferencia respecto al valor correcto: ${safe(Math.abs(play.respuesta - CT.sortValue(game.mode, card)).toLocaleString('es-ES', { maximumFractionDigits: 3 }))}${CT.Duelo.Cifras.regla(game.mode)?.anos ? ' años' : ' (en la unidad del mazo)'}.`}</p><p class="cifra-puntos"><b>${Number(play.points) > 1 ? `+${play.points} puntos` : play.points ? "Acierto" : "Sin acierto"}</b></p>`
     : !correct && !play.timeout ? `<p>${CT.placementHint?.(game.mode, line, card) || ''}</p>` : '';
-  return `<details class="turn-duel-solution" ${play.uid === uid() ? 'open' : ''}><summary>Ver solución · ${safe(card.title)}</summary><div class="turn-duel-result ${correct ? 'success' : 'failure'}"><div class="result-mark" aria-hidden="true">${correct ? '✓' : '×'}</div><div class="eyebrow">${safe(title)}</div><h2>${safe(card.title)}</h2><div class="reveal">${CT.categoryBadge(game.mode, card)}${CT.Art?.button?.(game.mode, card) || ''}<div class="year">${safe(CT.formatValue(game.mode, card))}</div><p>${safe(card.detail)}</p></div>${explanation}</div></details>`;
+  const result = `<div class="turn-duel-result ${correct ? 'success' : 'failure'}"><div class="result-mark" aria-hidden="true">${correct ? '✓' : '×'}</div><div class="eyebrow">${safe(title)}</div><h2>${safe(card.title)}</h2><div class="reveal">${CT.categoryBadge(game.mode, card)}${CT.Art?.button?.(game.mode, card) || ''}<div class="year">${safe(CT.formatValue(game.mode, card))}</div><p>${safe(card.detail)}</p></div>${explanation}</div>`;
+  return bare ? result : `<details class="turn-duel-solution" ${play.uid === uid() ? 'open' : ''}><summary>Ver solución · ${safe(card.title)}</summary>${result}</details>`;
+}
+// Lo que hizo el rival desde la última vez que miraste este duelo: se enseña al entrar, arriba y
+// con la carta destapada, hasta pulsar «Seguir» o empezar tu turno. Se recuerda por duelo y cuenta.
+const SEEN = 'continuum-duelo-visto-v1';
+function seenPlays() { try { return JSON.parse(CT.Storage.getItem(SEEN)) || {}; } catch { return {}; } }
+function markSeen(game = current) {
+  if (!game?.id) return;
+  const seen = seenPlays(); delete seen[game.id]; seen[game.id] = game.plays?.length || 0;
+  const keys = Object.keys(seen); keys.slice(0, Math.max(0, keys.length - 200)).forEach(key => delete seen[key]);
+  CT.Storage.setItem(SEEN, JSON.stringify(seen));
+}
+function rivalNews(game) {
+  const play = game?.plays?.at(-1);
+  if (!play || play.uid === uid() || !game.playersOrder?.includes(uid()) || !['playing', 'finished'].includes(game.status)) return null;
+  return (seenPlays()[game.id] || 0) < game.plays.length ? play : null;
+}
+function rivalMove(game) {
+  const play = rivalNews(game);
+  if (!play) return '';
+  const who = shownAlias(game.players?.[play.uid]?.alias || 'Tu rival');
+  const card = solution(game, true);
+  const what = play.timeout ? `${safe(who)} agotó el tiempo y perdió su carta.` : game.kind === 'cifras' ? `${safe(who)} escribió su cifra.` : play.correct ? `${safe(who)} colocó bien su carta: ya está en la línea.` : `${safe(who)} falló al colocar su carta.`;
+  return `<section class="panel turn-duel-rival-move" aria-labelledby="turn-duel-rival-title"><h2 id="turn-duel-rival-title">Lo que ha hecho ${safe(who)}</h2><p>${what}</p>${card}<p class="turn-duel-rival-score">${game.playersOrder.map(player => `${safe(player === uid() ? 'Tú' : shownAlias(game.players?.[player]?.alias || 'Jugador'))}: ${game.scores?.[player] || 0}`).join(' · ')}</p><button class="btn btn-primary btn-block" data-turn-action="seen-rival">Seguir</button></section>`;
 }
 function timelineCardMarkup(game, card) {
   const era = CT.eraForCard(modeAt(game), card), art = CT.animalArt(modeAt(game), card);
@@ -229,17 +253,19 @@ function render() {
   const cardNumber = () => themes ? Math.min(current.turnIndex - themeAt(current) * perTheme(current) + 1, perTheme(current)) : Math.min(current.turnIndex + 1, current.total);
   const unit = current.kind === 'cifras' && (current.plays || []).some(p => (p.points || 0) > 1) ? 'puntos' : 'aciertos';
   const note = firstTurn ? 'Juegas tú y después invitas a tu rival.' : outsider ? 'Mira cómo es antes de entrar.' : waiting ? waitingHint : finished ? 'Así queda la partida.' : '';
+  const news = outsider ? '' : rivalMove(current);
   const html = `<div class="shell turn-duel-shell" data-duel-id="${safe(current.id)}" data-turn="${current.turnIndex}">
     ${topbar(topTitle)}
     <h1 class="solo-lectores" data-focus tabindex="-1">${safe(heading)}${rival && !waiting ? `, contra ${safe(shownAlias(rival))}` : ''}</h1>
     <div class="game-head game-head-slim turn-duel-head">${showCount ? `<div class="deck-count"><strong>${cardNumber()}</strong><span>de ${themes ? perTheme(current) : current.total}</span></div>` : ''}<section class="scoreboard-panel" aria-label="Marcador"><div class="scoreboard">${current.playersOrder.map(player => { const mine = player === uid(); const name = mine ? (current.players?.[player]?.alias || 'Jugador') : shownAlias(current.players?.[player]?.alias || 'Jugador'); const activePlayer = current.turnUid === player && !finished; return `<span class="score ${activePlayer ? 'active' : ''}"${activePlayer ? ' aria-current="true"' : ''} data-player="${safe(player)}"><i class="score-avatar">${CT.Avatares?.forUser(name, player, { size: 40 }) || safe(name.trim().charAt(0).toUpperCase() || '?')}</i><span class="score-copy"><b>${safe(name)}${mine ? ' · tú' : ''}</b></span><em><strong>${current.scores?.[player] || 0}</strong><small>${unit}</small></em></span>`; }).join('')}</div></section></div>
     <section class="turn-duel-screen">
+      ${news}
       ${note ? `<header class="turn-duel-state"><h2>${safe(heading)}</h2><p>${note}</p></header>` : ''}
       ${outsider ? `<div class="panel turn-duel-share turn-duel-preview"><h2>${rival ? `${safe(shownAlias(rival))} te reta` : 'Te retan a un duelo'}</h2><p>${safe(kindLabel)} · ${current.total} ${current.total === 1 ? 'carta' : 'cartas'} · ${seconds ? `${seconds} s por carta` : 'sin tiempo por carta'}. Cada uno juega su carta cuando puede; caduca a los 7 días sin actividad.</p><button class="btn btn-primary btn-block" data-turn-action="accept">Aceptar y jugar</button><button class="btn btn-ghost btn-block" data-turn-action="refuse">Rechazar</button></div>` : ''}
       ${gate ? `<div class="panel turn-duel-gate"><h2>${firstTurn ? 'Tu primera carta' : 'Te toca'}</h2><p>${cardOf()}. Tienes ${seconds} s para ${current.kind === 'cifras' ? 'escribir la cifra' : hand.length > 1 ? 'colocar una de tus cartas' : 'colocarla'}: el tiempo empieza al pulsar «${hand.length > 1 ? 'Ver tus cartas' : 'Ver la carta'}».</p><button class="btn btn-primary btn-block" data-turn-action="start-turn">${hand.length > 1 ? 'Ver tus cartas' : 'Ver la carta'}</button>${firstTurn ? '<button class="btn btn-ghost btn-block" data-turn-action="decline-own">Cancelar el duelo</button>' : ''}</div>` : ''}
       ${showInvite && !outsider ? current.invitedUid ? `<div class="panel turn-duel-share"><h2>${current.invitedUid === uid() ? 'Te han retado' : `Reto enviado a ${safe(current.invitedAlias || 'tu rival')}`}</h2><p>${current.invitedUid === uid() ? (compModes(current) ? 'Mismos temas. Cartas nuevas para otra partida.' : 'Mismo mazo y modalidad. Cartas nuevas para otra partida.') : 'La invitación ya le aparece en «Tus duelos». No necesitas enviar otro enlace.'}</p>${current.invitedUid === uid() ? '<button class="btn btn-primary" data-turn-action="accept">Aceptar el duelo</button><button class="btn btn-ghost" data-turn-action="decline">Rechazar</button>' : ''}</div>` : `<div class="panel turn-duel-share"><span class="turn-duel-share-icon" aria-hidden="true">↗</span><h2>Una partida, dos móviles</h2><p>Envía la invitación por WhatsApp, mensaje o la aplicación que prefieras.</p><button class="btn btn-primary btn-block" data-turn-action="share">Compartir el duelo</button><details><summary>Ver enlace de invitación</summary><code>${safe(link)}</code></details><small>Tu rival empieza su turno cuando abra el enlace.</small></div>` : ''}
-      ${lastMove(current)}
-      ${solution(current)}
+      ${news ? '' : lastMove(current)}
+      ${news ? '' : solution(current)}
       ${pending ? `<div class="turn-duel-status" role="status"><b>${sending.has(pending.operationId) ? 'Enviando jugada…' : 'Jugada guardada en este móvil, pendiente de confirmar'}</b><p>No vuelvas a jugar esta carta. Se enviará al recuperar la conexión, sin cambiar tu respuesta ni tu tiempo.</p>${delivery ? `<p>${safe(delivery)}</p>` : ''}<button class="btn btn-secondary" data-turn-action="retry">Comprobar y reintentar</button></div>` : delivery ? `<p class="turn-duel-status" role="status">${safe(delivery)}</p>` : ''}
       ${!waiting && !finished && !mine ? '<p class="turn-duel-status" role="status">Tu rival está jugando. La partida se actualizará sola.</p>' : ''}
       ${turnClockMarkup(active && !!card && !gate)}
@@ -716,7 +742,8 @@ Object.assign(CT.TurnDuel, { isBlocked: player => blockedPlayers.has(player), pe
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-turn-action]');
   const actions = { retry: retryPending, rematch: () => challenge(current.id), next: () => window.dispatchEvent(new CustomEvent('continuum:duels-list')), accept: () => { askTurnAlerts(); return join(current.id, onBack, true); }, decline: () => cancel(current.id, 'waiting'),
-    'start-turn': () => startTurn(), refuse: () => close(),
+    'start-turn': () => { markSeen(); return startTurn(); }, refuse: () => close(),
+    'seen-rival': () => { markSeen(); render(); document.querySelector('#app [data-turn-action="start-turn"], #app .turn-duel-hand .hand-card, #app #turn-cifra-input, #app [data-focus]')?.focus({ preventScroll: true }); },
     'decline-own': () => { if (!window.confirm('¿Cancelar este duelo? Nadie más podrá entrar con el enlace.')) return; return cancel(current.id, 'waiting').then(() => close()); } };
   const action = actions[button?.dataset.turnAction];
   if (!action || button.disabled) return;
