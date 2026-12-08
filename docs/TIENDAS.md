@@ -140,7 +140,7 @@ la ciencia y la naturaleza que hay detrás.
 juego, aprender, amigos, cronología, reto diario.
 
 No anunciar: competición pública arbitrada, protección completa contra trampas, avisos en el
-móvil (aún no activos) ni cifras «totalmente verificadas».
+móvil de Android (solo están activos en iPhone, desde la 1.0.2) ni cifras «totalmente verificadas».
 
 ## Capturas
 
@@ -211,8 +211,8 @@ bloquear desde cualquier lista; las denuncias las revisa el equipo.»
 ## App Store: «Privacidad de la app»
 
 Respuestas para App Store Connect → la app → «Privacidad de la app», tal como está el juego en
-octubre de 2026 (sin anuncios, compras ni avisos del móvil activos). Si algo de eso cambia, cambian
-las respuestas.
+octubre de 2026 (sin anuncios ni compras) y con los avisos de los duelos activos en iPhone desde la
+1.0.2. Si algo de eso cambia, cambian las respuestas.
 
 **Pregunta inicial.** «¿Usted o sus socios externos recopilan datos de esta app?» → **Sí.**
 
@@ -235,8 +235,8 @@ las respuestas.
 - *Información de contacto* (nombre, correo, teléfono, dirección): el juego no la pide. Con Apple
   se recibe solo el identificador, no el nombre ni el correo. (Los correos que Apple pudo entregar
   antes del 10 de octubre de 2026 desaparecieron con el borrado del lanzamiento, el 4 de diciembre.)
-- *Identificador del dispositivo*: no mientras los avisos del móvil sigan apagados. Si se activan,
-  marcar «Identificadores → ID del dispositivo» (funcionalidad, vinculado, sin rastreo).
+- *Identificador del dispositivo*: desde la 1.0.2, con los avisos de los duelos en iPhone, marcar
+  «Identificadores → ID del dispositivo» (funcionalidad, vinculado, sin rastreo).
 - *Diagnóstico*: no hay informes automáticos. El comentario de Ajustes abre un correo que la
   persona revisa y envía: es voluntario y visible, y Apple no lo exige. Si se prefiere prudencia,
   «Diagnóstico → Otros datos de diagnóstico».
