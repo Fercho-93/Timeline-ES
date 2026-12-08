@@ -34,10 +34,6 @@
     </button>`;
   }
 
-  function dailyFamily() {
-    return window.CONTINUUM.RetoDiario.familia()==='collections'?'Grandes colecciones':'Retos rápidos';
-  }
-
   function restructureHome() {
     if (app.dataset.screen !== 'home') return;
     const doors = app.querySelector('.home-doors');
@@ -50,7 +46,6 @@
     dailyWrap.className = 'mode-daily-zone';
     dailyWrap.setAttribute('aria-label', 'Reto diario');
     dailyWrap.append(daily);
-    const family=document.createElement('p');family.className='mode-daily-family';family.innerHTML=`Hoy · <strong>${dailyFamily()}</strong> · un intento al día`;dailyWrap.append(family);
 
     const play = doors.querySelector('.home-door[data-action="jugar"]');
     if (!play) return;
