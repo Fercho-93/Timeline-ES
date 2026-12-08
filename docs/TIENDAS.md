@@ -13,7 +13,7 @@ enviarla.
 
 - Nombre: **Continuum**.
 - Identificador: `com.continuum.game` (estable: cambiarlo equivale a publicar otra app).
-- Versión de la app: `1.0.2` (en la App Store: 1.0 el 5 de diciembre de 2026 y 1.0.1 el 6) (`versionName` en `android/app/build.gradle` y
+- Versión de la app: `1.0.3` (en la App Store: 1.0 el 5 de diciembre de 2026, 1.0.1 el 6; la 1.0.2 quedó cerrada) (`versionName` en `android/app/build.gradle` y
   `MARKETING_VERSION` en el proyecto de Xcode).
 - Colecciones del lanzamiento: de Grandes colecciones, **solo Historia, Naturaleza y Geografía**
   (decisión del titular, 15 de noviembre de 2026). Entretenimiento, Ciencia y Gran mezcla temporal
@@ -140,7 +140,7 @@ la ciencia y la naturaleza que hay detrás.
 juego, aprender, amigos, cronología, reto diario.
 
 No anunciar: competición pública arbitrada, protección completa contra trampas, avisos en el
-móvil de Android (solo están activos en iPhone, desde la 1.0.2) ni cifras «totalmente verificadas».
+móvil de Android (solo están activos en iPhone, desde la 1.0.3) ni cifras «totalmente verificadas».
 
 ## Capturas
 
@@ -212,7 +212,7 @@ bloquear desde cualquier lista; las denuncias las revisa el equipo.»
 
 Respuestas para App Store Connect → la app → «Privacidad de la app», tal como está el juego en
 octubre de 2026 (sin anuncios ni compras) y con los avisos de los duelos activos en iPhone desde la
-1.0.2. Si algo de eso cambia, cambian las respuestas.
+1.0.3. Si algo de eso cambia, cambian las respuestas.
 
 **Pregunta inicial.** «¿Usted o sus socios externos recopilan datos de esta app?» → **Sí.**
 
@@ -235,7 +235,7 @@ octubre de 2026 (sin anuncios ni compras) y con los avisos de los duelos activos
 - *Información de contacto* (nombre, correo, teléfono, dirección): el juego no la pide. Con Apple
   se recibe solo el identificador, no el nombre ni el correo. (Los correos que Apple pudo entregar
   antes del 10 de octubre de 2026 desaparecieron con el borrado del lanzamiento, el 4 de diciembre.)
-- *Identificador del dispositivo*: desde la 1.0.2, con los avisos de los duelos en iPhone, marcar
+- *Identificador del dispositivo*: desde la 1.0.3, con los avisos de los duelos en iPhone, marcar
   «Identificadores → ID del dispositivo» (funcionalidad, vinculado, sin rastreo).
 - *Diagnóstico*: no hay informes automáticos. El comentario de Ajustes abre un correo que la
   persona revisa y envía: es voluntario y visible, y Apple no lo exige. Si se prefiere prudencia,
