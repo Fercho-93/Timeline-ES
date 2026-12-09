@@ -1,9 +1,9 @@
 {
-  "version": "1.0.3",
-  "cache": 923,
+  "version": "1.0.4",
+  "cache": 925,
   "platforms": [
     "ios"
   ],
   "upload_testflight": true,
-  "reason": "1.0.3 para la App Store (la 1.0.2 ya estaba cerrada): avisos «te toca» de los duelos en iPhone (aps-environment y clave APNs), avatar del rival, jugada del rival al entrar y volver a la partida online"
+  "reason": "1.0.4 para la App Store: aviso dentro de la app cuando hay una versión nueva en la App Store y barra de abajo más baja en iPhone"
 }
