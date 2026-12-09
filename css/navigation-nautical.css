@@ -7,9 +7,11 @@ html #app[data-screen][data-screen] .home-nav.atlas-nav {
   /* El papel cubre todo el borde inferior, incluida la zona de gestos del iPhone. */
   position: fixed; left: 0; right: 0; bottom: 0;
   width: 100%; max-width: none;
-  height: calc(72px + env(safe-area-inset-bottom)); min-height: 0; box-sizing: border-box;
+  /* Del hueco de la rayita de inicio del iPhone (34 px) bastan 20: los iconos bajan sin pisarla. */
+  --nav-bottom: max(5px, calc(env(safe-area-inset-bottom) - 14px));
+  height: calc(67px + var(--nav-bottom)); min-height: 0; box-sizing: border-box;
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch;
-  gap: 0; margin: 0; padding: 5px max(11px, env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(11px, env(safe-area-inset-left)); overflow: visible;
+  gap: 0; margin: 0; padding: 5px max(11px, env(safe-area-inset-right)) var(--nav-bottom) max(11px, env(safe-area-inset-left)); overflow: visible;
   border: 0; border-top: 1px solid var(--nav-brass); border-radius: 0;
   background-color: var(--nav-paper); opacity: 1;
   background: url("../assets/navigation-filigree.svg") center / 100% 100% no-repeat,
