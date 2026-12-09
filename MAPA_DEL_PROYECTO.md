@@ -77,6 +77,7 @@ cuando hacen falta.
 | `splash.js` | La portada animada de apertura mientras carga el juego. Se ejecuta en `<head>`, antes que nada. |
 | `boot.js` | Lo último que carga `index.html`: espera a que se pulse «Jugar», prepara la cuenta y carga `js/juego/app.js`. |
 | `updates.js` | Detecta que hay una versión nueva y la instala (`CT.APP_VERSION`, que se sube a la vez que la caché del service worker). |
+| `aviso-tienda.js` | Solo en la app de iPhone: pregunta a Apple qué versión hay en la App Store y, si es más nueva que la instalada, avisa con un botón a la ficha. |
 | `actualizar.js` | El script de `actualizar.html`. |
 
 ### `js/juego/` — las reglas y las pantallas

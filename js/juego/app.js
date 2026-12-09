@@ -4951,6 +4951,7 @@
   };
   CT.isSessionActive = () => ["pass", "game", "pulse-pass", "final-local", "solo", "cifras", "comp-intro", "quick-game", "quick-lobby"].includes(screen) || !!CT.onlineActive;
   CT.Updates.start();
+  CT.AvisoTienda?.start();
   // El botón/gesto Atrás de Android: `window.Capacitor` solo existe dentro del contenedor
   // nativo (Capacitor lo inyecta al arrancar la WebView), así que esto no toca la versión
   // web ni iOS, que no lo tienen. Un diálogo abierto se cierra como con Escape; una partida

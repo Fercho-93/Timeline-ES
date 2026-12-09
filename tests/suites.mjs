@@ -106,6 +106,7 @@ export const SUITES = {
     "tests/legal.mjs",
     "tests/push-apagado.mjs",
     "tests/config-remota.mjs",
+    "tests/aviso-tienda.mjs",
     "tests/competicion-turnos.mjs",
     "tests/competicion-enlace.mjs",
     "tests/competicion-wifi.mjs",
