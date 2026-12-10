@@ -1907,3 +1907,18 @@ body::before {
 .turn-duel-rival-move p,.turn-duel-rival-move ul{margin:0}
 .turn-duel-rival-move ul{padding-left:1.1em;display:grid;gap:4px}
 .turn-duel-rival-score{font-size:.85rem;opacity:.8}
+
+/* Cara a cara con tus amigos: una tarjeta por amigo, con el marcador aparte. */
+.duel-standings{list-style:none;margin:12px 0 8px;padding:0;display:grid;gap:10px}
+.duel-standings>li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 16px;border:1px solid var(--line,#d5c5a7);border-radius:18px;background:rgba(255,255,255,.32)}
+.duel-standings-avatar{display:inline-grid;place-items:center}
+.duel-standings-who{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.duel-standings-who b{font-size:1.1rem;line-height:1.2}
+.duel-standings-who small{font-size:.8rem;opacity:.7;font-family:inherit}
+.duel-standings-score{display:grid;grid-template-columns:auto auto auto;align-items:center;justify-items:center;column-gap:8px;row-gap:2px;padding:6px 14px;border-radius:14px;background:rgba(184,134,47,.12);font-variant-numeric:tabular-nums}
+.duel-standings-score>b{font-size:1.5rem;line-height:1;min-width:1ch;opacity:.65}
+.duel-standings-score>b.is-ahead{opacity:1;color:var(--accent,#b8862f)}
+.duel-standings-score>i{font-style:normal;opacity:.45}
+.duel-standings-score>small{grid-column:1/-1;font-size:.65rem;letter-spacing:.04em;opacity:.6;max-width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.turn-duel-rival>.turn-duel-rival-avatar{display:inline-grid;place-items:center;flex:0 0 auto}
+.turn-duel-rival>.turn-duel-rival-avatar+span{flex:1 1 0}

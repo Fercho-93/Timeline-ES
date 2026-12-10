@@ -869,7 +869,7 @@
     screen = "duelos";
     paint(`<div class="shell">${header("back-menu")}
       <section class="setup-section perfil-section">
-        <header class="atlas-page-heading illustrated-heading"><img class="illustrated-heading-art" src="assets/voyage-duels-v1.webp" alt="" aria-hidden="true" decoding="async"><div class="eyebrow">Cara a cara</div><h1 data-focus tabindex="-1">Tus duelos</h1><p>Tus duelos por turnos: en qué punto está cada uno y a quién le toca.</p></header>
+        <header class="atlas-page-heading illustrated-heading"><img class="illustrated-heading-art" src="assets/voyage-duels-v1.webp" alt="" aria-hidden="true" decoding="async"><div class="eyebrow">Cara a cara</div><h1 data-focus tabindex="-1">Tus duelos</h1></header>
         <section class="panel turn-duel-profile" id="turn-duels-list"><p role="status">Cargando tus duelos…</p></section>
       </section>
       ${homeNav()}
