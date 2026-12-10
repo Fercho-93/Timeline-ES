@@ -90,10 +90,23 @@
     return `<article class="timeline-card enc-card${art ? " enc-card-illustrated" : ""}${velada ? " enc-card-velada" : ""}${highlight ? " enc-card-highlight" : ""}" data-enc-card="${card.id}"${action}><div class="card-visual">${visualFinal}</div><div class="card-content">${CT.categoryBadge(modeKey, card)}<h3>${CT.escapeHtml(card.title)}</h3><p>${CT.escapeHtml(description(card))}</p>${fuente}</div></article>`;
   }
 
-  function resultsMarkup(modeKey, cards, { highlight = null, descubiertas = null } = {}) {
+  // En el catálogo, cada mazo desplegado es una cuadrícula de láminas pequeñas: solo el
+  // dibujo (o el candado). El título y la explicación salen al tocarla, en la carta grande.
+  function tileMarkup(modeKey, card, descubiertas) {
+    const tieneLamina = !!CT.cardArt(modeKey, card);
+    const velada = tieneLamina && !descubiertas.has(card.id);
+    const estado = velada ? " (lámina por descubrir)" : "";
+    // Una carta sin lámina no tiene dibujo que enseñar: lleva su título para no ser un hueco.
+    const visual = velada ? `<span class="enc-sello">${CANDADO}</span>`
+      : tieneLamina ? CT.animalArt(modeKey, card) : `<b class="enc-tile-title">${CT.escapeHtml(card.title)}</b>`;
+    return `<button type="button" data-enc-card="${card.id}" class="enc-tile${velada ? " enc-tile-velada" : ""}${tieneLamina ? "" : " enc-tile-text"}" data-action="enc-card" data-mode="${modeKey}" data-id="${card.id}" aria-label="Abrir carta ${CT.escapeHtml(card.title)}${estado}">${visual}</button>`;
+  }
+
+  function resultsMarkup(modeKey, cards, { highlight = null, descubiertas = null, compact = false } = {}) {
     if (!cards.length) return `<p class="enc-empty">Ninguna carta coincide con la búsqueda.</p>`;
     const mode = CT.mode(modeKey);
     descubiertas = descubiertas || seen();
+    if (compact) return `<div class="enc-tiles" role="group" aria-label="Cartas de ${CT.escapeHtml(mode.name)}">${cards.map(card => tileMarkup(modeKey, card, descubiertas)).join("")}</div>`;
     return `<div class="review-grid enc-grid" role="group" aria-label="Cartas de ${CT.escapeHtml(mode.name)}">${cards.map(card => cardMarkup(modeKey, card, { highlight: highlight === card.id, descubiertas })).join("")}</div>`;
   }
 
@@ -165,9 +178,9 @@
   // su colección, con un encuadre distinto para no repetir la de al lado.
   function deckCover(block, deck, index) {
     const ilustrada = CT.cards(deck.key).find(card => CT.cardArt(deck.key, card));
-    if (ilustrada) return `<span class="enc-deck-cover" aria-hidden="true">${CT.animalArt(deck.key, ilustrada)}<i>${block.icon}</i></span>`;
+    if (ilustrada) return `<span class="enc-deck-cover" aria-hidden="true">${CT.animalArt(deck.key, ilustrada)}</span>`;
     const file = COVER[block.art] || COVER.history;
-    return `<span class="enc-deck-cover" style="--cover-position:${18 + (index % 4) * 21}%" aria-hidden="true"><img src="assets/${file}-400.webp" alt="" width="400" height="560" loading="lazy" decoding="async"><i>${block.icon}</i></span>`;
+    return `<span class="enc-deck-cover" style="--cover-position:${18 + (index % 4) * 21}%" aria-hidden="true"><img src="assets/${file}-400.webp" alt="" width="400" height="560" loading="lazy" decoding="async"></span>`;
   }
 
   function catalogMarkup(query = "", { lock = "all" } = {}) {
@@ -191,7 +204,7 @@
       <div class="enc-topic-divider"><span>Cuaderno ${String(blockIndex + 1).padStart(2, "0")}</span><h2 id="enc-topic-${block.key}"><i aria-hidden="true">${block.icon}</i> ${CT.escapeHtml(block.name)}</h2></div>
       ${block.decks.map((deck, deckIndex) => `<details class="enc-deck" data-enc-deck="${deck.key}"${searching ? ' open data-loaded="true"' : ''}>
         <summary>${deckCover(block, deck, deckIndex)}<span class="enc-deck-copy"><b>${CT.escapeHtml(deck.name)}</b><small>${deck.cards.length} ${deck.cards.length === 1 ? "carta" : "cartas"}${laminaResumen(deck.key, descubiertas)}</small></span><i class="enc-deck-chevron" aria-hidden="true">⌄</i></summary>
-        <div class="enc-deck-cards">${searching ? resultsMarkup(deck.key, deck.cards, { descubiertas }) : ''}</div>
+        <div class="enc-deck-cards">${searching ? resultsMarkup(deck.key, deck.cards, { descubiertas, compact: true }) : ''}</div>
       </details>`).join('')}
     </section>`).join('');
   }

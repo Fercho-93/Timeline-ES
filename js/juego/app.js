@@ -4576,7 +4576,7 @@
   app.addEventListener("toggle", event => {
     const deck = event.target;
     if (screen !== "enciclopedia" || encMode !== "all" || !deck.matches?.("[data-enc-deck]") || !deck.open || deck.dataset.loaded) return;
-    deck.querySelector(".enc-deck-cards").innerHTML = CT.Enciclopedia.resultsMarkup(deck.dataset.encDeck, CT.Enciclopedia.filterCards(deck.dataset.encDeck, { query: encQuery, lock: encLock }));
+    deck.querySelector(".enc-deck-cards").innerHTML = CT.Enciclopedia.resultsMarkup(deck.dataset.encDeck, CT.Enciclopedia.filterCards(deck.dataset.encDeck, { query: encQuery, lock: encLock }), { compact: true });
     deck.dataset.loaded = "true";
   }, true);
 

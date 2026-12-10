@@ -361,7 +361,7 @@ console.log("\nFiltro de láminas en la pantalla");
   mazo.open = true;
   mazo.dispatchEvent(new w.Event("toggle", { bubbles: true }));
   ok("y al desplegar uno trae solo las bloqueadas de ese mazo",
-    mazo.querySelectorAll("[data-enc-card]").length > 0 && !mazo.querySelector("[data-enc-card]:not(.enc-card-velada)"));
+    mazo.querySelectorAll("[data-enc-card]").length > 0 && !mazo.querySelector("[data-enc-card]:not(.enc-tile-velada)"));
   click(w, '[data-action="enc-lock"][data-lock="all"]');
   ok("y «todas» devuelve las temáticas enteras", doc.querySelectorAll(".enc-topic").length === temasTodas);
   elegir(w, '#enc-mode-select', 'animals');

@@ -5698,3 +5698,18 @@ html body #app .table-seat .kick-btn::before { content: ""; position: absolute; 
 #app[data-screen="turn-duel"] .turn-duel-hand .hand.turn-duel-cards:not(.hand-solo) > .hand-card {
   flex: 0 0 clamp(96px, 28vw, 140px); width: auto; max-width: none;
 }
+
+/* Mazo desplegado del catálogo: solo las láminas, pequeñas y en cuadrícula. Al tocar una
+   se abre la carta grande con su título y su explicación. */
+#app .enc-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 7px; }
+#app .enc-tile { position: relative; display: grid; place-items: center; aspect-ratio: 2 / 3; min-width: 0; padding: 0; overflow: hidden; border: 1px solid var(--edition-line); border-radius: 10px; background: var(--edition-paper); color: var(--edition-ink); cursor: pointer; box-shadow: 0 2px 6px #3426131a; transition: transform .15s ease; }
+#app .enc-tile:active { transform: scale(.97); }
+#app .enc-tile:focus-visible { outline: 2px solid var(--edition-rust); outline-offset: 2px; }
+#app .enc-tile .animal-card-art { width: 100%; height: 100%; object-fit: cover; filter: none; }
+#app .enc-tile-velada { background: var(--enc-sello); color: var(--enc-sello-tinta); }
+#app .enc-tile-velada .enc-candado { width: 22px; height: 22px; filter: drop-shadow(0 1px 2px rgba(40,26,10,.2)); }
+#app .enc-tile-text { aspect-ratio: auto; min-height: 72px; padding: 8px 6px; }
+#app .enc-tile-title { font: 600 .72rem/1.2 var(--font-display); text-align: center; overflow-wrap: anywhere; }
+@media (min-width: 700px) { #app .enc-tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; } }
+/* La carta grande que se abre al tocar una lámina sí enseña la explicación (en el tablero del Atlas se oculta). */
+#app.atlas-board .enc-card-modal .enc-card .card-content p, #app .enc-card-modal .enc-card .card-content p { display: block; margin: 8px 0 0; font-size: .95rem; line-height: 1.45; }
