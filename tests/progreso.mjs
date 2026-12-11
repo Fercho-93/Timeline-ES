@@ -265,7 +265,6 @@ console.log("\nLa pantalla del perfil");
   ok("un perfil sin estrenar lo dice sin números falsos", /Todavía no hay nada que contar/.test(texto(w)));
   ok("todos los logros se pintan aunque estén bloqueados", w.document.querySelectorAll(".logro").length === w.CONTINUUM.Progreso.ACHIEVEMENTS.length);
   ok("ninguno aparece como conseguido", w.document.querySelectorAll(".logro.unlocked").length === 0);
-  ok("sin cartas jugadas no se inventa un punto débil", !existe(w, ".weak-row"));
   click(w, '[data-action="back-menu"]');
   ok("se vuelve a la portada", existe(w, ".home-masthead"));
 }
@@ -278,42 +277,9 @@ console.log("\nLa pantalla del perfil");
   click(w, '[data-action="home"]');
   click(w, '[data-action="perfil"]');
   ok("el mazo jugado sale en «Por juego»", /Historia de España/.test(texto(w)));
-  ok("hay puntos débiles que enseñar", existe(w, ".weak-row"));
+  ok("el Atlas ya no enseña «Para practicar»", !existe(w, ".weak-row") && !/Para practicar/.test(texto(w)));
   ok("«La primera» aparece conseguido", existe(w, ".logro.unlocked"));
 
-  // El punto débil no es un reproche, es un enlace: tiene que llevar a algún sitio.
-  const carta = w.document.querySelector('.weak-row[data-action="enc-view"]');
-  ok("cada carta fallada enlaza con su ficha", !!carta);
-  carta.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
-  ok("y abre la enciclopedia de su mazo", /Enciclopedia/.test(texto(w)) && existe(w, "#enc-results"));
-  ok("con esa carta destacada", existe(w, ".enc-card-highlight"));
-}
-{
-  // Un tramo flojo concreto, puesto a mano: jugando de verdad los fallos caen donde
-  // caen y la prueba dependería del azar de la baraja.
-  const w = boot({ "hilo-perfil-v1": JSON.stringify({
-    version: 1,
-    totals: { games: 1, cards: 10, hits: 1, wins: 0, run: 0, bestRun: 1 },
-    byMode: { history: { games: 1, cards: 10, hits: 1, byKind: { free: 10 } } },
-    byBand: { "history:antigua": { mode: "history", band: "antigua", hits: 1, misses: 9 } }
-  }) });
-  click(w, '[data-action="perfil"]');
-  const banda = w.document.querySelector('.weak-row[data-action="enc-band-view"]');
-  ok("el tramo con menos aciertos sale en «Puntos débiles»", banda?.dataset.band === "antigua" && banda.dataset.mode === "history");
-  ok("con su porcentaje real", /10 %/.test(banda.textContent));
-  banda.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
-  ok("y abre la enciclopedia sin filtrar por el valor oculto", !!w.document.querySelector("#enc-mode-select") && !w.document.querySelector(".band-chip"));
-  ok("con el mazo entero para no revelar el orden", w.document.querySelectorAll("[data-enc-card]").length === w.HISTORY_CARDS.length);
-}
-{
-  // Un tramo con muy pocas cartas jugadas no es un punto débil: es no haber jugado.
-  const w = boot({ "hilo-perfil-v1": JSON.stringify({
-    version: 1,
-    totals: { games: 1, cards: 2, hits: 0, wins: 0, run: 0, bestRun: 0 },
-    byBand: { "history:antigua": { mode: "history", band: "antigua", hits: 0, misses: 2 } }
-  }) });
-  click(w, '[data-action="perfil"]');
-  ok("dos cartas falladas no bastan para llamarlo punto débil", !existe(w, '.weak-row[data-action="enc-band-view"]'));
 }
 
 console.log("\nCopia de seguridad");

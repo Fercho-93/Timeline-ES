@@ -288,23 +288,6 @@ console.log("\nEl perfil");
   ok("la estrella de cada logro no es la única señal: hay texto", [...w.document.querySelectorAll(".logro")].every(l => l.querySelector("b")?.textContent.trim()));
   ok("los símbolos decorativos se ocultan al lector", [...w.document.querySelectorAll(".logro-mark")].every(m => m.getAttribute("aria-hidden") === "true"));
 }
-{
-  // Un punto débil es un botón que lleva a otra pantalla: tiene que decir lo suficiente
-  // por sí solo, no solo «→».
-  const w = boot();
-  w.localStorage.setItem("hilo-perfil-v1", JSON.stringify({
-    version: 1,
-    totals: { games: 1, cards: 10, hits: 1, wins: 0, run: 0, bestRun: 1 },
-    byBand: { "history:antigua": { mode: "history", band: "antigua", hits: 1, misses: 9 } },
-    misses: { [read("mazos/cards.js").match(/id: (\d+)/)[1]]: { mode: "history", count: 4, lastDay: "2026-02-02" } }
-  }));
-  click(w, '[data-action="perfil"]');
-  const filas = [...w.document.querySelectorAll(".weak-row")];
-  ok(`hay puntos débiles que revisar (${filas.length})`, filas.length >= 2);
-  ok("cada uno dice de qué carta o tramo habla, y de qué mazo", filas.every(f => (f.textContent.match(/\S/g) || []).length > 10));
-  ok("la flecha no cuenta como parte del nombre", filas.every(f => f.querySelector("i")?.getAttribute("aria-hidden") === "true"));
-}
-
 // El tema oscuro solo puede cambiar variables. Una superficie con el color escrito a pelo
 // dentro de su regla se queda clara también de noche, y como la tinta sí cambia, el texto
 // encima se vuelve ilegible. Pasó con los paneles, los campos, las filas y la carta de la

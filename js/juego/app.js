@@ -1987,26 +1987,6 @@
       </div>`).join("")}</div>`;
   }
 
-  // Un punto débil no es un reproche: es un enlace. Por eso cada fila lleva a la ficha o
-  // al tramo del mazo donde está lo que se falla, que es donde se puede hacer algo.
-  function perfilPuntosDebiles(bandas, cartas) {
-    if (!bandas.length && !cartas.length) return "";
-    const filasBandas = bandas.map(banda => `<button type="button" class="weak-row" data-action="enc-band-view" data-mode="${escapeHtml(banda.mode)}" data-band="${escapeHtml(banda.band)}">
-      <span class="weak-mark" aria-hidden="true">${escapeHtml(banda.symbol)}</span>
-      <span><b>${escapeHtml(banda.name)}</b><small>${escapeHtml(banda.modeName)} · ${banda.accuracy} % en ${banda.played} ${banda.played === 1 ? "carta" : "cartas"}</small></span>
-      <i aria-hidden="true">→</i>
-    </button>`).join("");
-    const filasCartas = cartas.map(carta => `<button type="button" class="weak-row" data-action="enc-view" data-mode="${escapeHtml(carta.mode)}" data-id="${carta.id}">
-      <span class="weak-mark" aria-hidden="true">×${carta.count}</span>
-      <span><b>${escapeHtml(carta.title)}</b><small>${escapeHtml(carta.modeName)}</small></span>
-      <i aria-hidden="true">→</i>
-    </button>`).join("");
-    return `<div class="section-label">Para practicar</div>
-      <div class="panel weak-panel">
-        ${bandas.length ? `<h3>Tramos para practicar</h3><div class="weak-list" role="group" aria-label="Tramos con menos aciertos">${filasBandas}</div>` : ""}
-        ${cartas.length ? `<h3>Cartas para repasar</h3><div class="weak-list" role="group" aria-label="Cartas falladas más veces">${filasCartas}</div>` : ""}
-      </div>`;
-  }
 
   // El Atlas junta lo que antes eran el perfil y la enciclopedia: arriba la colección,
   // con la puerta a todas las cartas, y debajo el recorrido de quien juega.
@@ -2179,7 +2159,7 @@
               : `<p class="lead">Todavía no hay nada que contar. Tu primera partida será el comienzo de tu recorrido.</p>`}
             ${perfilResumen(resumen)}
             ${CT.Quick?.stats ? '<button class="btn btn-secondary" data-action="quick-history">Historial de Retos rápidos <span aria-hidden="true">→</span></button>' : ""}
-            <div class="perfil-main">${perfilPorJuego(filas)}${perfilPuntosDebiles(CT.Progreso.weakBands(), CT.Progreso.weakCards())}</div>
+            <div class="perfil-main">${perfilPorJuego(filas)}</div>
           </div>
           <div class="atlas-territory" id="atlas-achievements"><div class="atlas-territory-caption"><span>05 / NUEVOS HORIZONTES</span><h2>Logros</h2></div><div class="perfil-main">${perfilLogros(logros)}</div></div>
           <div class="atlas-territory atlas-territory-account" id="atlas-account"><div class="atlas-territory-caption"><span>06 / DOCUMENTOS DE A BORDO</span><h2>Tu cuenta y tus datos</h2></div><div class="perfil-account" aria-label="Cuenta y datos">${CT.Accounts?.card() || perfilCopia()}</div></div>
@@ -4882,7 +4862,6 @@
     else if (action === "enc-view") openEnciclopedia(target.dataset.mode, { highlight: Number(target.dataset.id), returnTo: ["review", "timeline-review"].includes(screen) ? "review" : "perfil" });
     else if (action === "enc-card") openEnciclopediaCard(target.dataset.mode, target.dataset.id);
     else if (action === "enc-card-close") CT.closeDialog();
-    else if (action === "enc-band-view") openEnciclopedia(target.dataset.mode, { band: target.dataset.band, returnTo: "perfil" });
     else if (action === "enc-band") { encBand = target.dataset.band; enciclopediaView(); }
     else if (action === "enc-lock") { encLock = ["all", "seen", "locked"].includes(target.dataset.lock) ? target.dataset.lock : "all"; enciclopediaView(); }
     else if (action === "enc-back") CT.closeDialog();
