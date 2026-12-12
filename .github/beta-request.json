@@ -1,9 +1,9 @@
 {
-  "version": "1.0.4",
-  "cache": 925,
+  "version": "1.0.5",
+  "cache": 929,
   "platforms": [
     "ios"
   ],
   "upload_testflight": true,
-  "reason": "1.0.4 para la App Store: aviso dentro de la app cuando hay una versión nueva en la App Store y barra de abajo más baja en iPhone"
+  "reason": "1.0.5 para la App Store: cara a cara con marcador por amigo y avatares de los rivales, Atlas sin «Para practicar», colecciones en cuadrícula de láminas y cuadernos con sello en romanos"
 }
