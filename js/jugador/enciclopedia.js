@@ -172,6 +172,8 @@
       : `<div class="enc-recent-empty"><span aria-hidden="true">✦</span><p>Acierta una carta con ilustración para colocar tu primera lámina.</p></div>`}</section>`;
   }
 
+  // El sello de cada cuaderno lleva su número en romanos, grabado como en un libro antiguo.
+  const ROMANOS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
   const COVER = { history:"hero-history", entertainment:"hero-entertainment", science:"hero-science", nature:"hero-nature", globe:"hero-geography", mixed:"hero-mixed" };
   // Cada mazo con su propia portada: la lámina de su primera carta ilustrada, la misma que
   // lo representa en la lista de colecciones. Solo un mazo sin láminas toma la portada de
@@ -201,7 +203,7 @@
       ? `<p class="hint">${encontradas} cartas: son muchas para abrirlas de golpe. Despliega el mazo que quieras ver.</p>`
       : "";
     return plegados + groups.map((block, blockIndex) => `<section class="enc-topic" aria-labelledby="enc-topic-${block.key}">
-      <div class="enc-topic-divider"><span>Cuaderno ${String(blockIndex + 1).padStart(2, "0")}</span><h2 id="enc-topic-${block.key}"><i aria-hidden="true">${block.icon}</i> ${CT.escapeHtml(block.name)}</h2></div>
+      <div class="enc-topic-divider"><span class="enc-topic-seal" aria-hidden="true">${ROMANOS[blockIndex] || blockIndex + 1}</span><div class="enc-topic-copy"><span class="enc-topic-eyebrow">Cuaderno ${String(blockIndex + 1).padStart(2, "0")}</span><h2 id="enc-topic-${block.key}">${CT.escapeHtml(block.name)}</h2></div></div>
       ${block.decks.map((deck, deckIndex) => `<details class="enc-deck" data-enc-deck="${deck.key}"${searching ? ' open data-loaded="true"' : ''}>
         <summary>${deckCover(block, deck, deckIndex)}<span class="enc-deck-copy"><b>${CT.escapeHtml(deck.name)}</b><small>${deck.cards.length} ${deck.cards.length === 1 ? "carta" : "cartas"}${laminaResumen(deck.key, descubiertas)}</small></span><i class="enc-deck-chevron" aria-hidden="true">⌄</i></summary>
         <div class="enc-deck-cards">${searching ? resultsMarkup(deck.key, deck.cards, { descubiertas, compact: true }) : ''}</div>
