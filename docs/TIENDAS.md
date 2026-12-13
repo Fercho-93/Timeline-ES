@@ -119,22 +119,30 @@ la ciencia y la naturaleza que hay detrás.
 
 **Descripción larga:**
 
-> Continuum es un juego de cartas para ordenar hechos, lugares, animales, inventos y
-> acontecimientos. Coloca cada carta en su sitio de la línea y descubre su explicación: cada
-> error es una ocasión para aprender.
+> ¿Qué pasó antes: la imprenta o la caída de Constantinopla? ¿Qué animal es más grande? ¿Qué país queda más al norte?
 >
-> Juega solo, a tu ritmo, o con amigos: pasando un mismo móvil, cada uno en el suyo en una
-> sala privada, por la misma Wi-Fi sin internet, o en duelos por turnos que se juegan cuando
-> cada uno puede. En Jugar online te sientas en una mesa pública de 2 a 4 personas.
+> Continuum es un juego de cartas en el que colocas cada carta en su sitio de la línea. Si aciertas, sigues. Si fallas, la carta te cuenta por qué, y de cada error te llevas algo que no sabías.
 >
-> Incluye grandes colecciones de Historia, Naturaleza y Geografía, Retos rápidos de temas cortos, un reto diario igual para todo el mundo y poderes opcionales
-> como Pulso y Fantasma.
+> **Para jugar como quieras**
+> • Solo, a tu ritmo y sin conexión.
+> • Con amigos en un mismo móvil, pasándoselo por turnos.
+> • En una sala privada, cada uno desde su móvil, o por la misma Wi-Fi sin necesidad de internet.
+> • En duelos por turnos, que se juegan cuando cada uno puede.
+> • En mesas públicas de 2 a 4 personas.
 >
-> Sin registro: al abrir el juego se crea un invitado con un alias. En iPhone puedes, si
-> quieres, entrar con Apple para conservar tu progreso al cambiar de móvil. Aparecer en el
-> ranking del reto diario es opcional.
+> **Qué encontrarás**
+> • Grandes colecciones como Historia, Naturaleza y Geografía, entre otras.
+> • Retos rápidos de temas cortos para partidas de un par de minutos.
+> • Un reto diario, igual para todo el mundo, con ranking opcional.
+> • Poderes opcionales, como Pulso y Fantasma, para darle otro giro a la partida.
 >
-> Sin anuncios, sin compras y sin seguimiento.
+> Puedes empezar como invitado, con solo elegir un alias, o entrar con Apple para no perder tu progreso si cambias de iPhone.
+>
+> Sin anuncios y sin seguimiento.
+
+Nota: la descripción no menciona las compras a propósito (decisión del titular), para poder añadirlas más
+adelante sin reescribirla. Las preguntas del arranque son de ejemplo: comprobar que corresponden a cartas
+reales antes de enviarla.
 
 **Palabras clave:** cartas, trivia, historia, geografía, naturaleza, animales, países, cultura,
 juego, aprender, amigos, cronología, reto diario.
