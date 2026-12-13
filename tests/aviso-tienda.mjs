@@ -9,22 +9,23 @@ assert.match(read("index.html"), /src="js\/arranque\/aviso-tienda\.js"/, "index.
 assert.match(read("service-worker-258.js"), /"\.\/js\/arranque\/aviso-tienda\.js"/, "el service worker (y la app) deben llevar el aviso");
 assert.match(read("js/juego/app.js"), /CT\.AvisoTienda\?\.start\(\)/, "app.js debe arrancar el aviso");
 const fuente = read("js/arranque/aviso-tienda.js");
+assert.match(fuente, /const EVERY = 60 \* 60 \* 1000;/, "al volver a primer plano, vuelve a preguntar si ha pasado una hora");
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 function cargar({ platform = "ios", native = true, installed = "1.0.2", store = "1.0.3", fallo = false, data } = {}) {
   const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only", url: "http://localhost/" });
-  const w = dom.window, pedidas = [];
+  const w = dom.window, pedidas = [], cabeceras = [];
   const host = w.document.createElement("div"); w.document.body.append(host);
   w.CONTINUUM = { Storage: { noticeHost: () => host } };
   w.Capacitor = {
     isNativePlatform: () => native, getPlatform: () => platform,
     Plugins: {
       App: { getInfo: async () => ({ version: installed, build: "1" }) },
-      CapacitorHttp: { get: async options => { pedidas.push(options.url); if (fallo) throw new Error("offline"); return { status: 200, data: data ?? { resultCount: 1, results: [{ version: store }] } }; } }
+      CapacitorHttp: { get: async options => { pedidas.push(options.url); cabeceras.push(options.headers || {}); if (fallo) throw new Error("offline"); return { status: 200, data: data ?? { resultCount: 1, results: [{ version: store }] } }; } }
     }
   };
   w.eval(fuente);
-  return { w, pedidas, aviso: () => w.document.getElementById("store-update-notice") };
+  return { w, pedidas, cabeceras, aviso: () => w.document.getElementById("store-update-notice") };
 }
 
 // Comparación de versiones.
@@ -43,11 +44,12 @@ function cargar({ platform = "ios", native = true, installed = "1.0.2", store = 
 
 // Versión nueva en la tienda: aviso con enlace a la ficha.
 {
-  const { w, pedidas, aviso } = cargar();
+  const { w, pedidas, cabeceras, aviso } = cargar();
   assert.equal(w.CONTINUUM.AvisoTienda.start(), true);
   await tick(); await tick();
   assert.equal(pedidas.length, 1);
-  assert.match(pedidas[0], /^https:\/\/itunes\.apple\.com\/lookup\?id=6810414464/);
+  assert.match(pedidas[0], /^https:\/\/itunes\.apple\.com\/lookup\?id=6810414464&country=es&t=\d+$/, "cada consulta lleva marca de tiempo para no recibir una respuesta guardada");
+  assert.equal(cabeceras[0]["Cache-Control"], "no-cache", "pide a Apple y al iPhone que no usen caché");
   assert.ok(aviso(), "debe avisar");
   assert.match(aviso().textContent, /1\.0\.3/);
   const enlace = aviso().querySelector("a");

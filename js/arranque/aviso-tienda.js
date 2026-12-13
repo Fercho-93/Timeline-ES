@@ -1,6 +1,6 @@
 // Aviso de versión nueva en la App Store. La app lleva la web dentro y no se actualiza sola
-// (updates.js solo sirve a la web), así que al abrirse, y al volver a primer plano cada pocas
-// horas, pregunta a Apple qué versión hay publicada y la compara con la instalada. Si la de la
+// (updates.js solo sirve a la web), así que al abrirse, y al volver a primer plano si ha pasado
+// una hora, pregunta a Apple qué versión hay publicada y la compara con la instalada. Si la de la
 // tienda es mayor, sale un aviso con «Actualizar» (abre la ficha en la App Store) y «Ahora no»
 // (calla esa versión unos días). No bloquea nada: para obligar está el cartel remoto (app-config.js).
 // Solo iPhone: Google Play no ofrece una consulta pública equivalente.
@@ -12,7 +12,7 @@
   const STORE = `https://apps.apple.com/es/app/id${APP_ID}`;
   const KEY = "continuum.avisoTienda";
   const QUIET = 3 * 24 * 60 * 60 * 1000;
-  const EVERY = 6 * 60 * 60 * 1000;
+  const EVERY = 60 * 60 * 1000;
   let started = false, lastCheck = 0, checking = false;
 
   // «1.0.10» > «1.0.9». Lo que no es una versión numérica nunca cuenta como más nueva.
@@ -42,8 +42,13 @@
   }
 
   // La petición va por el lado nativo (CapacitorHttp): no la frenan la CSP ni el CORS de la página.
+  // Cada consulta lleva su marca de tiempo y pide no usar caché: si no, el iPhone puede devolver la
+  // respuesta guardada de antes de publicarse la versión nueva y el aviso tarda horas en salir.
   async function storeVersion(http) {
-    const response = await http.get({ url: LOOKUP, responseType: "json", connectTimeout: 8000, readTimeout: 8000 });
+    const response = await http.get({
+      url: `${LOOKUP}&t=${Date.now()}`, headers: { "Cache-Control": "no-cache", Pragma: "no-cache" },
+      responseType: "json", connectTimeout: 8000, readTimeout: 8000
+    });
     let data = response?.data;
     if (typeof data === "string") data = JSON.parse(data);
     return data?.results?.[0]?.version || "";
