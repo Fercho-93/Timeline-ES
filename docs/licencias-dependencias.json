@@ -1,7 +1,7 @@
 {
   "note": "Declaraciones del lockfile; no acreditan licencias del arte ni sustituyen la revisión de avisos y condiciones de distribución.",
   "counts": {
-    "MIT": 690,
+    "MIT": 691,
     "Apache-2.0": 132,
     "BlueOak-1.0.0": 21,
     "MIT-0": 2,
@@ -194,6 +194,12 @@
     {
       "path": "node_modules/@capacitor/ios",
       "version": "8.5.1",
+      "declaredLicense": "MIT",
+      "developmentOnly": false
+    },
+    {
+      "path": "node_modules/@capacitor/local-notifications",
+      "version": "8.3.1",
       "declaredLicense": "MIT",
       "developmentOnly": false
     },

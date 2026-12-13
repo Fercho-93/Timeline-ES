@@ -57,6 +57,8 @@
     const dias = Object.keys(registro.days).sort().slice(-DIAS_GUARDADOS);
     registro.days = Object.fromEntries(dias.map(d => [d, registro.days[d]]));
     registro.best = Math.max(registro.best || 0, resultado.hits || 0);
+    // Para quitar el recordatorio de la tarde de ese día (js/nube/push.js), una vez guardado el registro.
+    globalThis.document?.dispatchEvent(new CustomEvent("continuum:reto-diario", { detail: { dia } }));
     return registro;
   }
 

@@ -1,6 +1,11 @@
-// Avisos al móvil de los duelos por turnos («te toca»), en las versiones nativas de las Stores. Las Cloud
-// Functions (functions/index.js) envían por Firebase Cloud Messaging a los tokens que este archivo guarda en
-// playerProfiles/{uid}/pushTokens. En navegador se conserva el aviso local que ya ofrece duelo-turnos.js.
+// Avisos al móvil, en las versiones nativas de las Stores, de dos tipos con su interruptor cada uno en Ajustes:
+// - Duelos («te retan», «te toca», «ha terminado», «se ha rendido»): las Cloud Functions (functions/index.js) envían
+//   por Firebase Cloud Messaging a los tokens que este archivo guarda en playerProfiles/{uid}/pushTokens. Apagarlos
+//   borra el token de este móvil: el servidor deja de tener adónde mandarlos.
+// - Reto diario: los programa el propio móvil (plugin LocalNotifications), sin servidor. A las 9:00, el reto nuevo;
+//   a las 20:00, si aún no está hecho, un recordatorio (el reto cambia a medianoche, en la hora del móvil). Se
+//   programan los próximos días al abrir la app, al volver a ella y al terminar el reto, que quita el de ese día.
+// En navegador se conserva el aviso local que ya ofrece duelo-turnos.js.
 //
 // Al registrarse, tras la pregunta del ranking, el juego pregunta con su propio diálogo si quieres avisos (`pregunta`),
 // y solo si dices que sí sale el permiso del iPhone. Quien ya jugaba lo ve una vez al volver a Inicio. Si no se
@@ -10,23 +15,37 @@
 // en deployment.js (`nativePush`): sin google-services.json (Android) o sin aps-environment (iPhone), registrar el
 // dispositivo falla o cierra la app.
 import { auth, db } from './firebase-client.js';
-import { doc, serverTimestamp, setDoc } from '../../vendor/firebase/firebase-firestore.js';
+import { deleteDoc, doc, serverTimestamp, setDoc } from '../../vendor/firebase/firebase-firestore.js';
 
 const CT = window.CONTINUUM;
-let registering = null, token = null, savedFor = null;
+let registering = null, token = null, savedFor = null, removedFor = null;
 const native = () => window.Capacitor?.isNativePlatform?.() === true;
 const platform = () => window.Capacitor?.getPlatform?.() === 'ios' ? 'ios' : 'android';
 const enabled = () => native() && CT.Deployment?.nativePush?.[platform()] === true;
 const plugin = () => window.Capacitor?.registerPlugin?.('PushNotifications');
 const KEY = 'continuum-avisos-v1';
-const respuesta = () => { try { const v = CT.Storage?.getItem(KEY); return v === 'si' || v === 'no' ? v : null; } catch { return null; } };
-const responde = value => { try { CT.Storage?.setItem(KEY, value); } catch { /* sin almacenamiento */ } };
+const lee = key => { try { return CT.Storage?.getItem(key) ?? null; } catch { return null; } };
+const guarda = (key, value) => { try { CT.Storage?.setItem(key, value); } catch { /* sin almacenamiento */ } };
+const respuesta = () => { const v = lee(KEY); return v === 'si' || v === 'no' ? v : null; };
+const responde = value => guarda(KEY, value);
+// Los dos interruptores de Ajustes: encendidos salvo que se apaguen.
+const KEY_DUELOS = 'continuum-avisos-duelos-v1', KEY_RETO = 'continuum-avisos-reto-v1';
+const duelosActivos = () => lee(KEY_DUELOS) !== 'no';
+const retoActivo = () => lee(KEY_RETO) !== 'no';
 const tokenId = value => String(value || '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 120) || 'device';
 
 // El token puede llegar antes que la sesión (al abrir la app): se guarda en cuanto haya cuenta, y otra vez si cambia.
 async function saveToken() {
   const uid = auth.currentUser?.uid || CT.Accounts?.user?.uid;
-  if (!uid || !token || savedFor === `${uid}:${token}`) return;
+  if (!uid || !token) return;
+  if (!duelosActivos()) {
+    if (removedFor === `${uid}:${token}`) return;
+    await deleteDoc(doc(db, 'playerProfiles', uid, 'pushTokens', tokenId(token)));
+    removedFor = `${uid}:${token}`; savedFor = null;
+    return;
+  }
+  if (savedFor === `${uid}:${token}`) return;
+  removedFor = null;
   await setDoc(doc(db, 'playerProfiles', uid, 'pushTokens', tokenId(token)), { token, platform: platform(), updatedAt: serverTimestamp() }, { merge: true });
   savedFor = `${uid}:${token}`;
 }
@@ -55,6 +74,7 @@ export async function start() {
   if (!push) return false;
   const permission = await push.checkPermissions().catch(() => null);
   if (permission?.receive !== 'granted') return false;
+  programaReto();
   return register(push);
 }
 
@@ -69,8 +89,58 @@ export async function ask(activar = false) {
   let permission = await push.checkPermissions().catch(() => null);
   if (String(permission?.receive || '').startsWith('prompt')) permission = await push.requestPermissions().catch(() => null);
   if (permission?.receive !== 'granted') return false;
+  programaReto();
   return register(push);
 }
+
+// ── Reto diario: avisos programados en el móvil ──────────────────────────────────────
+const local = () => window.Capacitor?.registerPlugin?.('LocalNotifications');
+const DIAS = 7, MANANA = 9, TARDE = 20;
+// Identificadores propios (dos por día) para cancelar solo los del reto, nunca otros avisos.
+export const RETO_IDS = Array.from({ length: DIAS * 2 }, (_, i) => 9100 + i);
+function registroReto() {
+  try { return JSON.parse(lee('hilo-retos-v1') || '{}')?.retoDiario || {}; } catch { return {}; }
+}
+// Los avisos de los próximos días, según lo jugado: sin el de un día ya hecho y sin los que ya pasaron. El de la
+// tarde recuerda la racha que se perdería (la que sigue viva ese día si no se juega nada más).
+export function avisosReto(ahora = new Date(), registro = registroReto()) {
+  const Reto = CT.RetoDiario, lista = [];
+  if (!Reto) return lista;
+  for (let d = 0; d < DIAS; d++) {
+    const fecha = new Date(ahora);
+    fecha.setHours(12, 0, 0, 0);
+    fecha.setDate(fecha.getDate() + d);
+    const dia = Reto.clave(fecha);
+    if (registro.days?.[dia]) continue;
+    const manana = new Date(fecha), tarde = new Date(fecha);
+    manana.setHours(MANANA, 0, 0, 0); tarde.setHours(TARDE, 0, 0, 0);
+    const extra = { type: 'daily', day: dia };
+    if (manana > ahora) lista.push({ id: RETO_IDS[d * 2], title: 'Nuevo reto diario', body: 'Tu mazo sorpresa de hoy ya está listo. ¿Cuántas fechas aciertas?', schedule: { at: manana, allowWhileIdle: true }, sound: 'default', extra });
+    if (tarde > ahora) {
+      const racha = Reto.racha(registro, dia);
+      const body = racha > 0 ? `Te quedan 4 horas para el reto de hoy. No pierdas tu racha de ${racha} ${racha === 1 ? 'día' : 'días'}.` : 'Te quedan 4 horas para hacer el reto diario de hoy.';
+      lista.push({ id: RETO_IDS[d * 2 + 1], title: 'Aún no has hecho el reto diario', body, schedule: { at: tarde, allowWhileIdle: true }, sound: 'default', extra });
+    }
+  }
+  return lista;
+}
+// Vuelve a programar desde cero (de uno en uno, para que dos llamadas seguidas no se pisen).
+let programando = Promise.resolve(false);
+export function programaReto() {
+  programando = programando.then(async () => {
+    const plugin = local();
+    if (!enabled() || !plugin?.schedule || !CT.RetoDiario) return false;
+    await plugin.cancel({ notifications: RETO_IDS.map(id => ({ id })) }).catch(() => {});
+    if (!retoActivo() || await permisoActual() !== 'granted') return false;
+    const notifications = avisosReto();
+    if (notifications.length) await plugin.schedule({ notifications });
+    return true;
+  }).catch(() => false);
+  return programando;
+}
+// Al volver a la app (puede haber cambiado el día o haberse jugado el reto en otro móvil) y al terminar el reto.
+globalThis.document?.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') programaReto(); });
+globalThis.document?.addEventListener('continuum:reto-diario', () => setTimeout(programaReto, 0));
 
 const permisoActual = async () => String((await plugin()?.checkPermissions?.().catch(() => null))?.receive || '');
 const sinDecidir = permiso => permiso.startsWith('prompt');
@@ -87,8 +157,8 @@ export async function pregunta() {
   if (document.querySelector('.overlay, .edad-overlay')) { preguntado = false; return false; }
   const app = document.getElementById('app') || document.body;
   app.insertAdjacentHTML('beforeend', `<div class="overlay"><section class="modal avisos-consent" role="dialog" aria-modal="true" aria-labelledby="avisos-consent-title"><h2 id="avisos-consent-title">¿Quieres que te avisemos?</h2>
-    <p>Te mandamos un aviso cuando alguien te reta a un duelo, cuando te toca jugar y cuando termina la partida o tu rival se rinde. Nada de publicidad.</p>
-    <p class="hint">Si dices que sí, el iPhone te pedirá permiso. Puedes cambiarlo cuando quieras en Ajustes del juego o en Ajustes del iPhone → Continuum → Notificaciones.</p>
+    <p>Cada mañana a las 9:00, cuando hay reto diario nuevo, y a las 20:00 si aún no lo has hecho. Y en los duelos, cuando te retan, cuando te toca y cuando terminan o tu rival se rinde. Nada de publicidad.</p>
+    <p class="hint">Si dices que sí, el iPhone te pedirá permiso. En Ajustes del juego eliges cuáles quieres, y en Ajustes del iPhone → Continuum → Notificaciones puedes quitarlos todos.</p>
     <div class="actions actions-columna"><button class="btn btn-primary" data-avisos-action="si">Sí, avisarme</button><button class="btn btn-ghost" data-avisos-action="no">Ahora no</button></div></section></div>`);
   CT.openDialog?.(app.lastElementChild, true);
   return true;
@@ -99,14 +169,33 @@ export async function ajuste(nodo) {
   if (!nodo) return;
   if (!enabled()) { (nodo.closest('details') || nodo).hidden = true; return; }
   const permiso = await permisoActual();
-  const texto = permiso === 'granted'
-    ? 'Activados: te avisamos cuando te retan a un duelo, cuando te toca y cuando termina. Para quitarlos: Ajustes del iPhone → Continuum → Notificaciones.'
-    : sinDecidir(permiso) ? 'Desactivados. Actívalos para saber cuándo te retan a un duelo, cuándo te toca y cuándo termina.'
+  if (permiso === 'granted') {
+    nodo.innerHTML = `<label class="opt-row"><span>Reto diario <small>A las 9:00, el reto nuevo; a las 20:00, si aún no lo has hecho</small></span><input type="checkbox" data-avisos-toggle="reto" ${retoActivo() ? 'checked' : ''}></label>
+      <label class="opt-row"><span>Duelos <small>Cuando te retan, cuando te toca y cuando terminan</small></span><input type="checkbox" data-avisos-toggle="duelos" ${duelosActivos() ? 'checked' : ''}></label>
+      <p class="hint" style="text-align:left">Para quitar todos los avisos: Ajustes del iPhone → Continuum → Notificaciones.</p>
+      <button type="button" class="btn btn-secondary" data-avisos-action="ajustes-iphone">Abrir Ajustes del iPhone</button>`;
+    return;
+  }
+  const texto = sinDecidir(permiso) ? 'Desactivados. Actívalos para saber cuándo hay reto diario nuevo y qué pasa en tus duelos.'
     : 'Desactivados en el iPhone. Para activarlos: Ajustes del iPhone → Continuum → Notificaciones.';
   const boton = sinDecidir(permiso) ? '<button type="button" class="btn btn-secondary" data-avisos-action="activar">Activar avisos</button>'
     : '<button type="button" class="btn btn-secondary" data-avisos-action="ajustes-iphone">Abrir Ajustes del iPhone</button>';
   nodo.innerHTML = `<p class="hint" style="text-align:left">${texto}</p>${boton}`;
 }
+
+// Los interruptores de Ajustes. Duelos: guarda o borra el token de este móvil. Reto diario: reprograma o cancela.
+export async function cambia(tipo, activo) {
+  if (tipo === 'reto') { guarda(KEY_RETO, activo ? 'si' : 'no'); return programaReto(); }
+  if (tipo !== 'duelos') return false;
+  guarda(KEY_DUELOS, activo ? 'si' : 'no');
+  if (activo && !registering) return start();
+  await saveToken().catch(() => {});
+  return true;
+}
+globalThis.document?.addEventListener('change', event => {
+  const caja = event.target.closest?.('[data-avisos-toggle]');
+  if (caja) cambia(caja.dataset.avisosToggle, caja.checked).catch(() => {});
+});
 
 globalThis.document?.addEventListener('click', event => {
   const accion = event.target.closest?.('[data-avisos-action]')?.dataset.avisosAction;
@@ -123,4 +212,4 @@ globalThis.document?.addEventListener('click', event => {
   }
 });
 
-CT.PushNotifications = { start, ask, pregunta, ajuste };
+CT.PushNotifications = { start, ask, pregunta, ajuste, cambia, programaReto };

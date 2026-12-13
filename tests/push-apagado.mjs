@@ -17,12 +17,13 @@ if (plataformas[2] === "true") assert.ok(fs.existsSync(new URL("../android/app/g
 // js/nube/push.js importa Firebase desde internet: se sustituyen los import por piezas falsas para ejecutarlo aquí.
 const fuente = read("js/nube/push.js")
   .replace(/^import \{ auth, db \} from '\.\/firebase-client\.js';$/m, "const auth = {}, db = {};")
-  .replace(/^import \{[^}]*\} from '(?:\.\.\/)+vendor\/firebase\/[^']*';$/m, "const doc = () => ({}), serverTimestamp = () => 0, setDoc = async () => {};");
+  .replace(/^import \{[^}]*\} from '(?:\.\.\/)+vendor\/firebase\/[^']*';$/m, "const doc = (...ruta) => ruta.slice(1).join('/'), serverTimestamp = () => 0, setDoc = async ruta => firestore.push(['set', ruta]), deleteDoc = async ruta => firestore.push(['delete', ruta]);");
 assert.ok(!/^import /m.test(fuente), "el test debe poder sustituir todos los import de js/nube/push.js");
 
 let carga = 0;
+const firestore = globalThis.firestore = [];
 async function modulo(nativePush, permiso, plataforma = "ios", guardado = {}) {
-  const llamadas = [];
+  const llamadas = [], programados = [];
   const metodo = (nombre, valor) => async () => { llamadas.push(nombre); return valor; };
   globalThis.window = {
     CONTINUUM: { Deployment: { nativePush }, Storage: { getItem: key => guardado[key] ?? null, setItem: (key, value) => { guardado[key] = value; } } },
@@ -30,12 +31,13 @@ async function modulo(nativePush, permiso, plataforma = "ios", guardado = {}) {
       isNativePlatform: () => true, getPlatform: () => plataforma,
       registerPlugin: () => ({
         checkPermissions: metodo("checkPermissions", { receive: permiso }), requestPermissions: metodo("requestPermissions", { receive: "granted" }),
-        addListener: metodo("addListener"), register: metodo("register")
+        addListener: async (nombre, oyente) => { llamadas.push("addListener"); if (nombre === "registration") globalThis.__registro = oyente; }, register: metodo("register"),
+        cancel: metodo("cancel"), schedule: async opciones => { llamadas.push("schedule"); programados.push(...opciones.notifications); }
       })
     }
   };
   const avisos = await import(`data:text/javascript;base64,${Buffer.from(fuente + `\n// ${carga++}`).toString("base64")}`);
-  return { avisos, llamadas };
+  return { avisos, llamadas, programados };
 }
 
 // Apagado: ni al abrir ni al crear un duelo se toca el plugin.
@@ -111,4 +113,58 @@ for (const accion of ["start", "ask"]) {
   delete globalThis.document;
 }
 
-console.log("Avisos push del móvil: interruptor por plataforma, pregunta tras el ranking, «Ahora no» respetado y permiso al entrar en un duelo: OK");
+// Reto diario: avisos programados en el móvil a las 9:00 y a las 20:00 de los próximos 7 días.
+{
+  const reto = await import("node:fs").then(() => fs.readFileSync(new URL("../js/jugador/reto-diario.js", import.meta.url), "utf8"));
+  const guardado = {};
+  const { avisos, programados } = await modulo({ ios: true, android: false }, "granted", "ios", guardado);
+  new Function("window", reto)(window);
+  const ahora = new Date(2026, 11, 14, 10, 30);
+  const clave = d => d.toLocaleDateString("sv-SE");
+  const hora = aviso => `${clave(aviso.schedule.at)} ${aviso.schedule.at.getHours()}:00`;
+  let lista = avisos.avisosReto(ahora, {});
+  assert.equal(lista.length, 13, "a las 10:30, el de la mañana de hoy ya pasó: 1 + 6 × 2");
+  assert.equal(hora(lista[0]), "2026-12-14 20:00", "hoy solo queda el recordatorio de las 20:00");
+  assert.equal(hora(lista[1]), "2026-12-15 9:00");
+  assert.ok(lista.every(aviso => avisos.RETO_IDS.includes(aviso.id)) && new Set(lista.map(a => a.id)).size === lista.length, "identificadores propios y distintos");
+  assert.ok(lista.every(aviso => aviso.sound === "default"), "con sonido");
+  // Hecho hoy: no hay recordatorio hoy; mañana el de la tarde recuerda la racha.
+  const registro = { lastDay: "2026-12-14", streak: 5, days: { "2026-12-14": { hits: 7 } } };
+  lista = avisos.avisosReto(ahora, registro);
+  assert.equal(lista.length, 12);
+  assert.equal(hora(lista[0]), "2026-12-15 9:00");
+  assert.match(lista[1].body, /racha de 5 días/);
+  assert.doesNotMatch(lista[3].body, /racha/, "pasado mañana la racha ya no sigue viva");
+  // Hoy sin hacer con racha de ayer: el de la tarde la menciona. Pasadas las 20:00 ya no hay aviso de hoy.
+  assert.match(avisos.avisosReto(ahora, { lastDay: "2026-12-13", streak: 1, days: { "2026-12-13": {} } })[0].body, /racha de 1 día\./);
+  assert.equal(hora(avisos.avisosReto(new Date(2026, 11, 14, 21), {})[0]), "2026-12-15 9:00");
+  assert.equal(avisos.avisosReto(new Date(2026, 11, 14, 7), {}).length, 14, "antes de las 9:00 entran los dos de hoy");
+  // Programar: cancela los suyos y programa; con el interruptor apagado, solo cancela.
+  await avisos.programaReto();
+  assert.ok(programados.length >= 12);
+  programados.length = 0;
+  await avisos.cambia("reto", false);
+  assert.equal(guardado["continuum-avisos-reto-v1"], "no");
+  assert.equal(programados.length, 0, "apagado, no se programa nada");
+}
+// Interruptor de duelos: apagado borra el token del móvil en la cuenta; encendido lo vuelve a guardar.
+{
+  const guardado = {};
+  const { avisos } = await modulo({ ios: true, android: false }, "granted", "ios", guardado);
+  window.CONTINUUM.Accounts = { user: { uid: "u1" } };
+  await avisos.start();
+  const registro = globalThis.__registro;
+  firestore.length = 0;
+  if (registro) {
+    registro({ value: "tok-123456789" });
+    await new Promise(r => setTimeout(r, 0));
+    assert.deepEqual(firestore.at(-1), ["set", "playerProfiles/u1/pushTokens/tok-123456789"]);
+    await avisos.cambia("duelos", false);
+    assert.deepEqual(firestore.at(-1), ["delete", "playerProfiles/u1/pushTokens/tok-123456789"], "apagar los duelos borra el token");
+    await avisos.cambia("duelos", true);
+    assert.deepEqual(firestore.at(-1), ["set", "playerProfiles/u1/pushTokens/tok-123456789"], "encenderlos lo vuelve a guardar");
+  }
+  assert.ok(registro, "el registro del token llega por el oyente «registration»");
+}
+
+console.log("Avisos push del móvil: interruptor por plataforma, pregunta tras el ranking, «Ahora no» respetado, permiso al entrar en un duelo, avisos del reto diario e interruptores: OK");

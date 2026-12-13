@@ -134,7 +134,7 @@ cuando hacen falta.
 | `deployment.js` | Configuración pública: correo de contacto, claves públicas de App Check, avisos push. Nunca contraseñas. |
 | `accounts.js` | Cuentas: invitado automático, entrar con Apple, ranking, borrado de cuenta. |
 | `app-config.js` | Cartel remoto: lee `appConfig/current` para pedir actualizar una versión antigua o pausar el online. |
-| `push.js` | Avisos «te toca» de los duelos en la app del móvil: pide permiso al crear o aceptar un duelo y guarda el token FCM. Se enciende por plataforma con `nativePush` en `deployment.js`. |
+| `push.js` | Avisos de la app del móvil: la pregunta tras la del ranking, el apartado «Avisos» de Ajustes con sus dos interruptores, el token FCM de los duelos (lo envían las Cloud Functions) y los avisos del reto diario que programa el propio móvil (9:00 y 20:00). Se enciende por plataforma con `nativePush` en `deployment.js`. |
 
 ### `js/online/` — jugar por internet
 
