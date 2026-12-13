@@ -6,10 +6,10 @@
   // Cada nivel lleva su propio tiempo por carta: así la mejor marca de un nivel se
   // consigue siempre con el mismo reloj y se puede comparar.
   const LEVELS = {
-    easy: { name: "Fácil", extra: 0, seconds: 0, hidden: "never", description: "Valores visibles. Sin cartas automáticas. Sin tiempo." },
-    normal: { name: "Normal", extra: 1, seconds: 30, hidden: "never", description: "Valores visibles. Cada acierto añade una carta bien colocada: la línea se estrecha. 30 segundos por carta." },
-    hard: { name: "Difícil", extra: 2, seconds: 20, hidden: "sometimes", description: "Cada acierto añade dos cartas bien colocadas y hay turnos Fantasma ocasionales. 20 segundos por carta." },
-    expert: { name: "Experto", extra: 2, seconds: 15, hidden: "always", description: "Cada acierto añade dos cartas bien colocadas. Valores siempre ocultos (la ilustración se ve). 15 segundos por carta." }
+    easy: { name: "Fácil", extra: 0, seconds: 0, hidden: "never", description: "Sin reloj y sin cartas extra. Ves todos los valores." },
+    normal: { name: "Normal", extra: 1, seconds: 30, hidden: "never", description: "30 segundos por carta. Cada acierto añade a la línea una carta ya colocada. Ves todos los valores." },
+    hard: { name: "Difícil", extra: 2, seconds: 20, hidden: "sometimes", description: "20 segundos por carta. Cada acierto añade dos cartas, y de vez en cuando hay un turno Fantasma con los valores ocultos." },
+    expert: { name: "Experto", extra: 2, seconds: 15, hidden: "always", description: "15 segundos por carta. Cada acierto añade dos cartas, y los valores están siempre ocultos (la ilustración sí se ve)." }
   };
 
   // Siempre ceil(P/3) poderes, máximo 3. Cada posición elegible pesa
