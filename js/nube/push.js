@@ -115,7 +115,7 @@ export function avisosReto(ahora = new Date(), registro = registroReto()) {
     const manana = new Date(fecha), tarde = new Date(fecha);
     manana.setHours(MANANA, 0, 0, 0); tarde.setHours(TARDE, 0, 0, 0);
     const extra = { type: 'daily', day: dia };
-    if (manana > ahora) lista.push({ id: RETO_IDS[d * 2], title: 'Nuevo reto diario', body: 'Tu mazo sorpresa de hoy ya está listo. ¿Cuántas fechas aciertas?', schedule: { at: manana, allowWhileIdle: true }, sound: 'default', extra });
+    if (manana > ahora) lista.push({ id: RETO_IDS[d * 2], title: 'Nuevo reto diario', body: 'Tu mazo sorpresa de hoy ya está listo. ¿Cuántas cartas aciertas?', schedule: { at: manana, allowWhileIdle: true }, sound: 'default', extra });
     if (tarde > ahora) {
       const racha = Reto.racha(registro, dia);
       const body = racha > 0 ? `Te quedan 4 horas para el reto de hoy. No pierdas tu racha de ${racha} ${racha === 1 ? 'día' : 'días'}.` : 'Te quedan 4 horas para hacer el reto diario de hoy.';
