@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { DAY, lifecycle, movementMessage } = require('../functions/duel-policy');
+const { DAY, lifecycle, movementMessage, quickDuelMessage } = require('../functions/duel-policy');
 const start = 1700000000000;
 const game = { status: 'playing', turnUid: 'a', turnIndex: 2, updatedAt: { seconds: start / 1000 } };
 assert.equal(lifecycle(game, start + 2 * DAY - 1), null);
@@ -13,6 +13,37 @@ assert.equal(lifecycle({ ...game, status: 'waiting', invitedUid: 'b' }, start + 
 assert.equal(movementMessage(game, { ...game, remindedTurn: 'playing:2' }), null);
 assert.equal(movementMessage(game, { ...game, status: 'expired', turnUid: null }), null);
 assert.equal(movementMessage(game, { ...game, turnUid: 'b' }).recipient, 'b');
+// Fin del duelo: avisa a quien no hizo la última jugada, con el resultado; rendición: a quien no se rindió.
+{
+  const duel = { ...game, playersOrder: ['a', 'b'], scores: { a: 3, b: 5 } };
+  const end = movementMessage(duel, { ...duel, status: 'finished', turnUid: null });
+  assert.equal(end.recipient, 'b'); assert.equal(end.title, 'Duelo terminado'); assert.match(end.body, /Has ganado/);
+  assert.match(movementMessage({ ...duel, turnUid: 'b' }, { ...duel, status: 'finished', turnUid: null }).body, /gana tu rival/);
+  assert.match(movementMessage(duel, { ...duel, scores: { a: 4, b: 4 }, status: 'finished', turnUid: null }).body, /empatado/);
+  const gaveUp = movementMessage(duel, { ...duel, status: 'resigned', turnUid: null, closedBy: 'b', winnerUid: 'a' });
+  assert.equal(gaveUp.recipient, 'a'); assert.equal(gaveUp.title, 'Tu rival se ha rendido');
+  // Cancelar una invitación (waiting → cancelled) no avisa; un duelo ya terminado tampoco vuelve a avisar.
+  assert.equal(movementMessage({ ...duel, status: 'waiting', turnUid: null }, { ...duel, status: 'cancelled', turnUid: null, closedBy: 'a' }), null);
+  assert.equal(movementMessage({ ...duel, status: 'finished', turnUid: null }, { ...duel, status: 'finished', turnUid: null, remindedAt: 1 }), null);
+}
+// Duelo de Retos rápidos: te toca, mazo acabado, fin (a quien no hizo la última jugada aunque el turno vuelva al
+// anfitrión) y rendición (a su rival, nunca a quien se rinde).
+{
+  const room = { config: { kind: 'duel' }, members: ['h', 'g'], host: 'h', actor: 'h', phase: 'turn' };
+  assert.equal(quickDuelMessage(room, { ...room, actor: 'g' }).recipient, 'g');
+  assert.match(quickDuelMessage(room, { ...room, actor: 'g', phase: 'round-end' }).body, /mazo/);
+  assert.equal(quickDuelMessage(room, { ...room, phase: 'result' }), null);
+  const lastByHost = quickDuelMessage({ ...room, phase: 'result' }, { ...room, phase: 'finished', actor: 'h' });
+  assert.equal(lastByHost.recipient, 'g'); assert.equal(lastByHost.title, 'Duelo terminado');
+  assert.equal(quickDuelMessage({ ...room, actor: 'g', phase: 'result' }, { ...room, phase: 'finished', actor: 'h' }).recipient, 'h');
+  const hostGaveUp = quickDuelMessage({ ...room, actor: 'g' }, { ...room, phase: 'finished', actor: 'h', resigned: 'h' });
+  assert.equal(hostGaveUp.recipient, 'g'); assert.equal(hostGaveUp.title, 'Tu rival se ha rendido');
+  assert.equal(quickDuelMessage(room, { ...room, phase: 'finished', resigned: 'g' }).recipient, 'h');
+  assert.equal(quickDuelMessage(room, { ...room, phase: 'finished', declined: 'g' }), null);
+  assert.equal(quickDuelMessage({ ...room, phase: 'finished' }, { ...room, phase: 'finished', actor: 'g' }), null);
+  assert.equal(quickDuelMessage(room, { ...room, actor: 'g', config: { kind: 'race' } }), null);
+  assert.equal(quickDuelMessage({ ...room, members: ['h'] }, { ...room, actor: 'g' }), null);
+}
 
 // Repaso horario (functions/duel-maintenance.js) con una base en memoria: solo los duelos abiertos con dos días o más
 // sin jugar, del más antiguo al más reciente, leyendo solo lo que necesita lifecycle, varios a la vez, parando a tiempo

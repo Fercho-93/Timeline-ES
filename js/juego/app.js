@@ -764,6 +764,8 @@
       ${homeNav()}
     </div>`);
     refreshDuelBanner();
+    // La pregunta de los avisos (js/nube/push.js), una vez, para quien ya terminó el registro antes de que existiera.
+    CT.PushNotifications?.pregunta?.().catch(() => {});
   }
 
   // `ancho` solo lo lleva una ilustración propia de la portada; las demás son las

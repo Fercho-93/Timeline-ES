@@ -89,7 +89,7 @@ Para comprobar que las peticiones llegan del juego y no de un programa automáti
 
 ## Avisos
 
-Si das permiso al crear o aceptar un duelo, el navegador puede mostrar un aviso cuando te toca y no tienes la pestaña a la vista; se genera en tu dispositivo. En la app de iPhone, si das permiso, se guarda un identificador del dispositivo para avisarte cuando te toca en un duelo, a través de Google (Firebase Cloud Messaging) y Apple; ese identificador se borra con tu cuenta o cuando deja de ser válido. Puedes quitar el permiso cuando quieras en los Ajustes del iPhone.
+En la app de iPhone, al terminar de crear tu perfil te preguntamos si quieres avisos (si no contestas, al crear o aceptar un duelo). Si das permiso, se guarda un identificador del dispositivo para avisarte cuando te retan a un duelo, cuando te toca, cuando termina o cuando tu rival se rinde, a través de Google (Firebase Cloud Messaging) y Apple; ese identificador se borra con tu cuenta o cuando deja de ser válido. Puedes activarlos o quitarlos cuando quieras en los Ajustes del juego o del iPhone. En el navegador, si das permiso al crear o aceptar un duelo, puede salir un aviso cuando te toca y no tienes la pestaña a la vista; se genera en tu dispositivo.
 
 ## Datos en tu dispositivo
 

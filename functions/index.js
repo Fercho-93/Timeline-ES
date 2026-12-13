@@ -8,7 +8,7 @@ const { onDocumentUpdated, onDocumentCreated } = require('firebase-functions/v2/
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions } = require('firebase-functions/v2');
-const { DAY, millis, lifecycle, movementMessage } = require('./duel-policy');
+const { DAY, millis, lifecycle, movementMessage, quickDuelMessage } = require('./duel-policy');
 const { getAuth } = require('firebase-admin/auth');
 const { ACTIVITY } = require('./retention');
 const { deleteAccount } = require('./account-purge');
@@ -31,7 +31,8 @@ async function send(uid, duelId, title, body, type = 'turn-duel') {
   const docs = snapshot.docs.filter(d => typeof d.data().token === 'string');
   for (let start = 0; start < docs.length; start += 500) {
     const batch = docs.slice(start, start + 500);
-    const result = await getMessaging().sendEachForMulticast({ tokens: batch.map(d => d.data().token), notification: { title, body }, data: { type, duelId } });
+    // Sin `sound`, el iPhone enseña el aviso en silencio: se pide el sonido de avisos del sistema.
+    const result = await getMessaging().sendEachForMulticast({ tokens: batch.map(d => d.data().token), notification: { title, body }, data: { type, duelId }, apns: { payload: { aps: { sound: 'default' } } } });
     await Promise.all(result.responses.map((response, i) => {
       const code = response.error?.code;
       if (['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'].includes(code)) return batch[i].ref.delete();
@@ -54,16 +55,10 @@ exports.notifyTurnDuel = onDocumentUpdated('turnDuels/{duelId}', async event => 
   const message = before && after && movementMessage(before, after);
   if (message && await claimEvent(event.id)) await send(message.recipient, event.params.duelId, message.title, message.body);
 });
-// Duelo por turnos de Retos rápidos (sala de dos): avisa a quien le toca cuando el otro termina su jugada.
+// Duelo por turnos de Retos rápidos (sala de dos): avisa cuando te toca, cuando termina y si tu rival se rinde.
 exports.notifyQuickDuel = onDocumentUpdated('quickRooms/{code}', async event => {
-  const before = event.data?.before.data(), after = event.data?.after.data();
-  if (!before || !after || after.config?.kind !== 'duel' || after.members?.length !== 2 || before.members?.length !== 2) return;
-  if (after.actor === before.actor || !after.members.includes(after.actor)) return;
-  const title = after.phase === 'finished' ? 'Duelo terminado' : 'Te toca en Continuum';
-  const body = after.phase === 'finished' ? 'Tu amigo ha terminado el duelo de Retos rápidos. Mira quién ha ganado.'
-    : after.phase === 'round-end' ? 'Se ha acabado un mazo del duelo de Retos rápidos. Pasa al siguiente.'
-    : 'Tu amigo ha hecho su jugada en el duelo de Retos rápidos. Es tu turno.';
-  if (await claimEvent(event.id)) await send(after.actor, event.params.code, title, body, 'quick-duel');
+  const message = quickDuelMessage(event.data?.before.data(), event.data?.after.data());
+  if (message && await claimEvent(event.id)) await send(message.recipient, event.params.code, message.title, message.body, 'quick-duel');
 });
 exports.notifyDuelInvitation = onDocumentCreated('turnDuels/{duelId}', async event => {
   const game = event.data?.data();

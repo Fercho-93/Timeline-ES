@@ -121,6 +121,8 @@
         <p class="hint">Las partidas locales y las cartas ya descargadas funcionan sin conexión. Las salas, duelos por turnos, ranking y comentarios necesitan conexión. Si una ilustración no aparece, recarga cuando tengas internet.</p>
       </div></details>
 
+      ${window.Capacitor?.isNativePlatform?.() ? `<details class="settings-section settings-support settings-avisos"><summary><span><b>Avisos</b><small>Duelos: retos, tu turno y resultados</small></span><i aria-hidden="true">+</i></summary><div class="settings-support-body" data-avisos-ajuste><p class="hint">Comprobando…</p></div></details>` : ""}
+
       ${window.CONTINUUM?.Accounts?.ready ? `<details class="settings-section settings-support settings-privacy"><summary><span><b>Privacidad y ranking</b><small>Tu cuenta, tus datos y quién los ve</small></span><i aria-hidden="true">+</i></summary><div class="settings-support-body">
         <p class="hint" style="text-align:left">Tu progreso (partidas, aciertos, logros y retos diarios) se guarda en tu cuenta sin pedirte correo ni nombre real. En iPhone puedes entrar con Apple para recuperarlo si cambias de móvil (Atlas → Tu cuenta y tus datos).</p>
         <p class="hint" style="text-align:left">El ranking del reto diario es público y opcional: solo apareces si lo decides, con tu nombre de perfil, avatar, aciertos y tiempo. Puedes salir de él cuando quieras.</p>
@@ -182,6 +184,7 @@
     draftLook = { theme: settings.theme, textSize: settings.textSize };
     document.getElementById("app").insertAdjacentHTML("beforeend", panelHtml());
     CT.openDialog(document.querySelector('[data-overlay="settings"]'), true);
+    CT.PushNotifications?.ajuste?.(document.querySelector('[data-avisos-ajuste]'));
   }
 
   CT.effectPrefs = () => ({ sound: false, haptics: settings.haptics === true, sfx: settings.sfx === true, sfxVolume: settings.sfxVolume / 100 });

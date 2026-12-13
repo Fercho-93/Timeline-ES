@@ -1,7 +1,8 @@
 // Los avisos push del móvil («te toca» en los duelos) tienen un interruptor por plataforma (deployment.nativePush):
 // sin google-services.json en Android ni aps-environment en iPhone, pedir permiso y llamar a register() falla o
 // cierra la app. Apagado, push.js no toca el plugin. Encendido, al abrir la app (start) no se pregunta nada y solo
-// se renueva el registro si ya había permiso; el permiso se pide al crear o aceptar un duelo (ask).
+// se renueva el registro si ya había permiso; el permiso se pide con la pregunta del juego (pregunta, tras la del
+// ranking) o al crear o aceptar un duelo (ask), salvo que se contestara «Ahora no».
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
@@ -20,11 +21,11 @@ const fuente = read("js/nube/push.js")
 assert.ok(!/^import /m.test(fuente), "el test debe poder sustituir todos los import de js/nube/push.js");
 
 let carga = 0;
-async function modulo(nativePush, permiso, plataforma = "ios") {
+async function modulo(nativePush, permiso, plataforma = "ios", guardado = {}) {
   const llamadas = [];
   const metodo = (nombre, valor) => async () => { llamadas.push(nombre); return valor; };
   globalThis.window = {
-    CONTINUUM: { Deployment: { nativePush } },
+    CONTINUUM: { Deployment: { nativePush }, Storage: { getItem: key => guardado[key] ?? null, setItem: (key, value) => { guardado[key] = value; } } },
     Capacitor: {
       isNativePlatform: () => true, getPlatform: () => plataforma,
       registerPlugin: () => ({
@@ -76,4 +77,38 @@ for (const accion of ["start", "ask"]) {
   assert.ok(!llamadas.includes("requestPermissions") && !llamadas.includes("register"), "si se negó el permiso, no se vuelve a preguntar");
 }
 
-console.log("Avisos push del móvil: interruptor por plataforma, sin preguntar al abrir y permiso al entrar en un duelo: OK");
+// «Ahora no» en la pregunta del juego: al crear un duelo no se insiste; desde Ajustes (ask(true)) sí se pide.
+{
+  const guardado = { "continuum-avisos-v1": "no" };
+  const { avisos, llamadas } = await modulo({ ios: true, android: false }, "prompt", "ios", guardado);
+  assert.equal(await avisos.ask(), false, "tras «Ahora no», crear un duelo no pide permiso");
+  assert.ok(!llamadas.includes("requestPermissions"));
+  assert.equal(await avisos.ask(true), true, "activar desde Ajustes pide permiso");
+  assert.equal(guardado["continuum-avisos-v1"], "si", "y guarda la respuesta");
+}
+// La pregunta del juego: solo con el registro terminado (ranking contestado), en iPhone y sin decisión previa.
+{
+  const nodos = [];
+  globalThis.document = { querySelector: () => null, getElementById: () => ({ insertAdjacentHTML: (_, html) => nodos.push(html), lastElementChild: {} }), addEventListener: () => {} };
+  const sinRegistro = await modulo({ ios: true, android: false }, "prompt");
+  window.CONTINUUM.Accounts = { ready: true, rankingPublico: null };
+  assert.equal(await sinRegistro.avisos.pregunta(), false, "sin contestar el ranking aún no se pregunta");
+  const conRegistro = await modulo({ ios: true, android: false }, "prompt");
+  window.CONTINUUM.Accounts = { ready: true, rankingPublico: false };
+  assert.equal(await conRegistro.avisos.pregunta(), true, "terminado el registro, se pregunta");
+  assert.match(nodos.join(""), /¿Quieres que te avisemos\?/);
+  assert.ok(!conRegistro.llamadas.includes("requestPermissions"), "el permiso del iPhone solo sale si se dice que sí");
+  assert.equal(await conRegistro.avisos.pregunta(), false, "una sola vez");
+  const yaDecidido = await modulo({ ios: true, android: false }, "granted");
+  window.CONTINUUM.Accounts = { ready: true, rankingPublico: true };
+  assert.equal(await yaDecidido.avisos.pregunta(), false, "con el permiso ya decidido no se pregunta");
+  const contestado = await modulo({ ios: true, android: false }, "prompt", "ios", { "continuum-avisos-v1": "no" });
+  window.CONTINUUM.Accounts = { ready: true, rankingPublico: true };
+  assert.equal(await contestado.avisos.pregunta(), false, "contestada una vez, no se repite");
+  const android = await modulo({ ios: true, android: false }, "prompt", "android");
+  window.CONTINUUM.Accounts = { ready: true, rankingPublico: true };
+  assert.equal(await android.avisos.pregunta(), false, "sin avisos en la plataforma, no se pregunta");
+  delete globalThis.document;
+}
+
+console.log("Avisos push del móvil: interruptor por plataforma, pregunta tras el ranking, «Ahora no» respetado y permiso al entrar en un duelo: OK");
