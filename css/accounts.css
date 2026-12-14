@@ -75,7 +75,7 @@
 .account-ranking td .avatar-art { margin-right: 6px; }
 
 .ranking-tabs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
-.ranking-tabs .btn { min-width: 0; flex: 1 1 90px; max-width: 160px; padding-inline: 10px; }
+.ranking-tabs .btn { min-width: 0; flex: 1 1 90px; max-width: 160px; padding-inline: 6px; font-size: clamp(.8rem, 3.6vw, .9375rem); overflow-wrap: normal; hyphens: none; }
 .ranking-sections { margin-top: 8px; }
 .ranking-sections .btn { flex-basis: 80px; min-height: 36px; font-size: .78rem; }
 .ranking-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
