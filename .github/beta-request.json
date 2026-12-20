@@ -1,9 +1,9 @@
 {
-  "version": "1.0.5",
-  "cache": 929,
+  "version": "1.0.6",
+  "cache": 936,
   "platforms": [
     "ios"
   ],
   "upload_testflight": true,
-  "reason": "1.0.5 para la App Store: cara a cara con marcador por amigo y avatares de los rivales, Atlas sin «Para practicar», colecciones en cuadrícula de láminas y cuadernos con sello en romanos"
+  "reason": "1.0.6 para la App Store: avisos del reto diario (9:00 y 20:00) con interruptores en Ajustes, pregunta de avisos tras el ranking, aviso de versión nueva cada hora, Guía revisada, «Por semanas» sin cortar y reto diario de un solo intento (sin «Salir sin guardar»)"
 }
