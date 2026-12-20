@@ -1266,11 +1266,11 @@
         ${final && record.achievements?.length ? `<p class="quick-new-card">✦ ${record.achievements.length === 1 ? `Logro: ${esc(record.achievements[0])}` : `${record.achievements.length} logros nuevos: ${record.achievements.map(esc).join(', ')}`}</p>` : ''}
         ${final ? collectionSummary() : ''}
         ${final && Number.isFinite(record.config.rivalScore) ? `<p>${esc(record.config.rivalName||'Tu rival')}: ${record.config.rivalScore} ${record.config.rivalScore===1?'acierto':'aciertos'}. Tú: ${best}. ${best > record.config.rivalScore ? '¡Has superado su resultado!' : best === record.config.rivalScore ? 'Habéis empatado.' : 'Ha asegurado más aciertos.'}</p>` : ''}
-        ${final ? (record.config.kind==='duel' && !room ? '' : button('formats', 'Elegir otra partida')) : button('next', R_('Siguiente reto','Siguiente ronda'))}
+        ${final ? (record.config.kind==='duel' && !room || record.config.kind==='daily' ? '' : button('formats', 'Elegir otra partida')) : button('next', R_('Siguiente reto','Siguiente ronda'))}
         ${final && record.config.kind==='duel' && !room ? button('duels-list', 'Volver a Tus duelos', 'btn btn-primary btn-block') : ''}
         ${final && room && record.config.kind==='duel' && room.members.length===room.capacity ? rematchButton() : ''}
         ${final && record.config.kind==='daily' && CT.Accounts?.ready ? '<button class="btn btn-secondary" data-account-action="ranking">Ver ranking</button>' : ''}
-        <button class="btn btn-secondary" data-action="home">Guardar y volver al inicio</button>${button('abandon','Salir sin guardar','btn btn-ghost exit-discard')}</section>
+        ${record.config.kind==='daily' ? '<button class="btn btn-primary" data-action="home">Ir al inicio</button>' : `<button class="btn btn-secondary" data-action="home">Guardar y volver al inicio</button>${button('abandon','Salir sin guardar','btn btn-ghost exit-discard')}`}</section>
         <details class="panel quick-panel"><summary>Ver el orden completo y las fuentes</summary><ol>${c.cards.filter(item => state.config.rounds[state.index].order.includes(item.id)).sort((a, b) => (a.value - b.value) * c.direction).map(item => `<li><strong>${esc(item.title)} · ${esc(item.label)}</strong><p>${esc(item.detail)} ${sourceLinks(item)}</p></li>`).join('')}</ol></details>`);
       return;
     }
@@ -1389,7 +1389,7 @@
       <div class="actions actions-columna">${button('close-menu', 'Seguir jugando', 'btn btn-primary')}<div class="actions-par">${button('guide', 'Guía', 'btn btn-secondary')}<button class="btn btn-secondary" data-settings-action="open">Ajustes</button></div>
         ${button('formats', internet ? (state.config.kind === 'duel' ? 'Salir del duelo' : 'Salir de la sala') : 'Guardar y salir', 'btn btn-secondary')}</div>
       ${playersSection()}
-      <div class="actions actions-columna">${room && room.capacity === 2 && room.members.length === 2 && state.config.kind === 'duel' && !room.resigned && room.phase !== 'finished' ? button('resign', 'Rendirme', 'btn btn-ghost exit-discard') : ''}${internet ? '' : button('abandon', 'Salir sin guardar', 'btn btn-ghost exit-discard')}</div></div>`;
+      <div class="actions actions-columna">${room && room.capacity === 2 && room.members.length === 2 && state.config.kind === 'duel' && !room.resigned && room.phase !== 'finished' ? button('resign', 'Rendirme', 'btn btn-ghost exit-discard') : ''}${internet || state.config.kind === 'daily' ? '' : button('abandon', 'Salir sin guardar', 'btn btn-ghost exit-discard')}</div></div>`;
     app().append(layer); CT.openDialog(layer, true);
   }
   document.addEventListener('submit', event => {
@@ -1480,7 +1480,9 @@
       if(!todayDecks().some(c=>c.id===id)){freeSetup();return;}
       prepare({names:['Tú'],rounds:rounds(1,id,null,E.SOLO_CARDS+1,true),kind:'free',length:1,seconds:CT.Tiempo.chosen('quick-solo')}); return;
     }
-    if (action === 'exit') {CT.UI.confirmExit(connection?.kind==='local' ? 'Al salir se cierra la conexión con la sala local.' : connection?.kind==='internet'&&room&&!isDuel(room)?'La partida sigue: vuelve con «Volver a la partida», en el inicio o en «Jugar online», aunque cierres el juego. Si se acaba tu tiempo, la mesa juega tu turno por ti.':'La partida se conserva para que puedas continuar después.', toEntry, undefined, undefined, (state || room) && connection?.kind!=='internet' ? {label:'Salir sin guardar', proceed:abandonQuick} : duelDiscard()); return;}
+    if (action === 'exit') {CT.UI.confirmExit(connection?.kind==='local' ? 'Al salir se cierra la conexión con la sala local.' : connection?.kind==='internet'&&room&&!isDuel(room)?'La partida sigue: vuelve con «Volver a la partida», en el inicio o en «Jugar online», aunque cierres el juego. Si se acaba tu tiempo, la mesa juega tu turno por ti.':'La partida se conserva para que puedas continuar después.', toEntry, undefined, undefined, record?.config?.kind==='daily' ? null : (state || room) && connection?.kind!=='internet' ? {label:'Salir sin guardar', proceed:abandonQuick} : duelDiscard()); return;}
+    // El reto diario es un solo intento: no se descarta para volver a empezarlo.
+    if (action === 'abandon' && record?.config?.kind === 'daily') return;
     if (action === 'abandon') {CT.UI.confirmExit('Se borrará esta partida y no podrás continuarla después.', abandonQuick, '¿Salir sin guardar?', 'Salir sin guardar'); return;}
     if (action === 'setup') {setup(); return;}
     if (action === 'starter-guess') {starterGuess(); return;}

@@ -362,7 +362,7 @@ console.log("\nReto diario que cruza la medianoche");
   ok("cuenta como un día de racha", marcas.streak === 1);
 }
 
-console.log("\nSalir sin guardar");
+console.log("\nEl reto diario no se puede descartar");
 {
   const w = boot();
   empiezaDiario(w);
@@ -371,13 +371,9 @@ console.log("\nSalir sin guardar");
   click(w, '[data-action="solo-next"]');
   ok("hay progreso a medio reto", estadoDiario(w).hits > 0);
   click(w, '[data-action="solo-options"]');
-  ok("el menú ofrece salir sin guardar", existe(w, '[data-action="abandon-solo"]'));
-  click(w, '[data-action="abandon-solo"]');
-  click(w, '[data-exit-confirm]');
-  ok("no queda partida guardada", !w.localStorage.getItem(DIARIO));
-  ok("el reto de hoy se puede volver a empezar", existe(w, '[data-action="daily-start"]'));
-  const marcas = retoDiario(w);
-  ok("no cuenta para las estadísticas ni la racha", !marcas || !marcas.days || !Object.keys(marcas.days).length);
+  ok("el menú no ofrece salir sin guardar", !existe(w, '[data-action="abandon-solo"]'));
+  ok("pero sí guardar y salir", existe(w, '[data-action="solo-menu"]'));
+  click(w, '[data-action="close-menu"]');
 }
 
 console.log("\nSalir guardando y continuar el reto");
@@ -388,17 +384,14 @@ console.log("\nSalir guardando y continuar el reto");
   click(w, '[data-action="confirm-place"]');
   click(w, '[data-action="solo-next"]');
   click(w, '[data-action="ui-back"]');
-  ok("el diálogo de salir ofrece también salir sin guardar", existe(w, '[data-exit-discard]'));
+  ok("el diálogo de salir no ofrece salir sin guardar", !existe(w, '[data-exit-discard]'));
   click(w, '[data-exit-confirm]');
   ok("guardar y salir vuelve a la portada", w.document.getElementById("app").dataset.screen === "home");
   ok("la portada ofrece continuar el reto", /Continuar el reto/.test(w.document.querySelector(".home-door-daily").textContent));
   const antes = estadoDiario(w).hits;
   empiezaDiario(w);
   ok("continuar recupera los aciertos", estadoDiario(w).hits === antes && antes > 0);
-  click(w, '[data-action="ui-back"]');
-  click(w, '[data-exit-discard]');
-  ok("salir sin guardar desde la flecha no deja partida", !w.localStorage.getItem(DIARIO));
-  ok("el reto de hoy se puede volver a empezar", existe(w, '[data-action="daily-start"]'));
+  ok("y no se ha vuelto a empezar de cero", !!w.localStorage.getItem(DIARIO));
 }
 
 console.log("\nBloque de geografía");

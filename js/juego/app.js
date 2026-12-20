@@ -2411,7 +2411,7 @@
       <div class="chapter-art daily-splash-art" aria-hidden="true">${dailyMysteryArt()}</div>
       <div class="chapter-number">Reto diario · ${escapeHtml(fecha)}</div>
       <h2 data-focus tabindex="-1"><span class="comp-splash-lead">Hoy toca</span><span class="daily-reel-stage" aria-hidden="true"><span class="daily-reel-kicker">Seleccionando mazo</span><span class="daily-reel-window"><span class="daily-reel">·&nbsp;·&nbsp;·</span></span></span><span class="solo-lectores" id="daily-reveal" aria-live="polite"></span></h2>
-      <p class="daily-splash-rule" hidden>${cartas} cartas, las mismas para todo el mundo. Un intento.</p>
+      <p class="daily-splash-rule" hidden>${cartas} cartas, las mismas para todo el mundo. Un intento: si sales, al volver sigues donde lo dejaste.</p>
       <button class="btn btn-block comp-splash-start" data-action="daily-play" hidden>Jugar <span aria-hidden="true">→</span></button>
     </div></section></div>`);
     const reel = app.querySelector(".daily-reel");
@@ -4306,7 +4306,10 @@
   // menudo, así que no debería hacer falta abrir otro menú para encontrarla.
   function requestPlayExit() {
     if (screen === "cifras") { salirDeCifras(); return; }
-    const discard = screen === 'solo' && solo && solo.kind !== 'comp'
+    // El reto diario es un solo intento: no se puede descartar para volver a empezarlo.
+    const discard = screen === 'solo' && solo?.kind === 'daily'
+      ? null
+      : screen === 'solo' && solo && solo.kind !== 'comp'
       ? { label: 'Salir sin guardar', proceed: abandonSolo }
       : (screen === 'solo' && solo?.kind === 'comp') || screen === 'comp-intro'
         ? { label: 'Salir sin guardar', proceed: discardCompetition }
@@ -4346,7 +4349,8 @@
     const vidas = solo && solo.kind !== "duel" && Number.isFinite(solo.lives) ? solo.lives : null;
     menuPartida({
       regla: solo?.kind === "duel" ? "Se juegan todas las cartas: gana quien más acierte." : vidas !== null ? `Cada fallo cuesta una vida: ${vidas === 1 ? "te queda 1" : `te quedan ${vidas}`}.` : "",
-      guardar: "solo-menu", descartar: solo ? "abandon-solo" : ""
+      // El reto diario es un solo intento: sin «Salir sin guardar», que dejaría empezarlo de nuevo.
+      guardar: "solo-menu", descartar: solo && solo.kind !== "daily" ? "abandon-solo" : ""
     });
   }
 
@@ -4841,6 +4845,7 @@
     else if (action === "abandon" && screen === "cifras") salirDeCifras();
     else if (action === "abandon") CT.UI.confirmExit('Se borrará la partida actual y no contará nada de ella: ni cartas, ni aciertos, ni láminas. Esta acción no se puede deshacer.', game?.tournament ? discardMultiCompetition : () => { game = null; saveGame(); home(); }, '¿Salir sin guardar?', 'Salir sin guardar');
     else if (action === "abandon-solo" && solo?.kind === "comp") CT.UI.confirmExit('Se borrará la competición en curso, con todos sus temas, y no podrás continuarla después. Esta acción no se puede deshacer.', discardCompetition, '¿Salir sin guardar?', 'Salir sin guardar');
+    else if (action === "abandon-solo" && solo?.kind === "daily") return;
     else if (action === "abandon-solo") CT.UI.confirmExit('Se borrará el intento actual y no contará nada de él: ni cartas, ni aciertos, ni láminas, ni la racha. Esta acción no se puede deshacer.', abandonSolo, '¿Salir sin guardar?', 'Salir sin guardar');
     else if (action === "pulse-open") pulseTargetMenu();
     else if (action === "pulse-defend") { game.pulseTurn.stage = PULSE_DEFENSA; pendingIndex = null; saveGame(); gameView(); }

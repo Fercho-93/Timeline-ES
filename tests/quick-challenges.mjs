@@ -445,6 +445,13 @@ for (;;) {
   if (!after.result.correct) assert.ok([...w.document.querySelectorAll('.timeline .timeline-card')].some(el => el.dataset.id === cardId), 'al continuar, la carta fallada entra en su sitio como referencia');
   jugadas++;
   assert.ok(jugadas <= 12, 'el reto termina');
+  if (jugadas === 1) {
+    // El reto diario es un solo intento: el menú ⋯ no deja descartarlo para volver a empezar.
+    click('[data-quick="menu"]');
+    assert.ok(w.document.querySelector('.room-menu [data-quick="formats"]'), 'el menú ofrece guardar y salir');
+    assert.equal(w.document.querySelector('.room-menu [data-quick="abandon"]'), null, 'el menú del reto diario no ofrece salir sin guardar');
+    click('[data-quick="close-menu"]');
+  }
 }
 assert.equal(jugadas, 10, 'se juegan las diez cartas aunque haya fallos');
 assert.ok(aciertos < 10 && aciertos > 0);
@@ -454,6 +461,10 @@ assert.equal(daily.days[dailyDate].hits,aciertos);
 assert.equal(daily.days[dailyDate].total,10);
 assert.match(w.document.querySelector('#app').textContent, new RegExp(`${aciertos} de 10`));
 assert.equal(daily.streak,1);
+// Al terminar, como en Grandes colecciones: sin «Salir sin guardar» ni «Elegir otra partida».
+assert.equal(w.document.querySelector('#app [data-quick="abandon"]'), null, 'el final del reto diario no ofrece salir sin guardar');
+assert.equal(w.document.querySelector('#app [data-quick="formats"]'), null, 'el final del reto diario no ofrece elegir otra partida');
+assert.match(w.document.querySelector('#app [data-action="home"]').textContent, /Ir al inicio/);
 w.close();
 // Un reto diario empezado ayer y terminado hoy (pasada la medianoche) cuenta en el día en que se EMPEZÓ,
 // igual que en Grandes colecciones: se apunta en ayer, no se pierde ni cuenta como el de hoy.
