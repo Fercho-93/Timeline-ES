@@ -24,7 +24,7 @@ const quiere=(process.env.VARIANTES||Object.keys(V).join()).split(',');
 for(const [engine,type] of motores()) for(const n of quiere){ const v=V[n]; const out=[];
  for(let i=0;i<4;i++){
   const b=await type.launch(); let crash=false, paso='carga';
-  try{
+  try{ await Promise.race([new Promise((_,no)=>setTimeout(()=>no(Error('TOPE')),20000)),(async()=>{
    const page=await b.newPage({viewport:{width:414,height:714},isMobile:true,deviceScaleFactor:v.dsf||2,reducedMotion:'reduce'});
    page.setDefaultTimeout(15000); page.on('crash',()=>{crash=true;});
    await page.addInitScript(()=>{localStorage.setItem('continuum-splash-seen-v2','1');
@@ -42,10 +42,10 @@ for(const [engine,type] of motores()) for(const n of quiere){ const v=V[n]; cons
      await page.mouse.move(s.x+s.width/2,s.y+s.height/2);await page.mouse.down();await page.mouse.move(t.x+t.width/2,t.y+t.height/2,{steps:8});if(process.env.VER)console.log(s,t,await page.evaluate(([x,y])=>[scrollY,document.elementFromPoint(x,y)?.outerHTML.slice(0,150)],[s.x+s.width/2,s.y+s.height/2]));await page.locator('.drag-ghost').waitFor();paso='soltar';await page.mouse.up();}
     await page.locator('[data-action="confirm-place"]').waitFor(); }
    const t0=Date.now(); for(let k=0;k<10&&!crash;k++){paso=`espera ${Date.now()-t0}ms`;await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,150))));}
-   out.push('ok');
+   })()]); out.push('ok');
   }catch(e){out.push(`${crash?'CRASH':'error'} en ${paso}: ${e.message.split('\n')[0].slice(0,90)}`);}
-  await b.close().catch(()=>{});
+  await Promise.race([b.close().catch(()=>{}),new Promise(r=>setTimeout(r,5000))]);
  }
  console.log(`SONDA ${engine} ${n}: ${out.join(' | ')}`);
 }
-server.close();
+server.close(); process.exit(0);
