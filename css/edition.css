@@ -3075,6 +3075,13 @@ html:not(:has(#app[data-screen="home"]))::before {
   opacity: 1; border: 2px solid #a75438; outline: 1px solid #a7543880; outline-offset: 2px;
   box-shadow: 0 3px 0 #734632, 0 12px 22px #663b2d59;
 }
+/* El velo que oscurece las cartas del fondo del abanico; su opacidad la pone mountHandFan (immersion.js). */
+.fan-shade { display: none; }
+#app .hand.hand-fan .hand-card > .fan-shade {
+  display: block; position: absolute; inset: 0; z-index: 5; margin: 0; padding: 0;
+  border-radius: inherit; background: #000; opacity: 0; pointer-events: none;
+}
+#app .hand.hand-fan .hand-card:disabled:not(.selected):not(.fan-center) { filter: none; }
 #app.atlas-board[data-platform][data-device][data-screen] .atlas-hand-section .hand.hand-fan .hand-card.fan-away {
   visibility: hidden; pointer-events: none;
 }

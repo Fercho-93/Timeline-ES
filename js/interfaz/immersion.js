@@ -387,13 +387,25 @@
       return {
         transform: `translateX(${side * lean * step}px) translateY(${drop * 11.2}px) rotate(${side * lean * 4}deg) scale(${1 - depth * .14})`,
         opacity: String(+(base * visible).toFixed(3)), z: String(Math.round(100 - away * 10)), visible: visible > .01,
-        filter: away > .05 ? `brightness(${(1 - Math.min(away, 2) * .035 - Math.max(0, away - 2) * .08).toFixed(3)})` : 'none'
+        shade: away > .05 ? +(Math.min(away, 2) * .035 + Math.max(0, away - 2) * .08).toFixed(3) : 0
       };
     };
+    // Lo oscura que es cada carta lo pone un velo negro encima, no `filter: brightness()`: da el mismo tono y
+    // no obliga a filtrar de nuevo la carta entera en cada fotograma, que con la mano llena tumbaba a WebKit.
+    const shades = new Map(cards.map(card => {
+      let shade = card.querySelector(':scope > .fan-shade');
+      if (!shade) {
+        shade = document.createElement('span');
+        shade.className = 'fan-shade';
+        shade.setAttribute('aria-hidden', 'true');
+        card.append(shade);
+      }
+      return [card, shade];
+    }));
     const paint = (card, position) => {
       const next = pose(position);
       card.style.transform = next.transform; card.style.opacity = next.opacity; card.style.zIndex = next.z;
-      if (next.filter !== 'none' || card.style.filter) card.style.filter = next.filter === 'none' ? '' : next.filter;
+      shades.get(card).style.opacity = next.shade;
       card.classList.toggle('fan-center', Math.abs(position) < .5);
       card.classList.toggle('fan-away', !next.visible);
     };
@@ -403,13 +415,16 @@
     // vuelta: por eso se muestrea la trayectoria en vez de dar solo los dos extremos.
     const travel = (card, from, to, duration) => {
       if (!card.animate || from === to) return;
-      const count = Math.max(8, Math.round(duration / 16)), frames = [];
+      const count = Math.max(8, Math.round(duration / 16)), frames = [], shadeFrames = [];
       for (let i = 0; i <= count; i++) {
         const next = pose(wrap(from + (to - from) * spring(i / count)));
-        frames.push({transform: next.transform, opacity: next.opacity, zIndex: next.z, filter: next.filter, visibility: next.visible ? 'visible' : 'hidden', offset: i / count});
+        frames.push({transform: next.transform, opacity: next.opacity, zIndex: next.z, visibility: next.visible ? 'visible' : 'hidden', offset: i / count});
+        shadeFrames.push({opacity: next.shade, offset: i / count});
       }
       card.animate(frames, {duration, easing: 'linear'});
+      shades.get(card).animate(shadeFrames, {duration, easing: 'linear'});
     };
+    const stopTravel = () => cards.forEach(card => [card, shades.get(card)].forEach(node => node.getAnimations?.().forEach(animation => animation.cancel())));
     const offsets = new Map();
     cards.forEach((card, index) => {
       const offset = distance(index, center);
@@ -488,7 +503,7 @@
     // Suelta el abanico en `target` cartas (entero): vuelve a su sitio o sigue girando por inercia. Sin
     // repintar la mano, así que los estilos quedan ya en su postura final y la animación solo recorre el camino.
     const settle = (from, target) => {
-      cards.forEach(card => card.getAnimations?.().forEach(animation => animation.cancel()));
+      stopTravel();
       cards.forEach(card => paint(card, offsets.get(card.dataset.id)));
       drag = 0;
       if (reduced()) return;
@@ -511,7 +526,7 @@
         gesture.horizontal = true;
         hand.setPointerCapture?.(event.pointerId);
         // Si el giro anterior aún se estaba asentando, se corta: el dedo coge el abanico donde ya está.
-        cards.forEach(card => card.getAnimations?.().forEach(animation => animation.cancel()));
+        stopTravel();
       }
       // La velocidad se mide con lo último que hizo el dedo (unos 100 ms), no con todo el recorrido.
       gesture.samples.push({t: event.timeStamp, x: event.clientX});
