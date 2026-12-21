@@ -5,19 +5,17 @@ const url=`http://127.0.0.1:${server.address().port}/`;
 const P='#app.atlas-board .slot-confirm.placement-enter';
 const C='#app .slot-confirm.placement-enter .preview-card';
 const G='*,*::before,*::after';
+const solo=(sel)=>({css:`*:not(${sel}),*:not(${sel.replace(/::\w+/g,'')})::before,*:not(${sel.replace(/::\w+/g,'')})::after{filter:none!important}`});
 const V={
- base:{},
- sinTexturas:{bloquea:/texturas\//},
- sinGrano:{bloquea:/grano\.svg/},
- sinLino:{bloquea:/lino\.svg/},
- sinRayos:{css:'html::after{content:none!important}'},
- sinFondoHtml:{css:'html::before,html::after{content:none!important}'},
- sinMascaras:{css:G+'{mask-image:none!important;-webkit-mask-image:none!important}'},
- sinMezcla:{css:G+'{mix-blend-mode:normal!important;isolation:auto!important}'},
- sinFiltros:{css:G+'{filter:none!important}'},
- sinEmblema:{css:'.reverso-emblema{filter:none!important}'},
- sinReverso:{css:'.carta-reverso{background:none!important}'},
- sinMano:{css:'.hand-card{filter:none!important}'},
+ base:{}, sinFiltros:{css:G+'{filter:none!important}'},
+ sinArte:{css:'.animal-card-art{filter:none!important}'},
+ sinArteNiMano:{css:'.animal-card-art,.hand-card{filter:none!important}'},
+ sinEmblemaNiMano:{css:'.reverso-emblema,.hand-card{filter:none!important}'},
+ sinEmblemaNiArte:{css:'.reverso-emblema,.animal-card-art{filter:none!important}'},
+ sinPseudo:{css:'*::before,*::after{filter:none!important}'},
+ sinTres:{css:'.reverso-emblema,.animal-card-art,.hand-card{filter:none!important}'},
+ soloArte:solo('.animal-card-art'), soloMano:solo('.hand-card'), soloEmblema:solo('.reverso-emblema'),
+ soloPseudo:{css:'*{filter:none!important}'},
 };
 for(const v of Object.values(V))v.clic=true;
 const quiere=(process.env.VARIANTES||Object.keys(V).join()).split(',');
