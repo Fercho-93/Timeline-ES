@@ -1,9 +1,9 @@
 {
-  "version": "1.0.6",
-  "cache": 936,
+  "version": "1.0.7",
+  "cache": 937,
   "platforms": [
     "ios"
   ],
   "upload_testflight": true,
-  "reason": "1.0.6 para la App Store: avisos del reto diario (9:00 y 20:00) con interruptores en Ajustes, pregunta de avisos tras el ranking, aviso de versión nueva cada hora, Guía revisada, «Por semanas» sin cortar y reto diario de un solo intento (sin «Salir sin guardar»)"
+  "reason": "1.0.7 para la App Store: el iPhone se registra para los avisos (duelos y reto diario), avisos de reto recibido y aceptado, y portada y «Tus duelos» al día al volver a la app"
 }
