@@ -83,7 +83,7 @@
       const [info, store] = await Promise.all([native.app.getInfo(), storeVersion(native.http)]);
       if (newer(store, info?.version) && !silenced(store)) show(store);
       else if (!newer(store, info?.version)) document.getElementById("store-update-notice")?.remove();
-    } catch { /* se reintenta la próxima vez */ }
+    } catch { lastCheck = 0; /* sin respuesta: se reintenta al volver a la app, sin esperar una hora */ }
     finally { checking = false; }
   }
 

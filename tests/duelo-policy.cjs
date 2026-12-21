@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { DAY, lifecycle, movementMessage, quickDuelMessage } = require('../functions/duel-policy');
+const { DAY, lifecycle, movementMessage, quickDuelMessages } = require('../functions/duel-policy');
 const start = 1700000000000;
 const game = { status: 'playing', turnUid: 'a', turnIndex: 2, updatedAt: { seconds: start / 1000 } };
 assert.equal(lifecycle(game, start + 2 * DAY - 1), null);
@@ -29,7 +29,8 @@ assert.equal(movementMessage(game, { ...game, turnUid: 'b' }).recipient, 'b');
 // Duelo de Retos rápidos: te toca, mazo acabado, fin (a quien no hizo la última jugada aunque el turno vuelva al
 // anfitrión) y rendición (a su rival, nunca a quien se rinde).
 {
-  const room = { config: { kind: 'duel' }, members: ['h', 'g'], host: 'h', actor: 'h', phase: 'turn' };
+  const quickDuelMessage = (before, after) => { const list = quickDuelMessages(before, after); assert.ok(list.length <= 1); return list[0] || null; };
+  const room = { config: { kind: 'duel' }, capacity: 2, names: ['Ana', 'Luis'], members: ['h', 'g'], host: 'h', actor: 'h', phase: 'turn' };
   assert.equal(quickDuelMessage(room, { ...room, actor: 'g' }).recipient, 'g');
   assert.match(quickDuelMessage(room, { ...room, actor: 'g', phase: 'round-end' }).body, /mazo/);
   assert.equal(quickDuelMessage(room, { ...room, phase: 'result' }), null);
@@ -42,7 +43,24 @@ assert.equal(movementMessage(game, { ...game, turnUid: 'b' }).recipient, 'b');
   assert.equal(quickDuelMessage(room, { ...room, phase: 'finished', declined: 'g' }), null);
   assert.equal(quickDuelMessage({ ...room, phase: 'finished' }, { ...room, phase: 'finished', actor: 'g' }), null);
   assert.equal(quickDuelMessage(room, { ...room, actor: 'g', config: { kind: 'race' } }), null);
-  assert.equal(quickDuelMessage({ ...room, members: ['h'] }, { ...room, actor: 'g' }), null);
+  // Reto dirigido: avisa a quien se reta cuando empieza el duelo (no al abrir la sala), una sola vez.
+  const lobby = { ...room, config: null, phase: 'lobby', members: ['h'], names: ['Ana'], invitedUid: 'g' };
+  const sent = { ...lobby, config: room.config, phase: 'turn' };
+  const challenge = quickDuelMessage(lobby, sent);
+  assert.equal(challenge.recipient, 'g'); assert.equal(challenge.invite, true); assert.match(challenge.body, /^Ana te reta/);
+  assert.equal(quickDuelMessage(sent, { ...sent, phase: 'result' }), null, 'las jugadas de quien reta no repiten el aviso');
+  assert.equal(quickDuelMessage({ ...lobby, invitedUid: undefined }, { ...sent, invitedUid: undefined }), null, 'por enlace no hay a quién avisar');
+  // Lo aceptan: a quien retó, y se le dice si le toca.
+  const accepted = quickDuelMessage(sent, { ...room, invitedUid: 'g', actor: 'g' });
+  assert.equal(accepted.recipient, 'h'); assert.match(accepted.body, /^Luis/); assert.doesNotMatch(accepted.body, /Te toca/);
+  assert.match(quickDuelMessage(sent, { ...room, invitedUid: 'g' }).body, /Te toca/);
+  // En grupo: te toca, final a todos los demás y, con plazas libres, sin decirle «te toca» a quien creó la sala.
+  const group = { ...room, capacity: 3, members: ['h', 'g', 'i'], names: ['Ana', 'Luis', 'Eva'] };
+  assert.equal(quickDuelMessage({ ...group, actor: 'g' }, { ...group, actor: 'i' }).recipient, 'i');
+  assert.deepEqual(quickDuelMessages({ ...group, actor: 'g', phase: 'result' }, { ...group, phase: 'finished' }).map(m => m.recipient), ['h', 'i']);
+  const free = { ...group, members: ['h', 'g'], names: ['Ana', 'Luis'] };
+  assert.doesNotMatch(quickDuelMessage({ ...free, actor: 'g' }, free).title, /Te toca/);
+  assert.deepEqual(quickDuelMessages(room, { ...room, actor: 'g', matchmaking: 'public' }), []);
 }
 
 // Repaso horario (functions/duel-maintenance.js) con una base en memoria: solo los duelos abiertos con dos días o más

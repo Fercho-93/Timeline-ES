@@ -29,24 +29,34 @@ function movementMessage(before, after) {
   if (before.turnUid === after.turnUid || !after.turnUid || after.status !== 'playing') return null;
   return { recipient: after.turnUid, title: 'Tu turno en Continuum', body: before.status === 'waiting' ? 'Tu rival ha aceptado el duelo. Puedes empezar.' : 'Tu rival ha terminado su jugada. Te toca.' };
 }
-// Duelo de Retos rápidos (sala de dos). Te toca o se acabó un mazo: a quien pasa a actuar. Al terminar, a quien no
-// hizo la última jugada (al acabar, el turno vuelve siempre a quien creó la sala, aunque fuera él quien terminó). Si
-// alguien se rinde, a su rival.
-function quickDuelMessage(before, after) {
-  if (!before || !after || after.config?.kind !== 'duel' || after.members?.length !== 2 || before.members?.length !== 2) return null;
-  const other = uid => after.members.find(member => member !== uid) || null;
-  if (after.phase === 'finished' && before.phase !== 'finished') {
-    if (after.resigned) {
-      const recipient = after.resigned !== before.resigned ? other(after.resigned) : null;
-      return recipient ? { recipient, title: 'Tu rival se ha rendido', body: 'Tu amigo se ha rendido en el duelo de Retos rápidos. Ganas tú.' } : null;
-    }
-    if (after.declined) return null;
-    const recipient = before.actor && after.members.includes(before.actor) ? other(before.actor) : null;
-    return recipient ? { recipient, title: 'Duelo terminado', body: 'Tu amigo ha terminado el duelo de Retos rápidos. Mira quién ha ganado.' } : null;
+// Duelos por turnos guardados en `quickRooms` (Retos rápidos y Grandes colecciones, de 2 a 10 personas): la lista de
+// avisos que lleva un cambio en la sala. Las salas en directo y las mesas públicas no avisan.
+// - Reto dirigido: al empezar el duelo, a quien se reta (`invite`: index.js comprueba antes los bloqueos).
+// - Alguien entra: a quien creó el duelo.
+// - Te toca o se acabó un mazo: a quien pasa a actuar.
+// - Fin: a todos menos a quien hizo la última jugada (al acabar, el turno vuelve siempre a quien creó la sala, aunque
+//   fuera él quien terminó). Si alguien se rinde, a su rival.
+function quickDuelMessages(before, after) {
+  if (!before || !after || after.config?.kind !== 'duel' || after.matchmaking === 'public') return [];
+  const members = after.members || [], previous = before.members || [], host = members[0];
+  if (!before.config) {
+    if (!after.invitedUid || members.includes(after.invitedUid) || after.phase === 'finished') return [];
+    return [{ recipient: after.invitedUid, invite: true, title: 'Nuevo reto en Continuum', body: `${after.names?.[0] || 'Un rival'} te reta a un duelo. Acéptalo en «Tus duelos».` }];
   }
-  if (after.actor === before.actor || !after.members.includes(after.actor) || after.phase === 'finished') return null;
-  return after.phase === 'round-end'
-    ? { recipient: after.actor, title: 'Te toca en Continuum', body: 'Se ha acabado un mazo del duelo de Retos rápidos. Pasa al siguiente.' }
-    : { recipient: after.actor, title: 'Te toca en Continuum', body: 'Tu amigo ha hecho su jugada en el duelo de Retos rápidos. Es tu turno.' };
+  if (after.phase === 'finished') {
+    if (before.phase === 'finished' || after.declined) return [];
+    const others = uid => members.filter(member => member !== uid);
+    if (after.resigned) return others(after.resigned).map(recipient => ({ recipient, title: 'Tu rival se ha rendido', body: 'Tu amigo se ha rendido en el duelo. Ganas tú.' }));
+    if (!members.includes(before.actor)) return [];
+    return others(before.actor).map(recipient => ({ recipient, title: 'Duelo terminado', body: 'Se ha jugado la última carta del duelo. Mira quién ha ganado.' }));
+  }
+  if (members.length > previous.length) {
+    const name = after.names?.[members.length - 1] || 'Tu amigo';
+    return [{ recipient: host, title: 'Han aceptado tu duelo', body: `${name} ya está en el duelo.${after.actor === host && members.length === after.capacity ? ' Te toca.' : ''}` }];
+  }
+  if (after.actor === before.actor || !members.includes(after.actor)) return [];
+  // Con plazas libres, el turno de quien aún no ha entrado figura a nombre de quien creó la sala: no se le dice «te toca».
+  if (after.actor === host && members.length < after.capacity) return [{ recipient: host, title: 'Novedades en tu duelo', body: 'Un amigo ha hecho su jugada. Entra a ver cómo va.' }];
+  return [{ recipient: after.actor, title: 'Te toca en Continuum', body: after.phase === 'round-end' ? 'Se ha acabado un mazo del duelo. Pasa al siguiente.' : 'Tu amigo ha hecho su jugada en el duelo. Es tu turno.' }];
 }
-module.exports = { DAY, millis, lifecycle, movementMessage, quickDuelMessage };
+module.exports = { DAY, millis, lifecycle, movementMessage, quickDuelMessages };

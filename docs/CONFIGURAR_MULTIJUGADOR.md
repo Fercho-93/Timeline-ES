@@ -51,7 +51,7 @@ Las Functions (`functions/index.js`) son siete:
 | Función | Disparo | Qué hace |
 | --- | --- | --- |
 | `notifyTurnDuel` | Al actualizarse un `turnDuels/{id}` | Avisa a quien le toca |
-| `notifyQuickDuel` | Al actualizarse un `quickRooms/{code}` de un duelo de Retos rápidos | Avisa a quien le toca o del final |
+| `notifyQuickDuel` | Al actualizarse un `quickRooms/{code}` de un duelo por turnos | Avisa del reto (salvo bloqueo), de que lo aceptan, a quien le toca y del final |
 | `notifyDuelInvitation` | Al crearse un `turnDuels/{id}` con invitado | Avisa del reto, salvo bloqueo |
 | `maintainTurnDuels` | Cada 60 minutos (Europe/Madrid) | Recordatorio a las 48 h sin jugar y caducidad a los 7 días (`functions/duel-maintenance.js`; necesita un índice compuesto, ver «Conservación y limpieza de datos») |
 | `deleteMyAccount` | Al pulsar «Eliminar» en el Atlas (llamada del juego) | Borra todo lo que el servidor guarda de la cuenta de quien llama —datos, filas de ranking de todos los días y semanas, nombre— y su acceso (`functions/account-purge.js`) |

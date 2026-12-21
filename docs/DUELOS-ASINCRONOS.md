@@ -87,7 +87,7 @@ el rival no puede leerlas ni modificarlas.
 Las Cloud Functions que intervienen (todas en `functions/index.js`):
 
 - `notifyTurnDuel`: avisa a quien le toca cuando cambia el turno de un duelo.
-- `notifyQuickDuel`: lo mismo en los duelos de Retos rápidos, y avisa del final.
+- `notifyQuickDuel`: en los duelos guardados en `quickRooms`, avisa del reto (salvo bloqueo), de que lo aceptan, del turno y del final.
 - `notifyDuelInvitation`: avisa de un reto nuevo, salvo bloqueo.
 - `maintainTurnDuels`: cada hora, recordatorios y caducidad a los 7 días. Los avisos y la
   caducidad del servidor pueden demorarse hasta esa revisión; el cliente muestra la caducidad y

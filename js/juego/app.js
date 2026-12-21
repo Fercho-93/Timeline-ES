@@ -852,9 +852,9 @@
     Promise.all([turnDuelReady.then(() => CT.TurnDuel?.list?.() || []), quickDuels]).then(([partidas, quick]) => {
       if (!box.isConnected || screen !== "home") return;
       pendingDuels = CT.TurnDuel.pending?.(partidas) || [];
-      const quickTurn = CT.TurnDuel.pendingQuick?.(quick).length || 0;
-      const n = pendingDuels.length + quickTurn;
-      if (!n) return;
+      const quickPending = CT.TurnDuel.pendingQuick?.(quick) || [], quickTurn = quickPending.filter(d => d.grupo !== "retado").length;
+      const n = pendingDuels.length + quickPending.length;
+      if (!n) { box.innerHTML = ""; return; }
       const turnos = pendingDuels.filter(g => g.status === "playing").length + quickTurn, retos = n - turnos;
       const detalle = [turnos ? `${turnos} ${turnos === 1 ? "te espera" : "te esperan"}` : "", retos ? `${retos} ${retos === 1 ? "reto nuevo" : "retos nuevos"}` : ""].filter(Boolean).join(" · ");
       box.innerHTML = `<button class="home-duels-banner" data-action="duels-open"><span class="home-duels-mark" aria-hidden="true">⚔</span><span><b>${n === 1 ? "Tienes un duelo pendiente" : `Tienes ${n} duelos pendientes`}</b><small>${detalle}</small></span><i aria-hidden="true">→</i></button>`;
@@ -876,14 +876,27 @@
       </section>
       ${homeNav()}
     </div>`);
+    loadDuelsList();
+  }
+  function loadDuelsList() {
     const box = document.getElementById("turn-duels-list");
     // Un solo listado: los duelos de Grandes colecciones y los de Retos rápidos, en los mismos grupos.
     const quickDuels = Promise.resolve(CT.Quick?.duels?.() || []).catch(() => []);
     Promise.all([turnDuelReady.then(() => CT.TurnDuel?.list?.() || []).catch(error => quickDuels.then(q => { if (q.length) return []; throw error; })), quickDuels]).then(([partidas, quick]) => {
       if (!box?.isConnected || screen !== "duelos") return;
       box.innerHTML = CT.TurnDuel.profileMarkup(partidas, quick).replace(/^<h2>Tus duelos<\/h2>/, "");
-    }).catch(() => { if (box?.isConnected && screen === "duelos") box.innerHTML = '<p>No se pudieron cargar los duelos. Comprueba tu conexión y vuelve a intentarlo.</p>'; });
+    }).catch(() => { if (box?.isConnected && screen === "duelos" && box.querySelector('[role="status"]')) box.innerHTML = '<p>No se pudieron cargar los duelos. Comprueba tu conexión y vuelve a intentarlo.</p>'; });
   }
+
+  // Un reto o un turno que llega con el juego abierto o en segundo plano: la portada y «Tus duelos» se ponen al día al
+  // volver a la app o al recibir el aviso, sin tener que cambiar de pantalla.
+  function duelsChanged() {
+    if (document.visibilityState === "hidden") return;
+    if (screen === "home") refreshDuelBanner();
+    else if (screen === "duelos") loadDuelsList();
+  }
+  document.addEventListener("visibilitychange", duelsChanged);
+  window.addEventListener("continuum:duels-changed", duelsChanged);
 
   // Después de tocar un duelo (rendirse, archivar, bloquear…) se repinta la pantalla
   // desde la que se tocó.

@@ -20,6 +20,11 @@ const fuente = read("js/nube/push.js")
   .replace(/^import \{[^}]*\} from '(?:\.\.\/)+vendor\/firebase\/[^']*';$/m, "const doc = (...ruta) => ruta.slice(1).join('/'), serverTimestamp = () => 0, setDoc = async ruta => firestore.push(['set', ruta]), deleteDoc = async ruta => firestore.push(['delete', ruta]);");
 assert.ok(!/^import /m.test(fuente), "el test debe poder sustituir todos los import de js/nube/push.js");
 
+// El puente nativo de Capacitor no define `registerPlugin`: si un día lo hiciera, esta prueba avisa de que cambió.
+for (const puente of ["ios/Capacitor/Capacitor/assets/native-bridge.js", "android/capacitor/src/main/assets/native-bridge.js"]) {
+  const ruta = new URL(`../node_modules/@capacitor/${puente}`, import.meta.url);
+  if (fs.existsSync(ruta)) assert.doesNotMatch(fs.readFileSync(ruta, "utf8"), /registerPlugin/, `${puente} no trae registerPlugin`);
+}
 let carga = 0;
 const firestore = globalThis.firestore = [];
 async function modulo(nativePush, permiso, plataforma = "ios", guardado = {}) {
@@ -29,11 +34,13 @@ async function modulo(nativePush, permiso, plataforma = "ios", guardado = {}) {
     CONTINUUM: { Deployment: { nativePush }, Storage: { getItem: key => guardado[key] ?? null, setItem: (key, value) => { guardado[key] = value; } } },
     Capacitor: {
       isNativePlatform: () => true, getPlatform: () => plataforma,
-      registerPlugin: () => ({
+      // Como en la app de verdad: los plugins están en `Plugins` y no existe `registerPlugin` (es de @capacitor/core,
+      // que el juego no carga). Simularlo aquí escondió que el iPhone no recibía ningún aviso.
+      Plugins: Object.fromEntries(["PushNotifications", "LocalNotifications"].map(nombre => [nombre, {
         checkPermissions: metodo("checkPermissions", { receive: permiso }), requestPermissions: metodo("requestPermissions", { receive: "granted" }),
-        addListener: async (nombre, oyente) => { llamadas.push("addListener"); if (nombre === "registration") globalThis.__registro = oyente; }, register: metodo("register"),
+        addListener: async (nombre, oyente) => { llamadas.push("addListener"); if (nombre === "registration") globalThis.__registro = oyente; if (nombre === "pushNotificationActionPerformed") globalThis.__toque = oyente; }, register: metodo("register"),
         cancel: metodo("cancel"), schedule: async opciones => { llamadas.push("schedule"); programados.push(...opciones.notifications); }
-      })
+      }]))
     }
   };
   const avisos = await import(`data:text/javascript;base64,${Buffer.from(fuente + `\n// ${carga++}`).toString("base64")}`);
@@ -146,6 +153,16 @@ for (const accion of ["start", "ask"]) {
   await avisos.cambia("reto", false);
   assert.equal(guardado["continuum-avisos-reto-v1"], "no");
   assert.equal(programados.length, 0, "apagado, no se programa nada");
+}
+// Tocar un aviso: un reto nuevo abre «Tus duelos» (entrar en la sala sería aceptarlo); «te toca» abre la sala.
+{
+  const { avisos } = await modulo({ ios: true, android: false }, "granted");
+  const eventos = [];
+  window.dispatchEvent = evento => eventos.push([evento.type, evento.detail?.code]);
+  await avisos.start();
+  globalThis.__toque({ notification: { data: { type: "quick-invite", duelId: "ABC" } } });
+  globalThis.__toque({ notification: { data: { type: "quick-duel", duelId: "ABC" } } });
+  assert.deepEqual(eventos, [["continuum:duels-list", undefined], ["continuum:quick-duel-open", "ABC"]]);
 }
 // Interruptor de duelos: apagado borra el token del móvil en la cuenta; encendido lo vuelve a guardar.
 {

@@ -22,7 +22,10 @@ let registering = null, token = null, savedFor = null, removedFor = null;
 const native = () => window.Capacitor?.isNativePlatform?.() === true;
 const platform = () => window.Capacitor?.getPlatform?.() === 'ios' ? 'ios' : 'android';
 const enabled = () => native() && CT.Deployment?.nativePush?.[platform()] === true;
-const plugin = () => window.Capacitor?.registerPlugin?.('PushNotifications');
+// En la app los plugins están en `Capacitor.Plugins`: `registerPlugin` es de @capacitor/core, que el juego no carga
+// (va sin empaquetador). Pedirlos solo por `registerPlugin` dejaba el iPhone sin permiso y sin ningún aviso.
+const nativo = name => window.Capacitor?.Plugins?.[name] || window.Capacitor?.registerPlugin?.(name);
+const plugin = () => nativo('PushNotifications');
 const KEY = 'continuum-avisos-v1';
 const lee = key => { try { return CT.Storage?.getItem(key) ?? null; } catch { return null; } };
 const guarda = (key, value) => { try { CT.Storage?.setItem(key, value); } catch { /* sin almacenamiento */ } };
@@ -54,10 +57,14 @@ function register(push) {
   registering ||= (async () => {
     await push.addListener('registration', event => { token = event.value; saveToken().catch(() => {}); });
     await push.addListener('registrationError', () => {});
-    // Tocar el aviso abre el duelo: el de duelos por turnos o la sala del duelo de Retos rápidos.
+    // Con el juego abierto, un aviso de duelo pone al día la portada y «Tus duelos».
+    await push.addListener('pushNotificationReceived', () => window.dispatchEvent(new CustomEvent('continuum:duels-changed')));
+    // Tocar el aviso abre el duelo: el de duelos por turnos o la sala del duelo de Retos rápidos. Un reto nuevo abre
+    // «Tus duelos»: entrar en la sala sería aceptarlo.
     await push.addListener('pushNotificationActionPerformed', event => {
       const data = event.notification?.data || {};
-      if (data.type === 'quick-duel' && data.duelId) window.dispatchEvent(new CustomEvent('continuum:quick-duel-open', { detail: { code: data.duelId } }));
+      if (data.type === 'quick-invite') window.dispatchEvent(new CustomEvent('continuum:duels-list'));
+      else if (data.type === 'quick-duel' && data.duelId) window.dispatchEvent(new CustomEvent('continuum:quick-duel-open', { detail: { code: data.duelId } }));
       else if (data.duelId) window.dispatchEvent(new CustomEvent('continuum:turn-duel-open', { detail: { duelId: data.duelId } }));
     });
     auth.onAuthStateChanged?.(() => saveToken().catch(() => {}));
@@ -94,7 +101,7 @@ export async function ask(activar = false) {
 }
 
 // ── Reto diario: avisos programados en el móvil ──────────────────────────────────────
-const local = () => window.Capacitor?.registerPlugin?.('LocalNotifications');
+const local = () => nativo('LocalNotifications');
 const DIAS = 7, MANANA = 9, TARDE = 20;
 // Identificadores propios (dos por día) para cancelar solo los del reto, nunca otros avisos.
 export const RETO_IDS = Array.from({ length: DIAS * 2 }, (_, i) => 9100 + i);

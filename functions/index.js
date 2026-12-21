@@ -8,7 +8,7 @@ const { onDocumentUpdated, onDocumentCreated } = require('firebase-functions/v2/
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions } = require('firebase-functions/v2');
-const { DAY, millis, lifecycle, movementMessage, quickDuelMessage } = require('./duel-policy');
+const { DAY, millis, lifecycle, movementMessage, quickDuelMessages } = require('./duel-policy');
 const { getAuth } = require('firebase-admin/auth');
 const { ACTIVITY } = require('./retention');
 const { deleteAccount } = require('./account-purge');
@@ -55,19 +55,26 @@ exports.notifyTurnDuel = onDocumentUpdated('turnDuels/{duelId}', async event => 
   const message = before && after && movementMessage(before, after);
   if (message && await claimEvent(event.id)) await send(message.recipient, event.params.duelId, message.title, message.body);
 });
-// Duelo por turnos de Retos rápidos (sala de dos): avisa cuando te toca, cuando termina y si tu rival se rinde.
+// ¿Ha bloqueado alguno de los dos al otro? Entonces el reto no avisa.
+async function blockedBetween(a, b) {
+  const found = await Promise.all([db.doc(`duelPreferences/${a}/blocked/${b}`).get(), db.doc(`duelPreferences/${b}/blocked/${a}`).get()]);
+  return found.some(doc => doc.exists);
+}
+// Duelos por turnos en salas (Retos rápidos y Grandes colecciones): avisa del reto, de que lo aceptan, cuando te toca,
+// cuando termina y si tu rival se rinde.
 exports.notifyQuickDuel = onDocumentUpdated('quickRooms/{code}', async event => {
-  const message = quickDuelMessage(event.data?.before.data(), event.data?.after.data());
-  if (message && await claimEvent(event.id)) await send(message.recipient, event.params.code, message.title, message.body, 'quick-duel');
+  const after = event.data?.after.data(), messages = quickDuelMessages(event.data?.before.data(), after);
+  if (!messages.length || !await claimEvent(event.id)) return;
+  const results = await Promise.allSettled(messages.map(async ({ recipient, invite, title, body }) => {
+    if (invite && await blockedBetween(recipient, after.host)) return;
+    await send(recipient, event.params.code, title, body, invite ? 'quick-invite' : 'quick-duel');
+  }));
+  results.forEach(result => { if (result.status === 'rejected') console.warn('Quick duel push failed', result.reason?.code || result.reason?.message); });
 });
 exports.notifyDuelInvitation = onDocumentCreated('turnDuels/{duelId}', async event => {
   const game = event.data?.data();
   if (game?.invitedUid && game.status === 'waiting' && await claimEvent(event.id)) {
-    const [a, b] = await Promise.all([
-      db.doc(`duelPreferences/${game.invitedUid}/blocked/${game.playersOrder[0]}`).get(),
-      db.doc(`duelPreferences/${game.playersOrder[0]}/blocked/${game.invitedUid}`).get()
-    ]);
-    if (a.exists || b.exists) return;
+    if (await blockedBetween(game.invitedUid, game.playersOrder[0])) return;
     const alias = game.players?.[game.playersOrder[0]]?.alias || 'Un rival';
     await send(game.invitedUid, event.params.duelId, 'Nuevo reto en Continuum', `${alias} te invita a un duelo. Acéptalo desde tu perfil.`);
   }
