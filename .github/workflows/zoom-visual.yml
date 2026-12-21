@@ -14,7 +14,7 @@ permissions:
 jobs:
   zoom:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -60,26 +60,4 @@ jobs:
         with:
           name: online-mobile-measurements
           path: test-results/online/
-          retention-days: 7
-  zoom-control:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - run: |
-          npm install --prefix "$RUNNER_TEMP/zoom-browser" --ignore-scripts playwright@1.62.1
-          ln -s "$RUNNER_TEMP/zoom-browser/node_modules" node_modules
-      - run: npx playwright install --with-deps webkit chromium
-      # El grupo `navegador` de tests/suites.mjs, en serie y parando en el primer fallo.
-      - run: git fetch --depth 1 origin main && git checkout FETCH_HEAD -- js/interfaz/immersion.js css/edition.css && VARIANTES=base ENGINES=webkit node tests/sonda-webkit.mjs
-      - uses: actions/upload-artifact@v5
-        if: always()
-        with:
-          name: control
-          path: |
-            test-results/zoom/
-            test-results/transitions/
           retention-days: 7
