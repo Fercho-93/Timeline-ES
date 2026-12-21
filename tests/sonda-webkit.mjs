@@ -7,22 +7,20 @@ const C='#app .slot-confirm.placement-enter .preview-card';
 const G='*,*::before,*::after';
 const solo=(sel)=>({css:`*:not(${sel}),*:not(${sel.replace(/::\w+/g,'')})::before,*:not(${sel.replace(/::\w+/g,'')})::after{filter:none!important}`});
 const V={
- base:{}, sinFiltros:{css:G+'{filter:none!important}'},
+ base:{}, sinEmblema:{css:'.hand .reverso-emblema{filter:none!important}'},
  sinArte:{css:'.animal-card-art{filter:none!important}'},
- sinArteNiMano:{css:'.animal-card-art,.hand-card{filter:none!important}'},
- sinEmblemaNiMano:{css:'.reverso-emblema,.hand-card{filter:none!important}'},
- sinEmblemaNiArte:{css:'.reverso-emblema,.animal-card-art{filter:none!important}'},
- sinPseudo:{css:'*::before,*::after{filter:none!important}'},
- sinTres:{css:'.reverso-emblema,.animal-card-art,.hand-card{filter:none!important}'},
- soloArte:solo('.animal-card-art'), soloMano:solo('.hand-card'), soloEmblema:solo('.reverso-emblema'),
- soloPseudo:{css:'*{filter:none!important}'},
+ sinAmbos:{css:'.hand .reverso-emblema,.animal-card-art{filter:none!important}'},
+ sinEmblemaPolvo:{css:'.hand .reverso-emblema,.slot-confirm::after{filter:none!important}'},
+ sinEmblemas:{css:'.reverso-emblema{filter:none!important}'},
+ sinEmblemasPolvo:{css:'.reverso-emblema,.slot-confirm::after{filter:none!important}'},
+ sinFiltros:{css:G+'{filter:none!important}'},
 };
 for(const v of Object.values(V))v.clic=true;
 const quiere=(process.env.VARIANTES||Object.keys(V).join()).split(',');
 for(const [engine,type] of motores()) for(const n of quiere){ const v=V[n]; const out=[];
  for(let i=0;i<6;i++){
-  const b=await type.launch(); let crash=false, traza=()=>'', paso='carga';
-  try{ await Promise.race([new Promise((_,no)=>setTimeout(()=>no(Error('TOPE')),9000)),(async()=>{
+  const T=Date.now(); const b=await type.launch(); let crash=false, traza=()=>'', paso='carga';
+  try{ await Promise.race([new Promise((_,no)=>setTimeout(()=>no(Error('TOPE')),25000)),(async()=>{
    const page=await b.newPage({viewport:{width:414,height:714},isMobile:true,deviceScaleFactor:v.dsf||2,reducedMotion:'reduce'});
    page.setDefaultTimeout(15000); page.on('crash',()=>{crash=true;});
    await page.addInitScript(()=>{localStorage.setItem('continuum-splash-seen-v2','1');
@@ -42,10 +40,10 @@ for(const [engine,type] of motores()) for(const n of quiere){ const v=V[n]; cons
      await page.mouse.move(s.x+s.width/2,s.y+s.height/2);await page.mouse.down();await page.mouse.move(t.x+t.width/2,t.y+t.height/2,{steps:8});if(process.env.VER)console.log(s,t,await page.evaluate(([x,y])=>[scrollY,document.elementFromPoint(x,y)?.outerHTML.slice(0,150)],[s.x+s.width/2,s.y+s.height/2]));await page.locator('.drag-ghost').waitFor();paso='soltar';await page.mouse.up();}
     await page.locator('[data-action="confirm-place"]').waitFor(); }
    const t0=Date.now(); for(let k=0;k<10&&!crash;k++){paso=`espera ${Date.now()-t0}ms`;await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,150))));}
-   })()]); out.push('ok');
+   })()]); out.push('ok '+(Date.now()-T)+'ms');
   }catch(e){out.push(`${crash?'CRASH':'error'} en ${paso}: ${e.message.split('\n')[0].slice(0,40)}`);if(false)console.log(`SONDA-traza ${n}: ${traza()}`);}
   await Promise.race([b.close().catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
  }
- console.log(`SONDA ${engine} ${n}: ${out.join(' | ')}`);
+ console.log(`SONDA ${engine} ${n}: ${out.slice(1).join(' | ')}`);
 }
 server.close(); process.exit(0);

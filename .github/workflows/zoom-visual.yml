@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v: ['sinArte,sinArteNiMano,sinFiltros','sinEmblemaNiMano,sinEmblemaNiArte,sinPseudo','sinTres,soloArte,soloMano','soloEmblema,soloPseudo,base']
+        v: ['base,sinEmblema','sinArte,sinAmbos','sinEmblemaPolvo,sinEmblemas','sinEmblemasPolvo,sinFiltros']
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
