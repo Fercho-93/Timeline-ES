@@ -13,6 +13,10 @@ permissions:
   contents: read
 jobs:
   zoom:
+    strategy:
+      fail-fast: false
+      matrix:
+        v: ['base,sinTexturas,sinGrano','sinLino,sinRayos,sinFondoHtml','sinMascaras,sinMezcla,sinFiltros','sinEmblema,sinReverso,sinMano']
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -26,11 +30,11 @@ jobs:
       - run: npx playwright install --with-deps webkit chromium
       # El grupo `navegador` de tests/suites.mjs, en serie y parando en el primer fallo.
       - timeout-minutes: 7
-        run: ENGINES=webkit node tests/sonda-webkit.mjs
+        run: VARIANTES=${{ matrix.v }} ENGINES=webkit node tests/sonda-webkit.mjs
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: zoom-mobile-measurements
+          name: zoom-mobile-measurements-${{ strategy.job-index }}
           path: |
             test-results/zoom/
             test-results/transitions/

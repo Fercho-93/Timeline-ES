@@ -4,26 +4,32 @@ const server = await servirJuego();
 const url=`http://127.0.0.1:${server.address().port}/`;
 const P='#app.atlas-board .slot-confirm.placement-enter';
 const C='#app .slot-confirm.placement-enter .preview-card';
+const G='*,*::before,*::after';
 const V={
  base:{},
- reducido:{reduce:true},
- sinAudio:{init:()=>{delete window.AudioContext;delete window.webkitAudioContext;Object.defineProperty(window,'AudioContext',{value:undefined});Object.defineProperty(window,'webkitAudioContext',{value:undefined});}},
- sinSeguir:{antes:()=>{window.CONTINUUM.followElement=()=>()=>{};}},
- sinWAAPI:{init:()=>{Element.prototype.animate=undefined;}},
- sinFiltros:{css:'*,*::before,*::after{filter:none!important;backdrop-filter:none!important;mix-blend-mode:normal!important}'},
- dsf1:{dsf:1},
+ sinTexturas:{bloquea:/texturas\//},
+ sinGrano:{bloquea:/grano\.svg/},
+ sinLino:{bloquea:/lino\.svg/},
+ sinRayos:{css:'html::after{content:none!important}'},
+ sinFondoHtml:{css:'html::before,html::after{content:none!important}'},
+ sinMascaras:{css:G+'{mask-image:none!important;-webkit-mask-image:none!important}'},
+ sinMezcla:{css:G+'{mix-blend-mode:normal!important;isolation:auto!important}'},
+ sinFiltros:{css:G+'{filter:none!important}'},
+ sinEmblema:{css:'.reverso-emblema{filter:none!important}'},
+ sinReverso:{css:'.carta-reverso{background:none!important}'},
+ sinMano:{css:'.hand-card{filter:none!important}'},
 };
 for(const v of Object.values(V))v.clic=true;
 const quiere=(process.env.VARIANTES||Object.keys(V).join()).split(',');
 for(const [engine,type] of motores()) for(const n of quiere){ const v=V[n]; const out=[];
- for(let i=0;i<4;i++){
+ for(let i=0;i<6;i++){
   const b=await type.launch(); let crash=false, traza=()=>'', paso='carga';
   try{ await Promise.race([new Promise((_,no)=>setTimeout(()=>no(Error('TOPE')),9000)),(async()=>{
    const page=await b.newPage({viewport:{width:414,height:714},isMobile:true,deviceScaleFactor:v.dsf||2,reducedMotion:'reduce'});
    page.setDefaultTimeout(15000); page.on('crash',()=>{crash=true;});
    await page.addInitScript(()=>{localStorage.setItem('continuum-splash-seen-v2','1');
     localStorage.setItem('hilo-solo-history-v1',JSON.stringify({kind:'free',difficulty:'normal',mode:'history',day:new Date().toLocaleDateString('sv-SE'),deck:[1,2,3,4,5,6,7,8,9,10,11,12],timeline:[74],current:67,lives:3,hits:0,played:0,total:null,finished:false}));});
-   if(v.init)await page.addInitScript(v.init); let ult='';page.on('console',m=>{const t=m.text();if(t.startsWith('@'))ult+=t;}); traza=()=>ult.slice(-260);
+   if(v.bloquea)await page.route(v.bloquea,r=>r.abort()); if(v.init)await page.addInitScript(v.init); let ult='';page.on('console',m=>{const t=m.text();if(t.startsWith('@'))ult+=t;}); traza=()=>ult.slice(-260);
    await page.addInitScript(()=>{const o=requestAnimationFrame.bind(window);let n=0;window.requestAnimationFrame=f=>o(t=>{if(window.__t&&n<25){n++;const k=String(f).replace(/\s+/g,' ').slice(0,28);console.log('@<'+k);const r=f(t);console.log('@>');return r;}return f(t);});});
    await page.goto(url); await page.evaluate(()=>{window.CONTINUUM_SPLASH?.finish();document.getElementById('app-splash')?.remove();});
    await page.evaluate(()=>window.CONTINUUM.ModeHubs.open('hub-solo'));
@@ -39,7 +45,7 @@ for(const [engine,type] of motores()) for(const n of quiere){ const v=V[n]; cons
     await page.locator('[data-action="confirm-place"]').waitFor(); }
    const t0=Date.now(); for(let k=0;k<10&&!crash;k++){paso=`espera ${Date.now()-t0}ms`;await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,150))));}
    })()]); out.push('ok');
-  }catch(e){out.push(`${crash?'CRASH':'error'} en ${paso}: ${e.message.split('\n')[0].slice(0,40)}`);if(i===0||i===3)console.log(`SONDA-traza ${n}: ${traza()}`);}
+  }catch(e){out.push(`${crash?'CRASH':'error'} en ${paso}: ${e.message.split('\n')[0].slice(0,40)}`);if(false)console.log(`SONDA-traza ${n}: ${traza()}`);}
   await Promise.race([b.close().catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
  }
  console.log(`SONDA ${engine} ${n}: ${out.join(' | ')}`);
