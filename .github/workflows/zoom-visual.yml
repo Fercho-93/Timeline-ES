@@ -26,7 +26,6 @@ jobs:
       - run: npx playwright install --with-deps webkit chromium
       # El grupo `navegador` de tests/suites.mjs, en serie y parando en el primer fallo.
       - run: ENGINES=webkit node tests/sonda-webkit.mjs
-      - run: DEBUG=pw:browser ENGINES=webkit VARIANTES=base node tests/sonda-webkit.mjs 2>&1 | grep -v 'pw:browser <launch' | cut -c1-300 | tail -80
       - uses: actions/upload-artifact@v5
         if: always()
         with:
