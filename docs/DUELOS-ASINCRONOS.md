@@ -32,8 +32,15 @@ el total que guardaron.
 Una invitación directa es privada entre emisor y destinatario; no necesita enlace. Pulsar varias
 veces reutiliza la invitación pendiente. Al terminar, cancelar o caducar se permite otro reto.
 Crear por enlace también reutiliza una invitación abierta del mismo mazo y modalidad; reenviar
-comparte el mismo enlace sin crear documentos nuevos. Las invitaciones aparecen al abrir de nuevo
-la lista; no se actualiza en vivo mientras está abierta.
+comparte el mismo enlace sin crear documentos nuevos. La lista y el aviso del inicio se ponen al
+día solos mientras el juego está abierto (`watch` en `duelo-turnos.js` escucha las dos colecciones): un
+reto nuevo, una jugada del rival, una rendición.
+
+En los duelos de `quickRooms`, colocar la carta y pasar el turno son dos comandos (`place` y `ack`). El
+turno pasa solo a los 4 segundos, o al momento si se sale, se cambia de app o se cierra el juego
+(`passTurn` en `quick-challenges.js`): si no, quien cerraba con el resultado en pantalla dejaba al rival
+esperando y sin aviso. El resultado sigue a la vista hasta pulsar «Siguiente turno». Los recordatorios de
+48 horas y la caducidad a los 7 días son solo de `turnDuels`.
 
 ## Tiempo, resultados y conexión
 

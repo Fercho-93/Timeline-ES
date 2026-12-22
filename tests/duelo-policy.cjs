@@ -13,6 +13,14 @@ assert.equal(lifecycle({ ...game, status: 'waiting', invitedUid: 'b' }, start + 
 assert.equal(movementMessage(game, { ...game, remindedTurn: 'playing:2' }), null);
 assert.equal(movementMessage(game, { ...game, status: 'expired', turnUid: null }), null);
 assert.equal(movementMessage(game, { ...game, turnUid: 'b' }).recipient, 'b');
+// Aceptan el duelo: se entera quien lo creó, no quien acaba de aceptar, y solo se le dice «te toca» si es así.
+{
+  const open = { ...game, status: 'waiting', turnUid: null, playersOrder: ['a'] }, taken = { ...game, playersOrder: ['a', 'b'] };
+  const theirs = movementMessage(open, { ...taken, turnUid: 'b' });
+  assert.equal(theirs.recipient, 'a'); assert.doesNotMatch(theirs.body, /Te toca/);
+  const mine = movementMessage(open, { ...taken, turnUid: 'a' });
+  assert.equal(mine.recipient, 'a'); assert.match(mine.body, /Te toca/);
+}
 // Fin del duelo: avisa a quien no hizo la última jugada, con el resultado; rendición: a quien no se rindió.
 {
   const duel = { ...game, playersOrder: ['a', 'b'], scores: { a: 3, b: 5 } };

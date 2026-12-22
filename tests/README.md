@@ -148,6 +148,7 @@ Columna «Dónde»: **test** = `npm test`; **reglas** = `npm run test:reglas` (e
 | `online-e2e-harness.mjs` | (auxiliar) | Arnés de `online-e2e.mjs`: la app real en Chromium contra los emuladores. |
 | `online-e2e.mjs` | `test:online-e2e` | «Jugar online» con varias personas a la vez: mesas, sala de espera, salida y relevo. |
 | `avatar-rival-e2e.mjs` | `test:online-e2e` | El avatar que alguien elige es el que ven los demás, aunque no esté en el ranking público (`playerAvatars`). |
+| `duelos-e2e.mjs` | `test:online-e2e` | Los duelos por turnos entre dos móviles, en Retos rápidos y Grandes colecciones: mandar, aceptar, ver en directo lo que juega el otro, que la lista y el inicio digan solos a quién le toca, y no dejar al rival esperando al cerrar el juego. |
 | `volver-partida-e2e.mjs` | `test:online-e2e` | Salir de una mesa online (o cerrar el juego) y volver con «Volver a la partida»: la mesa sigue al día y se sigue jugando. |
 | `orden-salida-online.mjs` | reglas | Minijuego de quién empieza y relevo del anfitrión en mesas públicas, con `js/online/online.js` real. |
 | `partida-local.mjs` | test | Partidas completas de un solo móvil sobre el DOM real. |

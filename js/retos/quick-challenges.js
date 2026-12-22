@@ -156,7 +156,7 @@
   // Tu sitio en la mesa y tus cartas: en un duelo de colección cada uno tiene la suya (las de los demás no se enseñan).
   const mySeat=()=>room?room.members.indexOf(myId):state?.current??0;
   const handIds=()=>isCol()?(state.players[mySeat()]?.hand||[]):state.remaining;
-  function stopNetwork() {quickClock?.stop();quickClock=null;clearInterval(publicClock);publicClock=null;networkEpoch++;connection?.close();connection=null;seenCode=null;room=null;serverRoom=null;myId=null;busy=false;invite=null;duelRoom=false;duelStarting=false;}
+  function stopNetwork() {void passTurn(true);clearTimeout(passTimer);handing=null;quickClock?.stop();quickClock=null;clearInterval(publicClock);publicClock=null;networkEpoch++;connection?.close();connection=null;seenCode=null;room=null;serverRoom=null;myId=null;busy=false;invite=null;duelRoom=false;duelStarting=false;}
   function errorNotice(e) {busy=false;const message=e?.code==='permission-denied'||/missing or insufficient permissions/i.test(e?.message||'')?'No se pudo guardar el cambio en el duelo. Vuelve a abrirlo e inténtalo de nuevo.':e.message || String(e);let el=app().querySelector('#quick-error');if(!el){el=document.createElement('p');el.id='quick-error';el.setAttribute('role','alert');(app().querySelector('.modal') || app().querySelector('.quick-shell'))?.append(el);}if(el)el.textContent=message;CT.announce(message);}
   // `fresh`: en solitario, las cartas que aún no están en la colección salen antes que las ya descubiertas,
   // como en una ronda de Grandes colecciones; así cada partida de 10 cartas avanza la colección.
@@ -486,7 +486,11 @@
       && previous.actor===id && next.commands.at(-1)?.type==='place';
     serverRoom=next;
     if(!backTo&&next.capacity<=DUEL_CAP&&next.config?.kind==='duel'&&!next.matchmaking)backTo=()=>window.dispatchEvent(new CustomEvent('continuum:duels-list'));
-    room=CT.QuickRoom.validate(withOutbox(next,id,code));myId=id;busy=false;page='network-lobby';if(code)seenCode=code;
+    const latest=CT.QuickRoom.validate(withOutbox(next,id,code));
+    // El turno ya ha pasado al rival, pero tu resultado sigue en pantalla hasta que pulses «Siguiente».
+    if(handing&&handing.code===code&&!latest.resigned){busy=false;return;}
+    handing=null;
+    room=latest;myId=id;busy=false;page='network-lobby';if(code)seenCode=code;
     if(readOutbox()&&!flushing&&navigator.onLine!==false)void flushOutbox();
     if(code)CT.Storage.setItem(NET,JSON.stringify({code,name:room.names[room.members.indexOf(id)],duel:duelRoom,len:roomLength,...(duelDeck?{deck:duelDeck}:{})}));
     // Una mesa por internet empezada (no un duelo: esos están en «Tus duelos») se apunta para poder volver a ella desde
@@ -507,6 +511,9 @@
       // Va antes de pintar la mesa para que el reloj de la primera jugada espere a que se retire.
       if(starting)deckSplash(state.config,0);
       selected=null;slot=null;render();
+      clearTimeout(passTimer);
+      if(document.visibilityState==='hidden')void passTurn(true);
+      else if(room.phase==='result'&&turnSteps().length===1)passTimer=setTimeout(passTurn,PASS_MS);
     }
     else {
       // Quien crea un duelo lo empieza sola, al momento: no se pinta la sala de espera (parpadearía).
@@ -615,6 +622,8 @@
   const isDuel=room=>room.capacity<=DUEL_CAP&&room.config?.kind==='duel'&&!room.matchmaking;
   // Los duelos de tu cuenta con su estado actual. Sin conexión se enseña lo último que se supo.
   async function duels() {
+    // Una jugada hecha sin conexión y con el juego ya cerrado se envía al volver a abrirlo, sin tener que entrar en el duelo.
+    if(navigator.onLine!==false)void flushOutbox();
     try{
       const rows=(await CT.QuickNetwork.mine()).filter(x=>isDuel(x.room)).map(x=>({...duelRow(x.room,x.uid),code:x.code}));
       CT.Storage.setItem(DUELS,JSON.stringify(rows));
@@ -843,6 +852,54 @@
     }finally{flushing=false;}
   }
   window.addEventListener('online',flushOutbox);
+  // En un duelo, colocar la carta no basta para que le toque al rival: falta pasar el turno («Siguiente turno»). Quien
+  // cerraba el juego con el resultado en pantalla le dejaba esperando y sin aviso. El turno pasa solo a los PASS_MS (el
+  // rival, si está mirando, alcanza a ver la jugada) o en cuanto se sale, se cambia de app o se cierra el juego.
+  // `handing`: ya se ha pasado (o se está pasando) y tu resultado sigue a la vista; la mesa nueva espera a que sigas.
+  const PASS_MS=4000;
+  let handing=null,passTimer=null;
+  // Lo que falta para que el turno sea de otra persona o acabe el duelo; nada si después te sigue tocando a ti.
+  function turnSteps() {
+    if(!room||!isDuel(room)||(connection&&connection.kind!=='internet')||room.actor!==myId)return [];
+    const steps=[];let next=room;
+    while(['result','round-end'].includes(next.phase)&&next.actor===myId){
+      const step={type:next.phase==='result'?'ack':'next'};
+      next=CT.QuickRoom.reduce(next,myId,step);steps.push(step);
+    }
+    return next.phase==='finished'||next.actor!==myId?steps:[];
+  }
+  async function passTurn(leaving=false) {
+    clearTimeout(passTimer);
+    if(handing||busy||!room)return;
+    const steps=turnSteps(),code=connection?.code||seenCode,uid=myId;
+    if(!steps.length||!code||(steps.length>1&&leaving!==true))return;
+    const o=outboxHere(),mine=handing={code,sending:!o,released:false};
+    // Con la jugada aún sin enviar por falta de conexión, el pase de turno va detrás de ella.
+    if(o){o.actions.push(...steps);CT.Storage.setItem(OUTBOX,JSON.stringify(o));void flushOutbox();return;}
+    const base=serverRoom.commands.slice(),revision=serverRoom.revision;
+    let sent=0,failed=null;
+    try{for(const step of steps){await CT.QuickNetwork.actOnce(code,step,{commands:base,uid});base.push(CT.QuickRoom.sign(step,uid));sent++;}}
+    catch(e){failed=e;}
+    mine.sending=false;
+    if(handing!==mine){
+      // Ya fuera del duelo y sin conexión: queda guardado y se envía al recuperarla.
+      if(failed&&isOffline(failed)&&!readOutbox()){CT.Storage.setItem(OUTBOX,JSON.stringify({code,uid,base:revision+sent,commands:base,actions:steps.slice(sent)}));clearTimeout(flushTimer);flushTimer=setTimeout(flushOutbox,15000);}
+      return;
+    }
+    if(failed){
+      handing=null;
+      if(mine.released)void networkAction(steps[0]);
+      else if(isOffline(failed))passTimer=setTimeout(passTurn,15000);
+    } else if(mine.released)resumeRoom();
+  }
+  // «Siguiente» con el turno ya pasado: se enseña cómo está la mesa ahora.
+  function resumeRoom() {
+    if(handing.sending){handing.released=true;return;}
+    handing=null;roomChanged(serverRoom,myId,connection?.code||seenCode);
+  }
+  const leavingApp=()=>{if(document.visibilityState==='hidden')void passTurn(true);};
+  document.addEventListener('visibilitychange',leavingApp);
+  window.addEventListener('pagehide',()=>void passTurn(true));
   // Muestra el QR; si el texto no cabe en un código, lo dice en vez de dejar la pantalla igual.
   function showQrOrExplain(options) {
     if(!CT.LocalShare.showQr(options))throw Error('Este contenido es demasiado largo para un código QR. Usa «Compartir».');
@@ -984,7 +1041,7 @@
     if(record.config.kind==='free' && state.phase==='round-end' && state.index===record.config.rounds.length-1)CT.Storage.setItem(BEST,JSON.stringify(Math.max(Number(readJSON(BEST,0))||0,state.players[0].score)));
   }
   function dispatch(command) {
-    if(room){if(myTurn())void networkAction(command);return;}
+    if(room){if(handing)resumeRoom();else if(myTurn())void networkAction(command);return;}
     const before = state.current;
     state = E.step(state, command);
     if (command.type === 'place') CT.Effects?.feedback(state.result.correct);

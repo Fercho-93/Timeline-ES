@@ -845,9 +845,17 @@
   // El aviso solo existe cuando hay algo que hacer, y lleva siempre a la lista de duelos:
   // ahí cada uno dice contra quién es, a quién le toca y cómo va, y se entra tocándolo.
   let pendingDuels = [];
+  // Desde la primera vez que se ven los duelos (en la portada o en su lista), lo que haga el rival los pone al día solo.
+  let duelsWatched = false;
+  function watchDuels() {
+    if (duelsWatched) return;
+    duelsWatched = true;
+    turnDuelReady.then(() => CT.TurnDuel?.watch?.(duelsChanged));
+  }
   function refreshDuelBanner() {
     const box = document.getElementById("home-duels");
     if (!box) return;
+    watchDuels();
     const quickDuels = Promise.resolve(CT.Quick?.duels?.() || []).catch(() => []);
     Promise.all([turnDuelReady.then(() => CT.TurnDuel?.list?.() || []), quickDuels]).then(([partidas, quick]) => {
       if (!box.isConnected || screen !== "home") return;
@@ -878,13 +886,22 @@
     </div>`);
     loadDuelsList();
   }
+  let duelsShown = {};
   function loadDuelsList() {
     const box = document.getElementById("turn-duels-list");
+    watchDuels();
     // Un solo listado: los duelos de Grandes colecciones y los de Retos rápidos, en los mismos grupos.
     const quickDuels = Promise.resolve(CT.Quick?.duels?.() || []).catch(() => []);
     Promise.all([turnDuelReady.then(() => CT.TurnDuel?.list?.() || []).catch(error => quickDuels.then(q => { if (q.length) return []; throw error; })), quickDuels]).then(([partidas, quick]) => {
       if (!box?.isConnected || screen !== "duelos") return;
-      box.innerHTML = CT.TurnDuel.profileMarkup(partidas, quick).replace(/^<h2>Tus duelos<\/h2>/, "");
+      // Se repinta también con la lista a la vista: lo desplegado sigue desplegado y, sin cambios, no se toca nada.
+      const html = CT.TurnDuel.profileMarkup(partidas, quick).replace(/^<h2>Tus duelos<\/h2>/, "");
+      if (html === duelsShown.html && box === duelsShown.box) return;
+      duelsShown = { box, html };
+      const title = d => d.querySelector("summary")?.textContent.replace(/\d+/g, "").trim();
+      const open = new Set([...box.querySelectorAll("details[open]")].map(title));
+      box.innerHTML = html;
+      box.querySelectorAll("details").forEach(d => { if (open.has(title(d))) d.open = true; });
     }).catch(() => { if (box?.isConnected && screen === "duelos" && box.querySelector('[role="status"]')) box.innerHTML = '<p>No se pudieron cargar los duelos. Comprueba tu conexión y vuelve a intentarlo.</p>'; });
   }
 

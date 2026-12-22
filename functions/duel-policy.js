@@ -27,7 +27,12 @@ function movementMessage(before, after) {
     return recipient && after.closedBy ? { recipient, title: 'Tu rival se ha rendido', body: 'Has ganado el duelo en Continuum.' } : null;
   }
   if (before.turnUid === after.turnUid || !after.turnUid || after.status !== 'playing') return null;
-  return { recipient: after.turnUid, title: 'Tu turno en Continuum', body: before.status === 'waiting' ? 'Tu rival ha aceptado el duelo. Puedes empezar.' : 'Tu rival ha terminado su jugada. Te toca.' };
+  // Lo acaban de aceptar: se avisa a quien lo creó, le toque o no (el turno suele ser de quien acepta, que ya está dentro).
+  if (before.status === 'waiting') {
+    const host = after.playersOrder?.[0];
+    return host ? { recipient: host, title: 'Han aceptado tu duelo', body: after.turnUid === host ? 'Tu rival ha aceptado el duelo. Te toca.' : 'Tu rival ha aceptado el duelo. Ahora le toca jugar.' } : null;
+  }
+  return { recipient: after.turnUid, title: 'Tu turno en Continuum', body: 'Tu rival ha terminado su jugada. Te toca.' };
 }
 // Duelos por turnos guardados en `quickRooms` (Retos rápidos y Grandes colecciones, de 2 a 10 personas): la lista de
 // avisos que lleva un cambio en la sala. Las salas en directo y las mesas públicas no avisan.

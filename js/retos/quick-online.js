@@ -52,7 +52,7 @@ async function actOn(ref,uid,action,revision,fresh,missing){
 }
 // Al volver al juego (otra app, pantalla bloqueada, sin cobertura un momento), la escucha de Firestore puede haberse
 // quedado colgada y la mesa se vería parada: se corta y se reabre la conexión, como en las salas de online.js.
-function watchReturn(){
+export function watchReturn(){
   if(typeof document==='undefined'||typeof window==='undefined'||!window.addEventListener)return ()=>{};
   const resync=event=>{
     if(document.visibilityState==='hidden'||(event.type==='pageshow'&&!event.persisted))return;
@@ -296,7 +296,7 @@ export async function cancelRoom(code){
     const snap=await tx.get(ref);if(!snap.exists())return;
     const room=snap.data();
     if(room.host!==auth.currentUser?.uid)throw Error('Solo quien creó el duelo puede cancelar la invitación.');
-    if(room.capacity!==2||room.config?.kind!=='duel'||room.members.length!==1||room.phase==='finished')
+    if(room.config?.kind!=='duel'||room.members.length!==1||room.phase==='finished')
       throw Error('La invitación ya no está pendiente. Actualiza la lista; si tu amigo entró, puedes rendirte.');
     tx.delete(ref);
   });
@@ -322,6 +322,13 @@ export async function actOnce(code,action,expected){
     tx.update(ref,{...R.reduce(room,uid,action),updatedAt:serverTimestamp()});
   });
 }
+// Dos amigos pueden llamarse igual: en un duelo ya empezado no hay dónde cambiarse el nombre, así que el segundo entra
+// como «Ana 2» en vez de quedarse fuera.
+function ownName(name,taken){
+  const used=new Set(taken.map(n=>n.toLocaleLowerCase('es')));let own=name;
+  for(let n=2;used.has(own.toLocaleLowerCase('es'));n++)own=`${name.slice(0,21)} ${n}`;
+  return own;
+}
 // `invite`: reto dirigido a quien ya jugó contigo en la sala `invite.source` (las reglas lo comprueban). Sin esa sala
 // (por ejemplo, una revancha de una partida por Wi-Fi) el duelo se crea sin rival fijo y se comparte por enlace.
 export async function connect({code, name, create=false, capacity=4, invite=null, catalog=null, onChange, onError}) {
@@ -343,7 +350,7 @@ export async function connect({code, name, create=false, capacity=4, invite=null
       if(!snap.exists())throw Error('No se encuentra esta sala.');
       const room=snap.data();
       if(!CT.QuickNetwork.compatible(room.catalog))throw Error('Actualizad Continuum para usar las mismas cartas.');
-      if(!room.members.includes(uid))tx.update(ref,{...R.reduce(room,uid,{type:'join',name}),updatedAt:serverTimestamp()});
+      if(!room.members.includes(uid))tx.update(ref,{...R.reduce(room,uid,{type:'join',name:room.config?.kind==='duel'?ownName(name,room.names):name}),updatedAt:serverTimestamp()});
     }
   });
   let latest=null;

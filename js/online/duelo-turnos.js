@@ -571,6 +571,27 @@ async function list() {
   cachedGames.forEach(discoverOwnPlays);
   return cachedGames;
 }
+// Avisa con `change` de cualquier cambio en tus duelos (los de `turnDuels` y los de `quickRooms`: lo que juega el rival,
+// un reto nuevo, una rendición…) mientras el juego está abierto. Se rehace si cambia la cuenta o si la escucha se corta,
+// y al volver a la app se reabre la conexión, que puede haberse quedado colgada.
+function watch(change) {
+  let stops = [], retry = null, timer = null;
+  const soon = () => { clearTimeout(timer); timer = setTimeout(change, 300); };
+  const listen = () => {
+    clearTimeout(retry); stops.forEach(end => end()); stops = [];
+    const me = auth.currentUser?.uid;
+    if (!me) return;
+    stops = [['turnDuels', 'playersOrder', 'array-contains'], ['turnDuels', 'invitedUid', '=='], ['quickRooms', 'members', 'array-contains'], ['quickRooms', 'invitedUid', '==']].map(([name, field, op]) => {
+      let first = true;
+      return onSnapshot(query(collection(db, name), where(field, op, me)), snap => {
+        if (first) { first = false; return; }
+        if (!snap.metadata.hasPendingWrites && snap.docChanges().length) soon();
+      }, () => { clearTimeout(retry); retry = setTimeout(listen, 60000); });
+    });
+  };
+  auth.onAuthStateChanged(listen);
+  import('../retos/quick-online.js').then(m => m.watchReturn()).catch(() => {});
+}
 async function archive(gameId, restore = false) {
   const ref = doc(db, 'duelPreferences', uid(), 'archived', gameId);
   if (restore) await deleteDoc(ref); else await setDoc(ref, { updatedAt: serverTimestamp() });
@@ -731,7 +752,7 @@ function open({ mode = 'history', kind = 'orden', gameId = '', back, competition
 function leave() { stop?.(); stop = null; turnClock?.stop(); turnClock = null; current = null; }
 function close() { leave(); onBack?.(); }
 document.addEventListener('click', e => { const target = e.target.closest('[data-turn-action]'), action = target?.dataset.turnAction; if (action === 'select-card') { CT.Effects?.tap(); selectedId = target.dataset.id; pendingIndex = null; render(); } if (action === 'select-slot') { CT.Effects?.tap(); pendingIndex = Number(target.dataset.index); render(); } if (action === 'confirm-place') { CT.Effects?.stamp(); place(pendingIndex); } if (action === 'cancel-place') { pendingIndex = null; render(); } if (action === 'submit-cifra') submitCifra(); if (action === 'share') share(); if (action === 'back') close(); });
-CT.TurnDuel = { open, close, leave, list, cancel, standings };
+CT.TurnDuel = { open, close, leave, list, watch, cancel, standings };
 // Los duelos que esperan algo de quien juega: los suyos en los que le toca y los retos
 // que le han mandado. Es lo que la portada avisa; lo demás se ve en la lista completa.
 function pending(games = cachedGames) {
