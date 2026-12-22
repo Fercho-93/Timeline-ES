@@ -112,6 +112,7 @@ export const SUITES = {
     "tests/competicion-wifi.mjs",
     "tests/multijugador-cercano.mjs",
     "tests/duelo-policy.cjs",
+    "tests/duelos-acuerdo.mjs",
     "tests/conexion-nativa.mjs",
     "tests/confirmacion-extremos.mjs",
   ],
@@ -172,6 +173,7 @@ export const SUITES = {
     "tests/limpieza-tope.mjs",
     "tests/borrado-cuenta.mjs",
     "tests/duelo-policy.cjs",
+    "tests/duelos-acuerdo.mjs",
   ],
 };
 

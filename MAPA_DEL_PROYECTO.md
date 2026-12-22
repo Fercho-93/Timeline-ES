@@ -256,7 +256,7 @@ No se edita a mano.
 | `purge.js` | La limpieza de lo caducado: cada colección por páginas de solo fechas y en bloque, las tablas del ranking y los invitados sin usar (retomando donde se quedó). Con un tope por ejecución para que un fallo no pueda vaciar nada y parando antes del corte de la función. |
 | `retention.js` | Cuánto tiempo se guarda cada tipo de dato. Debe coincidir con la política de privacidad. |
 | `duel-policy.js` | Cuándo se manda un recordatorio de duelo y con qué texto. |
-| `duel-maintenance.js` | Qué duelos abiertos necesitan recordatorio o caducar: los repasa cada hora del más antiguo al más reciente, varios a la vez. |
+| `duel-maintenance.js` | Qué duelos abiertos (`turnDuels` y `quickRooms`) necesitan recordatorio o caducar: los repasa cada hora del más antiguo al más reciente, varios a la vez. |
 
 Se publican a mano desde GitHub (workflow «Publicar Cloud Functions»).
 

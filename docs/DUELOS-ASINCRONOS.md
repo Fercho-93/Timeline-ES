@@ -13,6 +13,30 @@ que admiten las reglas, con 5 temas son como mucho 3 por persona. Hasta la v816 
 ordenar tenía 15 y quien lo creaba jugaba una más (y hasta la v846 tenía 16); los que ya estaban empezados terminan con
 el total que guardaron.
 
+## Qué avisos hay
+
+Acordado con el titular el 22 de diciembre de 2026, para los duelos de Grandes colecciones, de Retos rápidos y la
+competición por turnos. **No se cambia sin que lo pida.** `tests/duelos-acuerdo.mjs` juega partidas enteras y falla si algo
+deja de cumplirse; `tests/duelos-e2e.mjs` lo comprueba con dos móviles.
+
+| Qué pasa | A quién se avisa | Cuándo |
+| --- | --- | --- |
+| Te retan (por tu nombre, no por enlace) | A quien se reta | Al momento |
+| Aceptan tu reto o entran por tu enlace | A quien creó el duelo | Al momento |
+| Te toca | A quien pasa a tener el turno | Al momento |
+| Termina el duelo | A todos menos a quien hizo la última jugada | Al momento |
+| Tu rival se rinde | A su rival | Al momento |
+| Llevas un turno o un reto sin contestar | A quien se espera | A las 24 horas y a los 3 días |
+
+- Recordatorios: solo de 10:00 a 22:00 (hora de Madrid), como mucho uno al día por persona aunque tenga varios duelos, y
+  ninguno pasada una semana. Wordfeud da 72 horas por turno y avisa al acercarse el límite; Scrabble GO cierra a los 7 días.
+- Rechazar un reto no avisa: a quien retó le sale «Cancelado» en su lista.
+- Con el juego abierto, la lista y el inicio se actualizan solos con cada uno de esos cambios.
+- El turno pasa al rival a los 4 segundos de jugar, o al momento si se sale, se cambia de app o se cierra.
+- La app y el servidor se publican por separado: `beta-firmada.yml` no compila una versión de iPhone si faltan por
+  publicar cambios de `functions/` (`scripts/functions-al-dia.mjs`).
+- Los plazos y los textos están en `functions/duel-policy.js`, el envío en `functions/index.js` y la parte del móvil en `js/nube/push.js`.
+
 ## Organización
 
 - Revancha desde el historial o al terminar: mismo rival, mazo y modalidad, nueva semilla. El
@@ -26,8 +50,7 @@ el total que guardaron.
   de la competición) y una franja con la carta que va («2 de 10») y una píldora por jugador con sus
   aciertos; la de quien tiene el turno, resaltada. Empezar, invitar o terminar se cuentan en una nota
   debajo.
-- Recordatorio a las 48 horas sin actividad: uno por turno o invitación y como máximo uno por
-  destinatario cada 24 horas. Caducidad a los 7 días sin actividad, conservando el historial.
+- En `turnDuels`, caducidad a los 7 días sin actividad, conservando el historial.
 
 Una invitación directa es privada entre emisor y destinatario; no necesita enlace. Pulsar varias
 veces reutiliza la invitación pendiente. Al terminar, cancelar o caducar se permite otro reto.
@@ -39,8 +62,8 @@ reto nuevo, una jugada del rival, una rendición.
 En los duelos de `quickRooms`, colocar la carta y pasar el turno son dos comandos (`place` y `ack`). El
 turno pasa solo a los 4 segundos, o al momento si se sale, se cambia de app o se cierra el juego
 (`passTurn` en `quick-challenges.js`): si no, quien cerraba con el resultado en pantalla dejaba al rival
-esperando y sin aviso. El resultado sigue a la vista hasta pulsar «Siguiente turno». Los recordatorios de
-48 horas y la caducidad a los 7 días son solo de `turnDuels`.
+esperando y sin aviso. El resultado sigue a la vista hasta pulsar «Siguiente turno». La caducidad a los
+7 días es solo de `turnDuels`.
 
 ## Tiempo, resultados y conexión
 
@@ -96,7 +119,7 @@ Las Cloud Functions que intervienen (todas en `functions/index.js`):
 - `notifyTurnDuel`: avisa a quien le toca cuando cambia el turno de un duelo.
 - `notifyQuickDuel`: en los duelos guardados en `quickRooms`, avisa del reto (salvo bloqueo), de que lo aceptan, del turno y del final.
 - `notifyDuelInvitation`: avisa de un reto nuevo, salvo bloqueo.
-- `maintainTurnDuels`: cada hora, recordatorios y caducidad a los 7 días. Los avisos y la
+- `maintainTurnDuels`: cada hora, recordatorios de todos los duelos y caducidad a los 7 días de `turnDuels`. Los avisos y la
   caducidad del servidor pueden demorarse hasta esa revisión; el cliente muestra la caducidad y
   las reglas rechazan jugadas desde los siete días.
 - `purgeExpiredData`: cada día borra los duelos y salas de Retos rápidos con 30 días sin
@@ -112,7 +135,7 @@ servidor.
 **Avisos del móvil:** las Functions envían por Firebase Cloud Messaging a los tokens guardados en
 `playerProfiles/{uid}/pushTokens`. La app (`js/nube/push.js`) pide permiso al crear o aceptar un duelo, y al
 abrirse solo renueva el registro si ya se dio; en iPhone el token de Apple se cambia por el de FCM en
-`AppDelegate.swift`. Tocar el aviso abre el duelo. Sigue apagado por plataforma (`nativePush` en
+`AppDelegate.swift`. Tocar el aviso abre el duelo. Encendido en iPhone y apagado en Android (`nativePush` en
 `js/nube/deployment.js`) hasta completar la configuración de Apple y Firebase (ver ROADMAP). Mientras tanto, el navegador puede mostrar
 un aviso local cuando te toca y no tienes la pestaña a la vista. Los fallos de entrega no se
 reintentan, para evitar duplicados.

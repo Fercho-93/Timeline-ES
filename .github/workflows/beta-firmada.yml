@@ -18,6 +18,7 @@ on:
         default: false
 permissions:
   contents: read
+  actions: read
 jobs:
   android:
     if: github.event_name == 'push' || inputs.platform == 'android'
@@ -75,6 +76,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Sin esto, una versión nueva puede salir con el servidor de avisos antiguo.
+      - name: Comprobar que las Cloud Functions están publicadas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/functions-al-dia.mjs
       - name: Verificar identificación de firma
         run: test -n "$APPLE_TEAM_ID" && test -n "$APPLE_PROFILE_NAME"
       - uses: apple-actions/import-codesign-certs@77ba2a2a8f5cfc8c405ebf3159f767c323e238f9 # v7.1.0

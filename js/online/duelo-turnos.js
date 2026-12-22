@@ -13,7 +13,7 @@ const INACTIVE_DAYS = 7;
 // Quien crea el duelo juega su primera carta antes de que entre el rival (salvo en una revancha que empieza el otro).
 const firstTurnOf = game => game?.status === 'waiting' && game.playersOrder?.length === 1 && game.playersOrder[0] === uid() && !game.turnIndex && !game.starter;
 const ended = game => ['finished', 'cancelled', 'expired', 'resigned'].includes(game.status);
-// El recordatorio de las 48 horas llega como aviso al móvil: mientras estén apagados
+// Los recordatorios (a las 24 horas y a los 3 días) llegan como aviso al móvil: mientras estén apagados
 // (`nativePush` en js/nube/deployment.js), no se promete.
 const recordatorio = () => CT.Deployment?.pushDisponible?.() === true;
 const inactive = game => !ended(game) && game.updatedAt?.seconds && Date.now() - game.updatedAt.seconds * 1000 >= INACTIVE_DAYS * 86400000;
@@ -274,7 +274,7 @@ function render() {
       ${active && !card ? '<p role="alert">No se pudo cargar la carta. Actualiza Continuum en los dos móviles.</p>' : ''}
       ${finished ? `<p class="turn-duel-status">${safe(current.resultText || 'Gracias por jugar.')}</p>` : ''}
       ${!active && (finished || nextTargets.length) ? `<div class="turn-duel-actions">${finished && current.playersOrder.length === 2 ? '<button class="btn btn-primary" data-turn-action="rematch">Revancha</button>' : ''}${nextTargets.length ? `<button class="btn btn-secondary" data-turn-action="next" aria-label="Ver los duelos pendientes en Tus duelos">Ver los pendientes <small>(${nextTargets.length})</small></button>` : ''}${finished && !nextTargets.length ? '<button class="btn btn-secondary" data-turn-action="next">Volver a Tus duelos</button>' : ''}</div>` : ''}
-      ${!finished && !active ? `<p class="hint">${recordatorio() ? 'Un recordatorio tras 48 horas. ' : ''}Caduca a los 7 días sin actividad.</p>` : ''}
+      ${!finished && !active ? `<p class="hint">${recordatorio() ? 'Recordatorio a las 24 horas y a los 3 días. ' : ''}Caduca a los 7 días sin actividad.</p>` : ''}
     </section></div>`;
   const mismaPantalla = app.dataset.screen === 'turn-duel';
   app.dataset.screen = 'turn-duel';

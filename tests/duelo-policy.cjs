@@ -2,9 +2,11 @@ const assert = require('node:assert/strict');
 const { DAY, lifecycle, movementMessage, quickDuelMessages } = require('../functions/duel-policy');
 const start = 1700000000000;
 const game = { status: 'playing', turnUid: 'a', turnIndex: 2, updatedAt: { seconds: start / 1000 } };
-assert.equal(lifecycle(game, start + 2 * DAY - 1), null);
-assert.deepEqual(lifecycle(game, start + 2 * DAY), { type: 'remind', recipient: 'a', turnKey: 'playing:2' });
-assert.equal(lifecycle({ ...game, remindedTurn: 'playing:2' }, start + 3 * DAY), null);
+assert.equal(lifecycle(game, start + DAY - 1), null);
+assert.deepEqual(lifecycle(game, start + DAY), { type: 'remind', recipient: 'a', turnKey: 'playing:2' });
+assert.equal(lifecycle({ ...game, remindedTurn: 'playing:2' }, start + 3 * DAY - 1), null);
+assert.equal(lifecycle({ ...game, remindedTurn: 'playing:2' }, start + 3 * DAY).turnKey, 'playing:2#2', 'a los tres días, el segundo');
+assert.equal(lifecycle({ ...game, remindedTurn: 'playing:2#2' }, start + 5 * DAY), null, 'y ninguno más');
 assert.equal(lifecycle({ ...game, remindedTurn: 'playing:2', turnIndex: 4 }, start + 3 * DAY).type, 'remind');
 assert.equal(lifecycle(game, start + 7 * DAY).type, 'expire');
 assert.equal(lifecycle({ ...game, status: 'finished' }, start + 9 * DAY), null);
@@ -71,12 +73,12 @@ assert.equal(movementMessage(game, { ...game, turnUid: 'b' }).recipient, 'b');
   assert.deepEqual(quickDuelMessages(room, { ...room, actor: 'g', matchmaking: 'public' }), []);
 }
 
-// Repaso horario (functions/duel-maintenance.js) con una base en memoria: solo los duelos abiertos con dos días o más
+// Repaso horario (functions/duel-maintenance.js) con una base en memoria: solo los duelos abiertos con un día o más
 // sin jugar, del más antiguo al más reciente, leyendo solo lo que necesita lifecycle, varios a la vez, parando a tiempo
 // y siguiendo en la ejecución siguiente. Sin el índice compuesto, recorre todos los abiertos.
 const { maintainOpenDuels, FIELDS, PAGE } = require('../functions/duel-maintenance');
 const ts = ms => ({ toMillis: () => ms, valueOf: () => ms });
-function fakeDb(duels, { indexMissing = false } = {}) {
+function fakeDb(duels, { indexMissing = false, collection = 'turnDuels' } = {}) {
   const store = new Map(Object.entries(duels)), log = { selects: [], queries: 0 };
   const query = (state = { filters: [], order: null, fields: null, max: Infinity, after: null }) => {
     const next = change => query({ ...state, ...change });
@@ -88,10 +90,10 @@ function fakeDb(duels, { indexMissing = false } = {}) {
       startAfter: snap => next({ after: snap._key }),
       get: async () => {
         log.queries++;
-        if (indexMissing && state.order === 'updatedAt' && state.filters.some(f => f.field === 'status')) throw Object.assign(new Error('9 FAILED_PRECONDITION: The query requires an index.'), { code: 9 });
+        if (indexMissing && state.order === 'updatedAt' && state.filters.some(f => f.op === 'in')) throw Object.assign(new Error('9 FAILED_PRECONDITION: The query requires an index.'), { code: 9 });
         const key = id => [state.order ? +store.get(id)[state.order] : 0, id];
         const before = (a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0);
-        let ids = [...store.keys()].filter(id => state.filters.every(({ field, op, value }) => op === 'in' ? value.includes(store.get(id)[field]) : store.get(id)[field] <= value));
+        let ids = [...store.keys()].filter(id => state.filters.every(({ field, op, value }) => op === 'in' ? value.includes(store.get(id)[field]) : op === '>' ? store.get(id)[field] > value : store.get(id)[field] <= value));
         ids.sort((a, b) => before(key(a), key(b)));
         if (state.after) ids = ids.filter(id => before(key(id), state.after) > 0);
         ids = ids.slice(0, state.max);
@@ -100,12 +102,13 @@ function fakeDb(duels, { indexMissing = false } = {}) {
       },
     };
   };
-  return { store, log, collection: name => { assert.equal(name, 'turnDuels'); return query(); } };
+  return { store, log, collection: name => { assert.equal(name, collection); return query(); } };
 }
+const wrap = (query, db) => new Proxy(query, { get: (target, key) => key === 'get' ? async () => { const page = await target.get(); return { ...page, docs: page.docs.map(d => ({ ...d, data: () => db.store.get(d.id) })) }; } : (...args) => wrap(target[key](...args), db) });
 const duel = (status, daysAgo, extra = {}) => ({ status, turnUid: 'a', turnIndex: 1, updatedAt: ts(start - daysAgo * DAY), createdAt: ts(start - 20 * DAY), plays: Array(50).fill({ card: 'x' }), ...extra });
 const sample = () => ({
-  caduca: duel('playing', 8), avisar: duel('playing', 3), avisado: duel('playing', 3.5, { remindedTurn: 'playing:1' }),
-  reciente: duel('playing', 1), terminado: duel('finished', 10), invitacion: duel('waiting', 2.5, { turnUid: null, invitedUid: 'b' }),
+  caduca: duel('playing', 8), avisar: duel('playing', 3), avisado: duel('playing', 3.5, { remindedTurn: 'playing:1#2' }),
+  reciente: duel('playing', 0.5), terminado: duel('finished', 10), invitacion: duel('waiting', 2.5, { turnUid: null, invitedUid: 'b' }),
 });
 (async () => {
   // Lo que lee el repaso basta para decidir: con solo esos campos, lifecycle dice lo mismo que con el duelo entero.
@@ -149,6 +152,17 @@ const sample = () => ({
     assert.deepEqual(handled.sort(), ['avisar', 'caduca', 'invitacion']);
     assert.equal(result.checked, 5, 'lee todos los abiertos, también los recientes');
   }
+  // Salas (`quickRooms`): solo las que acaban de cumplir un plazo, terminadas y salas en directo fuera, con y sin índice.
+  for (const indexMissing of [false, true]) {
+    const { remindQuickDuels, QUICK_FIELDS } = require('../functions/duel-maintenance');
+    const room = (hours, extra = {}) => ({ config: { kind: 'duel' }, phase: 'turn', members: ['h', 'g'], names: ['Ana', 'Luis'], capacity: 2, actor: 'g', revision: 4, updatedAt: ts(start - hours * DAY / 24), ...extra });
+    const db = fakeDb({ hoy: room(5), uno: room(25), entre: room(50), tres: room(80), viejo: room(200), fin: room(26, { phase: 'finished' }), directo: room(26, { config: { kind: 'network' } }) }, { indexMissing, collection: 'quickRooms' });
+    const seen = [];
+    const result = await remindQuickDuels({ collection: name => wrap(db.collection(name), db) }, start, async (id, message) => { seen.push(`${id}:${message.recipient}`); return true; });
+    assert.deepEqual(seen, ['uno:g', 'tres:g']);
+    assert.deepEqual([result.handled, result.failed, result.indexed], [2, 0, !indexMissing]);
+    assert.ok(QUICK_FIELDS.includes('revision'));
+  }
   // Un duelo que falla no para a los demás; cualquier otro error de la consulta sí se nota.
   {
     const db = fakeDb(sample()), handled = [];
@@ -157,5 +171,5 @@ const sample = () => ({
     const broken = { collection: () => ({ where: () => ({ where: () => ({ orderBy: () => ({ select: () => ({ limit: () => ({ get: async () => { throw Object.assign(new Error('caído'), { code: 14 }); } }) }) }) }) }) }) };
     await assert.rejects(() => maintainOpenDuels(broken, start, async () => {}), /caído/);
   }
-  console.log('OK: 48h reminders, one per turn, 7-day expiry, invitation and movement messages; hourly scan by age, resumable, without full documents.');
+  console.log('OK: reminders at 24h and 3 days, 7-day expiry, invitation and movement messages; hourly scan by age, resumable, without full documents.');
 })().catch(error => { console.error(error); process.exit(1); });

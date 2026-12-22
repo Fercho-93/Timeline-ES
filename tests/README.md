@@ -93,12 +93,13 @@ Columna «Dónde»: **test** = `npm test`; **reglas** = `npm run test:reglas` (e
 | `despliegue.mjs` | test | `js/nube/deployment.js`: qué plataformas tienen App Check; pasar `audience` a «public» no cierra las salas del iPhone. |
 | `diagnostico.mjs` | test | Un error sin capturar enseña un aviso con versión, pantalla y mazo en vez de una pantalla en blanco. |
 | `duelo-layout.mjs` | navegador | Maquetación de los duelos por turnos en móvil y escritorio, sin desbordamiento. |
-| `duelo-policy.cjs` | test (y `functions.yml`) | Recordatorios a las 48 h, uno por turno, caducidad a los 7 días y textos de los avisos; el repaso horario (`functions/duel-maintenance.js`) lee solo los campos necesarios, va del más antiguo al más reciente, para a tiempo, sigue en la ejecución siguiente y funciona sin el índice compuesto. |
+| `duelo-policy.cjs` | test (y `functions.yml`) | Recordatorios a las 24 h y a los 3 días, caducidad a los 7 días y textos de los avisos; el repaso horario (`functions/duel-maintenance.js`) lee solo los campos necesarios, va del más antiguo al más reciente, para a tiempo, sigue en la ejecución siguiente y funciona sin el índice compuesto. |
 | `duelo-state.mjs` | test | Duelo por turnos sin pantalla de listo: envío pendiente, reintento e idempotencia. |
 | `duelo-turnos-reglas.mjs` | reglas | Reglas de los duelos por turnos: cuota, tiempo por carta, turnos, bloqueo y archivo. |
 | `duelo.mjs` | test | Duelo por enlace: mismas cartas en dos móviles, carga útil y enlaces manipulados o de otra versión. |
 | `duelos-amigos-browser.mjs` | navegador | La lista de duelos a 360 y 393 px, sin desbordamiento ni texto cortado. |
 | `jugada-rival-browser.mjs` | navegador | Al entrar en un duelo de Retos rápidos sale lo que ha hecho el rival, con el reloj parado hasta «Seguir», y no se repite. |
+| `duelos-acuerdo.mjs` | test (y `functions.yml`) | El acuerdo sobre los avisos de los duelos: partidas enteras en los dos juegos con el aviso justo en cada paso, recordatorios, plazos y la tabla de `docs/DUELOS-ASINCRONOS.md`. |
 | `duelos-amigos-regresion.mjs` | test | Compatibilidad de los duelos de Retos rápidos con la huella del catálogo. |
 | `edad.mjs` | test | La pregunta de edad (14 años, permiso de los padres), el modo sin conexión de un menor sin permiso y el cambio desde Ajustes. |
 | `edicion.mjs` | test | Temas Claro y Oscuro, migración de preferencias antiguas y la portada animada. |

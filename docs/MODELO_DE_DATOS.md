@@ -44,7 +44,7 @@ Lo que borra la eliminación de una cuenta está en
 | `turnDuels/{id}` | Duelo de Grandes colecciones: jugadores, alias, mazo, semilla, jugadas, turno y estado | Los dos jugadores e invitado; con el enlace, cualquiera mientras espera rival | Los jugadores por sus reglas; las Functions marcan recordatorio y caducidad | 30 días sin actividad (caduca a los 7) |
 | `duelPreferences/{uid}/blocked/{rival}` | Bloqueos: alias del bloqueado | Su dueño | Su dueño | Con la cuenta |
 | `duelPreferences/{uid}/archived/{id}` | Duelos archivados | Su dueño | Su dueño, solo partidas terminadas | Con la cuenta |
-| `duelNotificationEvents/{id}` | Eventos de aviso ya procesados (sin tokens) | Servidor | Functions | 30 días |
+| `duelNotificationEvents/{id}` | Avisos y recordatorios ya enviados (sin tokens) | Servidor | Functions | 30 días |
 | `duelReminderBudgets/{uid}` | Último recordatorio enviado a cada persona | Servidor | Functions | 30 días; con la cuenta |
 | `purgeState/staleGuests` | Por dónde va el repaso diario de invitados sin uso (el último identificador revisado) | Servidor | Functions | Se borra al terminar cada repaso |
 

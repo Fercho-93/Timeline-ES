@@ -8,12 +8,12 @@ const { onDocumentUpdated, onDocumentCreated } = require('firebase-functions/v2/
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions } = require('firebase-functions/v2');
-const { DAY, millis, lifecycle, movementMessage, quickDuelMessages } = require('./duel-policy');
+const { REMINDER_GAP, awake, millis, lifecycle, movementMessage, quickDuelMessages } = require('./duel-policy');
 const { getAuth } = require('firebase-admin/auth');
 const { ACTIVITY } = require('./retention');
 const { deleteAccount } = require('./account-purge');
 const { RUN_BUDGET_MS, purgeCollection, purgeRanking, purgeStaleGuests } = require('./purge');
-const { maintainOpenDuels } = require('./duel-maintenance');
+const { maintainOpenDuels, remindQuickDuels } = require('./duel-maintenance');
 
 // En Madrid, junto a la base de datos: los datos no salen de España para procesarse y los avisos
 // de Firestore no cruzan de región. El juego llama a `deleteMyAccount` aquí (js/nube/accounts.js, FUNCTIONS_REGIONS).
@@ -89,6 +89,8 @@ async function maintainDuel(ref, now) {
       tx.update(ref, { status: 'expired', turnUid: null, expiredAt: FieldValue.serverTimestamp(), resultText: 'Duelo caducado tras siete días sin actividad.' });
       return null;
     }
+    // De noche no se avisa: queda pendiente para la mañana.
+    if (!awake(now)) return null;
     if (game.status === 'waiting' && game.invitedUid) {
       const a = await tx.get(db.doc(`duelPreferences/${game.invitedUid}/blocked/${game.playersOrder[0]}`));
       const b = await tx.get(db.doc(`duelPreferences/${game.playersOrder[0]}/blocked/${game.invitedUid}`));
@@ -96,11 +98,25 @@ async function maintainDuel(ref, now) {
     }
     const budget = db.collection('duelReminderBudgets').doc(action.recipient);
     const last = await tx.get(budget);
-    if (now - millis(last.data()?.lastSentAt) < DAY) return null;
+    if (now - millis(last.data()?.lastSentAt) < REMINDER_GAP) return null;
     tx.set(budget, { lastSentAt: FieldValue.serverTimestamp() });
     tx.update(ref, { remindedTurn: action.turnKey, remindedAt: FieldValue.serverTimestamp() });
     return { recipient: action.recipient, waiting: game.status === 'waiting' };
   });
+}
+// Recordatorio de un duelo de `quickRooms`: una vez por turno y plazo, y como mucho uno al día por persona.
+async function remindQuick(code, { recipient, invite, key, title, body }, room) {
+  if (invite && await blockedBetween(recipient, room.members[0])) return false;
+  const budget = db.collection('duelReminderBudgets').doc(recipient), sent = db.collection('duelNotificationEvents').doc(`recordatorio_${code}_${key}`);
+  const reserved = await db.runTransaction(async tx => {
+    const [last, done] = await Promise.all([tx.get(budget), tx.get(sent)]);
+    if (done.exists || Date.now() - millis(last.data()?.lastSentAt) < REMINDER_GAP) return false;
+    tx.set(budget, { lastSentAt: FieldValue.serverTimestamp() });
+    tx.set(sent, { claimedAt: FieldValue.serverTimestamp() });
+    return true;
+  });
+  if (reserved) await send(recipient, code, title, body, invite ? 'quick-invite' : 'quick-duel');
+  return reserved;
 }
 exports.maintainTurnDuels = onSchedule({ ...SCHEDULED, schedule: 'every 60 minutes' }, async () => {
   const now = Date.now();
@@ -114,6 +130,11 @@ exports.maintainTurnDuels = onSchedule({ ...SCHEDULED, schedule: 'every 60 minut
   if (result.failed) console.warn('Duel maintenance failed', result.failed, result.lastError);
   if (result.timedOut) console.warn('Duel maintenance: sin tiempo para todos; sigue en la próxima ejecución.');
   console.log('Duel maintenance summary', JSON.stringify(result));
+  if (!awake(now)) return;
+  const quick = await remindQuickDuels(db, now, remindQuick, { deadline: now + RUN_BUDGET_MS });
+  if (!quick.indexed) console.warn('Quick duel reminders: falta el índice compuesto de quickRooms (phase, updatedAt); se miran también las salas terminadas.');
+  if (quick.failed) console.warn('Quick duel reminders failed', quick.failed, quick.lastError);
+  console.log('Quick duel reminders summary', JSON.stringify(quick));
 });
 
 // Borrado de la cuenta de quien llama, desde Ajustes. Borra todo lo que el servidor guarda de ella y su

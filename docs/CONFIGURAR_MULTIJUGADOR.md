@@ -53,7 +53,7 @@ Las Functions (`functions/index.js`) son siete:
 | `notifyTurnDuel` | Al actualizarse un `turnDuels/{id}` | Avisa a quien le toca |
 | `notifyQuickDuel` | Al actualizarse un `quickRooms/{code}` de un duelo por turnos | Avisa del reto (salvo bloqueo), de que lo aceptan, a quien le toca y del final |
 | `notifyDuelInvitation` | Al crearse un `turnDuels/{id}` con invitado | Avisa del reto, salvo bloqueo |
-| `maintainTurnDuels` | Cada 60 minutos (Europe/Madrid) | Recordatorio a las 48 h sin jugar y caducidad a los 7 días (`functions/duel-maintenance.js`; necesita un índice compuesto, ver «Conservación y limpieza de datos») |
+| `maintainTurnDuels` | Cada 60 minutos (Europe/Madrid) | Recordatorios a las 24 h y a los 3 días sin jugar en todos los duelos, y caducidad a los 7 días en `turnDuels` (`functions/duel-maintenance.js`; necesita un índice compuesto, ver «Conservación y limpieza de datos») |
 | `deleteMyAccount` | Al pulsar «Eliminar» en el Atlas (llamada del juego) | Borra todo lo que el servidor guarda de la cuenta de quien llama —datos, filas de ranking de todos los días y semanas, nombre— y su acceso (`functions/account-purge.js`) |
 | `purgeExpiredData` | Cada 60 minutos (Europe/Madrid) | Limpieza de salas, duelos, mesas, colas y registros según `functions/retention.js` |
 | `purgeRankingsAndGuests` | Cada día a las 04:17 (Europe/Madrid) | Limpieza de las tablas del ranking y de los invitados sin usar en un año |
@@ -226,11 +226,11 @@ Cómo da abasto con mucho volumen (pensado para 50.000 salas al día o más):
   un año. Guarda por dónde va en `purgeState/staleGuests` (solo lo toca el servidor; las reglas no
   lo abren a nadie): si un día no llega al final, al siguiente sigue desde ahí, y al terminar el
   repaso borra ese documento y el siguiente empieza desde el principio.
-- **Duelos por turnos.** `maintainTurnDuels` (cada hora) lee solo los duelos abiertos con dos
-  días o más sin jugar, del más antiguo al más reciente, con los campos justos para decidir, y
+- **Duelos por turnos.** `maintainTurnDuels` (cada hora) lee solo los duelos abiertos con un
+  día o más sin jugar, del más antiguo al más reciente, con los campos justos para decidir, y
   trata 20 a la vez. No guarda por dónde va: un duelo caducado deja de estar abierto y uno ya
-  avisado deja de necesitar nada, así que la ejecución siguiente empieza por lo pendiente. Para
-  eso necesita un **índice compuesto** en `turnDuels`: `status` (ascendente) y `updatedAt`
+  avisado deja de necesitar nada, así que la ejecución siguiente empieza por lo pendiente. De `quickRooms` mira solo las salas que acaban de cumplir un plazo.
+  Para eso necesita un índice en `quickRooms` (`phase`, `updatedAt`) y un **índice compuesto** en `turnDuels`: `status` (ascendente) y `updatedAt`
   (ascendente), ámbito de colección. Está en `firestore.indexes.json` y lo publica el workflow
   «Publicar reglas de Firestore» en un paso aparte que no bloquea las reglas, si la cuenta de
   servicio tiene el papel «Administrador de índices de Cloud Datastore»; si no, se crea a mano en

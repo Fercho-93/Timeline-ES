@@ -1,15 +1,43 @@
 // Cuándo se manda un recordatorio de duelo, cuándo caduca un duelo y qué texto lleva cada aviso.
-const DAY = 86400000;
+// Las horas y el orden de los avisos son un acuerdo con el titular: la tabla está en docs/DUELOS-ASINCRONOS.md («Qué avisos
+// hay») y tests/duelos-acuerdo.mjs falla si el código y la tabla dejan de coincidir.
+const DAY = 86400000, HOUR = 3600000;
+// Recordatorios de un turno (o de un reto sin aceptar) que nadie ha jugado: al día y a los tres días.
+const REMIND_AFTER = [DAY, 3 * DAY];
+// Como mucho uno al día por persona, tenga los duelos que tenga (20 h y no 24 para que la hora no se vaya retrasando).
+const REMINDER_GAP = 20 * HOUR;
+// Y nunca de noche: solo de 10:00 a 22:00, hora de Madrid. Los que tocan de noche salen por la mañana.
+const AWAKE = [10, 22];
+const EXPIRE_AFTER = 7 * DAY;
+const madridHour = now => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23' }).format(now));
+const awake = now => { const hour = madridHour(now); return hour >= AWAKE[0] && hour < AWAKE[1]; };
+// Qué recordatorio corresponde a ese tiempo sin jugar: 0 (ninguno todavía), 1 o 2.
+const stageOf = idle => REMIND_AFTER.filter(after => idle >= after).length;
 const millis = value => value?.toMillis?.() || (value?.seconds || 0) * 1000;
 function lifecycle(game, now) {
   if (!['waiting', 'playing'].includes(game.status)) return null;
   const last = millis(game.updatedAt || game.createdAt);
   if (!last) return null;
-  if (now - last >= 7 * DAY) return { type: 'expire' };
+  if (now - last >= EXPIRE_AFTER) return { type: 'expire' };
   const recipient = game.status === 'playing' ? game.turnUid : game.invitedUid;
-  const turnKey = `${game.status}:${game.turnIndex}`;
-  if (recipient && now - last >= 2 * DAY && game.remindedTurn !== turnKey) return { type: 'remind', recipient, turnKey };
+  // El primero de un turno se apunta como «playing:2» y el segundo como «playing:2#2».
+  const turn = `${game.status}:${game.turnIndex}`, stage = stageOf(now - last), turnKey = stage > 1 ? `${turn}#${stage}` : turn;
+  if (recipient && stage && game.remindedTurn !== turnKey) return { type: 'remind', recipient, turnKey };
   return null;
+}
+// El recordatorio de un duelo de `quickRooms` (Retos rápidos y Grandes colecciones): a quien le toca o a quien aún no ha
+// aceptado el reto. En la sala no se apunta nada: sus reglas rechazarían la jugada siguiente si llevara un campo nuevo; se
+// apunta aparte con `key`.
+function quickReminder(room, now) {
+  if (!room || room.config?.kind !== 'duel' || room.matchmaking === 'public' || !['turn', 'result', 'round-end'].includes(room.phase)) return null;
+  const members = room.members || [], names = room.names || [], idle = now - millis(room.updatedAt), stage = stageOf(idle);
+  if (!stage || idle >= EXPIRE_AFTER) return null;
+  const key = `${room.revision}:${stage}`;
+  if (members.length === 1 && room.invitedUid) return { recipient: room.invitedUid, invite: true, key, title: 'Tienes un reto esperando', body: `${names[0] || 'Un amigo'} te ha retado a un duelo. Acéptalo en «Tus duelos».` };
+  // Con plazas libres, el turno de quien aún no ha entrado figura a nombre de quien creó la sala: no hay a quién insistir.
+  if (!members.includes(room.actor) || (members.length < room.capacity && room.actor === members[0])) return null;
+  const other = members.length === 2 && room.capacity === 2 ? names[1 - members.indexOf(room.actor)] : null;
+  return { recipient: room.actor, key, title: '¿Seguimos jugando?', body: other ? `${other} espera tu jugada en el duelo.` : 'Te están esperando en un duelo. Es tu turno.' };
 }
 const rival = (game, uid) => (game.playersOrder || []).find(player => player && player !== uid) || null;
 // Qué aviso lleva un cambio en un duelo por turnos: te toca, ha terminado (a quien no hizo la última jugada, con el
@@ -64,4 +92,4 @@ function quickDuelMessages(before, after) {
   if (after.actor === host && members.length < after.capacity) return [{ recipient: host, title: 'Novedades en tu duelo', body: 'Un amigo ha hecho su jugada. Entra a ver cómo va.' }];
   return [{ recipient: after.actor, title: 'Te toca en Continuum', body: after.phase === 'round-end' ? 'Se ha acabado un mazo del duelo. Pasa al siguiente.' : 'Tu amigo ha hecho su jugada en el duelo. Es tu turno.' }];
 }
-module.exports = { DAY, millis, lifecycle, movementMessage, quickDuelMessages };
+module.exports = { DAY, HOUR, REMIND_AFTER, REMINDER_GAP, AWAKE, EXPIRE_AFTER, awake, millis, lifecycle, movementMessage, quickDuelMessages, quickReminder };
