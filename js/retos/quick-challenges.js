@@ -8,7 +8,7 @@
   // (o una partida libre) borraba un reto diario a medias.
   const DAILY_KEY = 'continuum-quick-daily-v1';
   const slotOf = config => config?.kind === 'daily' ? DAILY_KEY : KEY;
-  let paint, state, record, selected = null, slot = null, error = '';
+  let paint, dailyEnd = null, state, record, selected = null, slot = null, error = '';
   const app = () => document.getElementById('app');
   // Un reto diario a medias guardado con una versión anterior pasa a su hueco propio.
   function migrateDaily() {
@@ -67,15 +67,41 @@
       const total=record.config.rounds[0].order.length-1;
       const ms=record.startedAt?Math.max(0,Date.now()-record.startedAt):null;
       // `registrar` devuelve null si ese día ya estaba jugado: entonces no hay nada que anotar ni que anunciar.
-      if(CT.RetoDiario.registrar(daily,record.config.day,{hits,total,family:'quick',challenge:record.config.rounds[0].id,ms})){
+      if(CT.RetoDiario.registrar(daily,record.config.day,{hits,total,sequence:plays(record).map(play=>play.correct),family:'quick',challenge:record.config.rounds[0].id,ms})){
         all.retoDiario=daily;CT.Storage.setItem(key,JSON.stringify(all));
         // Los logros del reto diario (reto perfecto, rachas) se anuncian como en las colecciones.
         const logros=CT.Progreso?.finishQuickDaily?.({hits,total,streak:daily.streak}) || [];
-        if(logros.length){record.achievements=logros.map(item=>item.name);CT.Effects?.achievement?.();CT.announce?.(logros.map(item=>`Logro desbloqueado: ${item.name}.`).join(' '));}
+        if(logros.length){record.achievements=logros;CT.Effects?.achievement?.();CT.announce?.(logros.map(item=>`Logro desbloqueado: ${item.name}.`).join(' '));}
       }
     }
     record.historySaved = true;
     if(!room) CT.Storage.setItem(slotOf(record.config), JSON.stringify(record));
+  }
+  // Las cartas colocadas en una partida guardada, en orden y con su acierto.
+  function plays(saved) {
+    let s = E.create(saved.config);
+    const out = [];
+    for (const command of saved.commands) {s = E.step(s, command); if (command.type === 'place') out.push({cardId: command.cardId, correct: s.result.correct});}
+    return out;
+  }
+  // El final del reto diario lo pinta app.js, con la misma pantalla que el de Grandes colecciones: aquí solo se
+  // reúne lo que enseña. La partida ya está apuntada (saveHistory), así que se suelta.
+  function finishDaily() {
+    const c = E.challenge(record.config.rounds[0].id), done = plays(record);
+    const daily = readJSON('hilo-retos-v1', {})?.retoDiario || CT.RetoDiario.vacio();
+    noteDiscovery();
+    const summary = {
+      name: c.title, day: record.config.day, hits: state.players[0].score, total: done.length,
+      sequence: done.map(play => play.correct), best: daily.best || 0, streak: daily.streak || 0,
+      newPlates: finds.ids.length, achievements: record.achievements || [],
+      failed: done.filter(play => !play.correct).map(play => ({id: play.cardId, markup: reviewCard(c, c.cards.find(item => item.id === play.cardId))}))
+    };
+    state = null; record = null; selected = null; slot = null;
+    dailyEnd(summary);
+  }
+  // Una carta fallada en «Ver lo que se falló», con su explicación y sus fuentes.
+  function reviewCard(c, item) {
+    return `<article class="timeline-card animal-timeline-card"><div class="card-visual"><img class="animal-card-art" src="${esc(item.image || 'assets/hero-quick-400.webp')}" alt="" width="400" height="600"></div><div class="card-content"><div class="year">${esc(item.label)}</div><h3>${esc(item.title)}${item.artist ? `<small class="quick-card-artist">${esc(item.artist)}</small>` : ''}</h3><p>${esc(item.detail)}</p><p class="quick-sources">${sourceLinks(item)}</p></div></article>`;
   }
   function statsPanel() {
     const history = quickHistory(), games = history.length, points = history.reduce((n,item)=>n + (Number(item.score)||0),0), best = history.reduce((n,item)=>Math.max(n,Number(item.score)||0),0);
@@ -1234,6 +1260,7 @@
     shownGame = state.config.historyId || 'sin-id'; shownIndex = state.index;
     if (nextDeck) { const config = state.config, index = state.index; setTimeout(() => { if (state && state.index === index && page === 'game') deckSplash(config, index); }, 0); }
     saveHistory();
+    if (state.phase === 'round-end' && record.config.kind === 'daily') {finishDaily(); return;}
     roundEndCue();
     const c = E.challenge(state.config.rounds[state.index].id), p = state.players[state.current];
     const get = id => c.cards.find(item => item.id === id);
@@ -1263,14 +1290,12 @@
       shell(`${heading}<section class="panel quick-panel"><h2>${final ? duelo ? (best>record.config.rivalScore ? '¡Has ganado el duelo!' : best===record.config.rivalScore ? 'Empate' : `${esc(record.config.rivalName||'Tu rival')} gana`) : state.players.length===1 ? 'Tu resultado' : winners.length > 1 ? 'Victoria compartida' : `Gana ${winners[0]}` : R_('Reto terminado','Ronda terminada')}</h2>
         ${final ? `<p>${E.keepPlaying(state) && state.config.rounds.length === 1 ? `${best} de ${state.config.rounds[0].order.length - 1}` : `${winners.join(' y ')} · ${best} ${best === 1 ? 'acierto' : 'aciertos'}`}.</p>` : `<p>Los aciertos de ${R_('este reto','esta ronda')} ya están asegurados.</p>`}
         <ul>${state.players.map(player => E.keepPlaying(state) ? `<li>${state.players.length === 1 ? '' : `${esc(player.name)}: `}${player.roundScore} de ${state.config.rounds[state.index].order.length - 1} cartas bien colocadas en ${R_('este reto','esta ronda')}.</li>` : `<li>${esc(player.name)}: ${player.roundScore} ${player.roundScore === 1 ? 'acierto' : 'aciertos'} en ${R_('este reto','esta ronda')}.</li>`).join('')}</ul>
-        ${final && record.achievements?.length ? `<p class="quick-new-card">✦ ${record.achievements.length === 1 ? `Logro: ${esc(record.achievements[0])}` : `${record.achievements.length} logros nuevos: ${record.achievements.map(esc).join(', ')}`}</p>` : ''}
         ${final ? collectionSummary() : ''}
         ${final && Number.isFinite(record.config.rivalScore) ? `<p>${esc(record.config.rivalName||'Tu rival')}: ${record.config.rivalScore} ${record.config.rivalScore===1?'acierto':'aciertos'}. Tú: ${best}. ${best > record.config.rivalScore ? '¡Has superado su resultado!' : best === record.config.rivalScore ? 'Habéis empatado.' : 'Ha asegurado más aciertos.'}</p>` : ''}
-        ${final ? (record.config.kind==='duel' && !room || record.config.kind==='daily' ? '' : button('formats', 'Elegir otra partida')) : button('next', R_('Siguiente reto','Siguiente ronda'))}
+        ${final ? (record.config.kind==='duel' && !room ? '' : button('formats', 'Elegir otra partida')) : button('next', R_('Siguiente reto','Siguiente ronda'))}
         ${final && record.config.kind==='duel' && !room ? button('duels-list', 'Volver a Tus duelos', 'btn btn-primary btn-block') : ''}
         ${final && room && record.config.kind==='duel' && room.members.length===room.capacity ? rematchButton() : ''}
-        ${final && record.config.kind==='daily' && CT.Accounts?.ready ? '<button class="btn btn-secondary" data-account-action="ranking">Ver ranking</button>' : ''}
-        ${record.config.kind==='daily' ? '<button class="btn btn-primary" data-action="home">Ir al inicio</button>' : `<button class="btn btn-secondary" data-action="home">Guardar y volver al inicio</button>${button('abandon','Salir sin guardar','btn btn-ghost exit-discard')}`}</section>
+        <button class="btn btn-secondary" data-action="home">Guardar y volver al inicio</button>${button('abandon','Salir sin guardar','btn btn-ghost exit-discard')}</section>
         <details class="panel quick-panel"><summary>Ver el orden completo y las fuentes</summary><ol>${c.cards.filter(item => state.config.rounds[state.index].order.includes(item.id)).sort((a, b) => (a.value - b.value) * c.direction).map(item => `<li><strong>${esc(item.title)} · ${esc(item.label)}</strong><p>${esc(item.detail)} ${sourceLinks(item)}</p></li>`).join('')}</ol></details>`);
       return;
     }
@@ -1568,8 +1593,9 @@
     dailyChallenge(dayValue) {const c=E.challenge(dailyQuick(dayValue).rounds[0].id);return {id:c.id,title:c.title,rule:c.rule,asOf:c.asOf,cards:dailyQuick(dayValue).rounds[0].order.length};},
     // ¿Hay un reto diario rápido de ese día empezado y sin terminar? Entonces se retoma sin portada.
     dailyPending(dayValue) {const saved=load(DAILY_KEY);return !!(saved?.config?.kind==='daily' && saved.config.day===dayValue && !saved.historySaved);},
-    startDaily(dayValue, renderPage) {
-      paint=renderPage; entry='prepare'; stopNetwork(); page='prepare'; state=null; record=null; selected=null; slot=null;
+    // `onEnd` recibe el resumen al colocar la última carta y pinta el final.
+    startDaily(dayValue, renderPage, onEnd) {
+      paint=renderPage; dailyEnd=onEnd; entry='prepare'; stopNetwork(); page='prepare'; state=null; record=null; selected=null; slot=null;
       const saved=load(DAILY_KEY);
       if(saved?.config?.kind==='daily' && saved.config.day===dayValue && !saved.historySaved){
         record=saved;state=E.restore(record);render();return;

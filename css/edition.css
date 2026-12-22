@@ -1163,6 +1163,9 @@ html.splash-active #app-splash { color: var(--edition-ink); background-color: va
 #app .atlas-final-page .atlas-final-fan > .timeline-card { left: calc(50% - 40px); top: 6px; width: 80px; min-width: 80px; height: 118px; transform-origin: center 150%; }
 #app .atlas-final-page .atlas-final-fan .card-visual { height: 70px; min-height: 70px; }
 #app .atlas-final-page .atlas-final-fan .card-content { padding: 3px; }
+/* Las cartas de Retos rápidos llevan el nombre del mazo encima: en miniatura taparía la lámina. */
+#app .atlas-final-page .atlas-final-fan .card-category { display: none; }
+#app .review-grid .quick-sources a { color: inherit; }
 #app .atlas-final-page .atlas-final-fan h3,#app .atlas-final-page .atlas-final-fan .year { font-size: 7px; }
 @media (max-width: 420px) {
   #app .final-composition { padding: 20px 15px 16px; }

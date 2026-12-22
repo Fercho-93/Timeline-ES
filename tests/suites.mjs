@@ -140,6 +140,7 @@ export const SUITES = {
   navegador: [
     "tests/board-fit-browser.mjs",
     "tests/entry-board-browser.mjs",
+    "tests/final-reto-diario-browser.mjs",
     "tests/turn-duel-layout-browser.mjs",
     "tests/zoom-browser.mjs",
     "tests/transitions-browser.mjs",

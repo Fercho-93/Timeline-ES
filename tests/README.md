@@ -112,6 +112,7 @@ Columna «Dónde»: **test** = `npm test`; **reglas** = `npm run test:reglas` (e
 | `fantasma-online.mjs` | reglas | `js/online/online.js` real con dos clientes: Fantasma y Pulso contra las reglas, y escrituras tramposas rechazadas. |
 | `fantasma.mjs` | test | 90.000 repartos deterministas del Fantasma, su uso, duración y dificultades del solitario. |
 | `final-helper.mjs` | (auxiliar) | Ayuda compartida para terminar una final numérica local en otras pruebas. |
+| `final-reto-diario-browser.mjs` | navegador | El reto diario termina en la misma pantalla en Grandes colecciones y en Retos rápidos, con su repaso de cartas falladas. |
 | `final-reglas.mjs` | reglas | Final privada: respuestas secretas, recibos atómicos, inmutabilidad y nueve finalistas. |
 | `final.mjs` | test | La cifra correcta de la final se comprueba contra la carta. |
 | `firebase-local.mjs` | test | El SDK de Firebase va dentro de la app (`vendor/firebase/`), coincide con el instalado y viaja en el paquete móvil y en la caché. |

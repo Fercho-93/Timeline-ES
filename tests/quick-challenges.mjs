@@ -402,7 +402,8 @@ w.close();
 // el mismo registro que el reto diario de grandes colecciones.
 w=boot();CT=w.CONTINUUM;
 const dailyDate=new Date().toLocaleDateString('sv-SE');
-CT.Quick.startDaily(dailyDate,(markup,playing)=>{const app=w.document.getElementById('app');app.innerHTML=markup;app.dataset.screen=playing?'quick-game':'quick-challenges';});
+let dailySummary=null;
+CT.Quick.startDaily(dailyDate,(markup,playing)=>{const app=w.document.getElementById('app');app.innerHTML=markup;app.dataset.screen=playing?'quick-game':'quick-challenges';},summary=>{dailySummary=summary;});
 click('[data-quick="ready"]');
 // En solitario no se puede plantar y un fallo no echa del reto: se juegan las diez cartas.
 assert.equal(w.document.querySelector('[data-quick="bank"]'), null, 'sin botón de plantarse en solitario');
@@ -459,19 +460,22 @@ const daily=JSON.parse(w.localStorage.getItem('hilo-retos-v1')).retoDiario;
 assert.equal(daily.days[dailyDate].family,'quick');
 assert.equal(daily.days[dailyDate].hits,aciertos);
 assert.equal(daily.days[dailyDate].total,10);
-assert.match(w.document.querySelector('#app').textContent, new RegExp(`${aciertos} de 10`));
 assert.equal(daily.streak,1);
-// Al terminar, como en Grandes colecciones: sin «Salir sin guardar» ni «Elegir otra partida».
-assert.equal(w.document.querySelector('#app [data-quick="abandon"]'), null, 'el final del reto diario no ofrece salir sin guardar');
-assert.equal(w.document.querySelector('#app [data-quick="formats"]'), null, 'el final del reto diario no ofrece elegir otra partida');
-assert.match(w.document.querySelector('#app [data-action="home"]').textContent, /Ir al inicio/);
+// El final lo pinta app.js, igual que en Grandes colecciones: aquí se comprueba lo que se le entrega.
+assert.ok(dailySummary, 'al colocar la última carta se avisa del final');
+assert.deepEqual([dailySummary.hits,dailySummary.total,dailySummary.best,dailySummary.streak,dailySummary.newPlates],[aciertos,10,aciertos,1,aciertos]);
+assert.equal(dailySummary.day,dailyDate);
+assert.equal(dailySummary.sequence.filter(Boolean).length,aciertos);
+assert.deepEqual([...daily.days[dailyDate].sequence],[...dailySummary.sequence],'la secuencia queda apuntada para compartir desde Inicio');
+assert.equal(dailySummary.failed.length,10-aciertos);
+assert.ok(dailySummary.failed.every(item=>/Fuente|Consultar fuente/.test(item.markup)), 'las cartas falladas llevan sus fuentes');
 w.close();
 // Un reto diario empezado ayer y terminado hoy (pasada la medianoche) cuenta en el día en que se EMPEZÓ,
 // igual que en Grandes colecciones: se apunta en ayer, no se pierde ni cuenta como el de hoy.
 w=boot();CT=w.CONTINUUM;
 {
   const hoy=new Date().toLocaleDateString('sv-SE'), ayer=CT.RetoDiario.anterior(hoy);
-  CT.Quick.startDaily(ayer,(markup,playing)=>{const app=w.document.getElementById('app');app.innerHTML=markup;app.dataset.screen=playing?'quick-game':'quick-challenges';});
+  CT.Quick.startDaily(ayer,(markup,playing)=>{const app=w.document.getElementById('app');app.innerHTML=markup;app.dataset.screen=playing?'quick-game':'quick-challenges';},()=>{});
   click('[data-quick="ready"]');
   for (let n = 0; n < 12; n++) {
     const st = E.restore(JSON.parse(w.localStorage.getItem(dailyKey)));

@@ -1807,16 +1807,18 @@
   // para enseñar algo. `items` son pares { id, mode }, no solo identificadores: la
   // competición mezcla fallos de varios temas y cada uno se formatea con las reglas de
   // su propio eje (fecha, superficie o población).
+  // Las cartas de Retos rápidos no están en `GLOBAL_CARDS_BY_ID`: llegan ya dibujadas en `markup`.
   function reviewScreen(items, actionsHtml) {
     reviewReturnView = () => reviewScreen(items, actionsHtml);
     screen = "review";
     const counts = new Map();
-    items.forEach(({ id, mode }) => counts.set(id, { mode, veces: (counts.get(id)?.veces || 0) + 1 }));
+    items.forEach(({ id, mode, markup }) => counts.set(id, { mode, markup, veces: (counts.get(id)?.veces || 0) + 1 }));
     const unicos = [...counts.entries()];
     paint(`<div class="shell">${header()}<section>
       <div class="eyebrow">Repaso</div>
       <h1 data-focus tabindex="-1">${unicos.length ? `${unicos.length} ${unicos.length === 1 ? "carta" : "cartas"} para recordar` : "Ninguna carta fallada"}</h1>
-      ${unicos.length ? `<div class="review-grid">${unicos.map(([id, { mode, veces }]) => {
+      ${unicos.length ? `<div class="review-grid">${unicos.map(([id, { mode, markup, veces }]) => {
+        if (markup) return markup;
         const card = GLOBAL_CARDS_BY_ID.get(id);
         if (!card) return "";
         const era = CT.eraForCard(mode, card);
@@ -2403,7 +2405,7 @@
 
   function playQuickDaily() {
     screen = 'quick-challenges';
-    CT.Quick.startDaily(today(), (html, playing) => { screen = playing === 'lobby' ? 'quick-lobby' : playing ? 'quick-game' : 'quick-challenges'; paint(html); });
+    CT.Quick.startDaily(today(), (html, playing) => { screen = playing === 'lobby' ? 'quick-lobby' : playing ? 'quick-game' : 'quick-challenges'; paint(html); }, dailyEnd);
   }
 
   // La presentación del reto, la misma los días de colecciones y los de Retos rápidos: el
@@ -3262,6 +3264,16 @@
     soloView();
   }
 
+  // El final del reto diario, el mismo los días de Grandes colecciones y los de Retos rápidos. `failed` son las cartas
+  // falladas, como las pide `reviewScreen`.
+  function dailyEnd({ name, day, hits, total, sequence, best, streak, newPlates, achievements, failed }) {
+    screen = "solo-end";
+    soloFailedForReview = failed;
+    lastShareText = shareText(name, day, hits, total, sequence, streak);
+    const fallosUnicos = new Set(failed.map(item => item.id)).size;
+    paint(`<div class="shell">${header()}<section class="pass-screen"><div class="panel final-composition"><div class="eyebrow">Reto completado</div><h1 class="final-title" data-focus tabindex="-1">Tu resultado</h1>${finalMetrics(hits, hits === 1 ? "acierto" : "aciertos", best, "mejor marca", newPlates, achievements.length)}<p class="final-lead">Has colocado bien <strong>${hits}</strong> de ${total} cartas.</p>${logrosMarkup(achievements)}<div class="actions final-actions"><button class="btn btn-secondary" data-action="share-daily">Compartir resultado</button>${CT.Accounts?.ready ? `<button class="btn btn-secondary" data-account-action="ranking">Ver ranking</button>` : ""}${fallosUnicos ? `<button class="btn btn-ghost" data-action="review-solo">Ver lo que se falló (${fallosUnicos})</button>` : ""}<button class="btn btn-primary" data-action="home">Ir al inicio</button></div></div></section></div>`);
+  }
+
   function soloFinish() {
     vuelcaCartas(solo);
     if (solo.kind === "comp") return compRoundFinish();
@@ -3310,13 +3322,12 @@
     });
     if (logros.length) CT.Effects.achievement?.();
     const rondaSuperada = solo.kind === "free" && superado;
-    const resumen = solo.kind === "daily" || enDueloEsta
+    const resumen = enDueloEsta
       ? `Has colocado bien <strong>${solo.hits}</strong> de ${total} cartas.`
       : solo.kind === "free"
         ? `Has colocado bien <strong>${solo.hits}</strong> de ${total} cartas en ${CT.Ghost.level(solo.difficulty).name}. ${rondaSuperada ? `Ronda superada con ${solo.lives} ${solo.lives === 1 ? "vida" : "vidas"}: ${estrellas(solo.lives)}.` : "Has agotado las tres vidas antes de acabarla."}`
         : `Has colocado <strong>${solo.hits}</strong> ${solo.hits === 1 ? "carta" : "cartas"} en ${CT.Ghost.level(solo.difficulty).name}. ${solo.lives > 0 ? "Has completado el mazo." : "Has agotado las tres vidas."}`;
     soloFailedForReview = (solo.failed || []).map(id => ({ id, mode: solo.mode }));
-    const compartir = solo.kind === "daily" ? shareText(currentMode().name, dia, solo.hits, total, solo.sequence || [], records.streak) : null;
     const duelo = enDueloEsta ? cierreDuelo(solo, total) : null;
     const earned = [...(solo.earnedAchievements || []), ...logros];
     const sessionLogros = [...new Map(earned.map(item => [item.id || item.name, item])).values()];
@@ -3326,12 +3337,16 @@
     const newDiscoveries=solo.newDiscoveries||0;
     const bestNow=solo.kind==='free'?estrellas(rondaRecord(records,difficulty).stars):solo.kind==='marathon'?Math.max(previousBest,solo.hits):Math.max(previousBest,records.best||0);
     const bestLabel=solo.kind==='free'?'mejor ronda':solo.kind==='marathon'?(solo.hits>previousBest?'nueva mejor marca':'mejor marca'):'mejor marca';
+    const secuencia=solo.sequence||[];
     solo.finished = true;
     saveSolo();
     solo = null;
+    if (soloKind === "daily") {
+      dailyEnd({ name: currentMode().name, day: dia, hits: finalHits, total, sequence: secuencia, best: bestNow, streak: records.streak, newPlates: newDiscoveries, achievements: sessionLogros, failed: soloFailedForReview });
+      return;
+    }
     const fallosUnicos = new Set(soloFailedForReview.map(item => item.id)).size;
-    paint(`<div class="shell">${header()}<section class="pass-screen"><div class="panel final-composition"><div class="eyebrow">${duelo ? duelo.eyebrow : soloKind === "free" ? (superado ? `Ronda superada · ${estrellas(finalLives)}` : "Se acabaron las vidas") : superado ? "Reto completado" : "Se acabaron las vidas"}</div><h1 class="final-title" data-focus tabindex="-1">${duelo ? duelo.titular : 'Tu resultado'}</h1>${finalMetrics(finalHits,finalHits===1?'acierto':'aciertos',bestNow,bestLabel,newDiscoveries,sessionLogros.length)}${duelo ? duelo.cuerpo : `<p class="final-lead">${resumen}</p>`}${logrosMarkup(sessionLogros)}<div class="actions final-actions">${duelo ? duelo.acciones : ""}${compartir ? `<button class="btn btn-secondary" data-action="share-daily">Compartir resultado</button>` : ""}${compartir && CT.Accounts?.ready ? `<button class="btn btn-secondary" data-account-action="ranking">Ver ranking</button>` : ""}${fallosUnicos ? `<button class="btn btn-ghost" data-action="review-solo">Ver lo que se falló (${fallosUnicos})</button>` : ""}${soloKind === "daily" ? '<button class="btn btn-primary" data-action="home">Ir al inicio</button>' : `<button class="btn ${duelo ? "btn-secondary" : "btn-primary"}" data-action="${duelo ? "duel-home" : "solo"}">${duelo ? "Preparar otro duelo" : "Elegir otra partida"}</button><button class="btn btn-secondary" data-action="home">Ir al inicio</button>`}</div></div></section></div>`);
-    lastShareText = compartir;
+    paint(`<div class="shell">${header()}<section class="pass-screen"><div class="panel final-composition"><div class="eyebrow">${duelo ? duelo.eyebrow : soloKind === "free" ? (superado ? `Ronda superada · ${estrellas(finalLives)}` : "Se acabaron las vidas") : superado ? "Reto completado" : "Se acabaron las vidas"}</div><h1 class="final-title" data-focus tabindex="-1">${duelo ? duelo.titular : 'Tu resultado'}</h1>${finalMetrics(finalHits,finalHits===1?'acierto':'aciertos',bestNow,bestLabel,newDiscoveries,sessionLogros.length)}${duelo ? duelo.cuerpo : `<p class="final-lead">${resumen}</p>`}${logrosMarkup(sessionLogros)}<div class="actions final-actions">${duelo ? duelo.acciones : ""}${fallosUnicos ? `<button class="btn btn-ghost" data-action="review-solo">Ver lo que se falló (${fallosUnicos})</button>` : ""}<button class="btn ${duelo ? "btn-secondary" : "btn-primary"}" data-action="${duelo ? "duel-home" : "solo"}">${duelo ? "Preparar otro duelo" : "Elegir otra partida"}</button><button class="btn btn-secondary" data-action="home">Ir al inicio</button></div></div></section></div>`);
   }
 
   // El final de un duelo tiene dos caras. Si lo has creado tú, todavía no hay con quién
@@ -4866,7 +4881,7 @@
     else if (action === "pulse-place") { pendingIndex = Number(target.dataset.index); anunciaHueco(pendingIndex, game.timeline.length); gameView(); }
     else if (action === "review-game") reviewScreen((game.failed || []).map(id => ({ id, mode: game.mode })), `<button class="btn btn-primary" data-action="setup">Otra partida</button><button class="btn btn-secondary" data-action="home-new">Ir al inicio</button>`);
     else if (action === "review-timeline") timelineReviewScreen(game.timeline, game.mode, `<button class="btn btn-primary" data-action="setup">Otra partida</button><button class="btn btn-secondary" data-action="home-new">Ir al inicio</button>`);
-    else if (action === "review-solo") reviewScreen(soloFailedForReview, `<button class="btn btn-primary" data-action="solo">Elegir otra partida</button><button class="btn btn-secondary" data-action="home">Ir al inicio</button>`);
+    else if (action === "review-solo") reviewScreen(soloFailedForReview, soloFailedForReview.some(item => item.markup) ? `<button class="btn btn-primary" data-action="home">Ir al inicio</button>` : `<button class="btn btn-primary" data-action="solo">Elegir otra partida</button><button class="btn btn-secondary" data-action="home">Ir al inicio</button>`);
     else if (action === "share-daily") compartir(lastShareText, "Resultado copiado");
     else if (action === "review-comp") reviewScreen(comp.totalFailed, comp.duelo
       ? `<button class="btn btn-primary" data-action="comp-friends-open">Preparar otra competición</button><button class="btn btn-secondary" data-action="home">Ir al inicio</button>`
