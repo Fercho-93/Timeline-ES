@@ -1,9 +1,9 @@
 {
-  "version": "1.0.7",
-  "cache": 937,
+  "version": "1.0.8",
+  "cache": 941,
   "platforms": [
     "ios"
   ],
   "upload_testflight": true,
-  "reason": "1.0.7 para la App Store: el iPhone se registra para los avisos (duelos y reto diario), avisos de reto recibido y aceptado, y portada y «Tus duelos» al día al volver a la app"
+  "reason": "1.0.8 para la App Store: duelos que pasan el turno solos y se actualizan en directo, recordatorios a las 24 horas y a los 3 días en todos los duelos, y el mismo final del reto diario en los dos juegos"
 }
