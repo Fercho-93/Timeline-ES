@@ -103,6 +103,39 @@ async function cargar({ version = "continuum-v100", native = false, config, fall
   assert.ok(sinEnlace.body.querySelector("button"), "pero se puede seguir sin conexión");
 }
 
+// Cambiar el idioma vuelve a pintar el aviso que se ve, sin reconectar ni reabrir el que se cerró.
+{
+  const { modulo, llamadas, ctl, body } = await cargar({ config: { onlineEnabled: false, message: "Pausa", messageEn: "Back at 6 <b>pm</b>" } });
+  const idioma = current => {
+    window.ContinuumLanguage = { current };
+    document.dispatchEvent(new window.Event("continuum:language"));
+  };
+  await modulo.check();
+  assert.equal(body.textContent, "Pausa");
+  idioma("en");
+  assert.equal(body.textContent, "Back at 6 <b>pm</b>");
+  assert.equal(body.querySelector("b"), null, "el mensaje de la consola se trata como texto");
+  assert.equal(window.CONTINUUM.AppConfig.state.message, body.textContent);
+  assert.equal(modulo.evaluate({ onlineEnabled: false, messageEn: "x".repeat(300) }, 100).message.length, 200);
+  for (const messageEn of [null, 8, "", "   "]) {
+    assert.equal(modulo.evaluate({ ...ctl.config, messageEn }, 100).message, "Pausa", "sin traducción sigue disponible el mensaje original");
+  }
+  idioma("es");
+  assert.equal(body.textContent, "Pausa");
+  assert.deepEqual(llamadas, ["get appConfig/current", "disableNetwork"]);
+  ctl.config = { minBuild: 200, messageEn: "Update before Friday." };
+  idioma("en");
+  await modulo.check();
+  assert.equal(body.querySelector("p").textContent, "Update before Friday.");
+  assert.equal(body.querySelector("a").textContent, "Update");
+  assert.equal(body.querySelector("a").getAttribute("href"), "actualizar.en.html");
+  assert.equal(body.querySelector("button").textContent, "Continue offline");
+  body.querySelector("button").click();
+  idioma("es");
+  assert.equal(body.children.length, 0);
+  assert.equal(llamadas.filter(fn => fn === "get appConfig/current").length, 2);
+}
+
 // Fallos: sin red, sin sesión o sin permiso el juego sigue igual.
 {
   const caido = await cargar({ fallo: true, config: { onlineEnabled: false } });

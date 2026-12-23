@@ -1,0 +1,177 @@
+// Cambio en vivo en la interfaz real, incluidos los datos que la interfaz devuelve al juego.
+import assert from 'node:assert/strict';
+import { arrancarJuego } from './lib/dom.mjs';
+import { read } from './lib/comun.mjs';
+
+const w = arrancarJuego();
+const { document: d, CONTINUUM: CT, ContinuumLanguage: language } = w;
+const cifras = CT.Duelo.Cifras;
+const next = () => new Promise(resolve => setImmediate(resolve));
+const el = selector => {
+  const node = d.querySelector(selector);
+  assert.ok(node, selector);
+  return node;
+};
+const click = selector => el(selector).click();
+const switchTo = key => click('[data-language="' + key + '"]');
+const pairs = [
+  ['distances', '1.800 km', '1,800 km'], ['distances', '1,800 km', '1.800 km'],
+  ['countries', '1,2 millones de km²', '1.2 million km²'],
+  ['animals', '0,001 kg', '0.001 kg'], ['animals', '2,5 toneladas', '2.5 tonnes'],
+  ['lifespan', '18 meses', '18 months'], ['lifespan', '3 días', '3 days'],
+  ['languages', '93 millones', '93 million'], ['population', '47 mil', '47 thousand'],
+  ['speed', '30 m/s', '30 m/s'], ['history', '-44', '-44'], ['history', '1492', '1492']
+];
+
+try {
+  assert.equal(language.current, 'es');
+  const results = pairs.map(([key, text]) => cifras.leer(key, text));
+  assert.ok(results.every(Number.isFinite));
+  const gate = w.CONTINUUM_SPLASH.gate();
+  assert.equal(el('#splash-play').textContent, 'Jugar');
+  switchTo('en');
+  assert.equal(d.documentElement.lang, 'en');
+  assert.equal(el('#splash-play').textContent, 'Play');
+  assert.equal(el('#splash-guide').textContent, 'How to play');
+  assert.equal(el('link[rel=manifest]').getAttribute('href'), 'manifest.en.webmanifest');
+  assert.equal(w.localStorage.getItem('continuum-language-v1'), 'en');
+  assert.equal(el('[data-language=en]').getAttribute('aria-pressed'), 'true');
+  click('#splash-play');
+  await gate;
+  assert.equal(d.querySelector('#app-splash [data-language]'), null);
+
+  assert.deepEqual(pairs.map(([key, , text]) => cifras.leer(key, text)), results);
+  assert.equal(cifras.leer('animals', '2,5 kg'), 2.5);
+  for (const invalid of ['1,00,000 km', '3 years', '12 moons', '1.2.3', '-5 km']) {
+    assert.equal(cifras.leer('distances', invalid), null, invalid);
+  }
+  const berlin = CT.cards('distances').find(c => c.id === 11021);
+  assert.ok(cifras.acierto('distances', berlin, { respuesta: cifras.leer('distances', '1,800 km') }));
+  assert.ok(!cifras.acierto('distances', berlin, { respuesta: cifras.leer('distances', '1.800 km') }));
+
+  click('[data-settings-action=open]');
+  await next();
+  const note = el('#feedback-note');
+  note.value = 'Historia, Francia, Jugar. 1.800 km';
+  assert.match(note.placeholder, /What happened/);
+  const link = el('a[href^="privacidad"]');
+  assert.equal(link.getAttribute('href'), 'privacidad.en.html#arte');
+  const spanish = el('[data-language=es]');
+  spanish.focus();
+  switchTo('es');
+  assert.equal(d.activeElement, spanish);
+  assert.equal(el('#feedback-note'), note);
+  assert.equal(note.value, 'Historia, Francia, Jugar. 1.800 km');
+  assert.equal(link.getAttribute('href'), 'privacidad.html#arte');
+  assert.equal(el('link[rel=manifest]').getAttribute('href'), 'manifest.webmanifest');
+  assert.equal(el('[data-overlay=settings] h1').textContent, 'Ajustes');
+  switchTo('en');
+  let prompt;
+  w.confirm = text => { prompt = text; return false; };
+  click('[data-settings-action=reset-preferences]');
+  assert.match(prompt, /Reset appearance/);
+  click('[data-settings-action=close]');
+
+  const view = d.createElement('section');
+  view.innerHTML = cifras.campo('lifespan', 'example') +
+    '<p class="turn-name">0 aciertos</p><p class="score-copy"><b>Historia</b></p>' +
+    '<p id="starter-dialog-title"><strong>Francia</strong></p>' +
+    '<p id="players"><input value="Jugador 2"></p>' +
+    '<div class="table-seat empty"><small>Libre</small></div>' +
+    '<p data-bloqueo-desbloquear>Desbloquear</p><button data-unblock>Desbloquear</button>' +
+    '<details open><summary>Archivados (2)</summary></details>' +
+    '<article class="timeline-card card-flippable animal-timeline-card" data-id="11021">' +
+    '<div class="card-visual"><img class="animal-card-art"></div><div class="card-content">' +
+    '<h3></h3><span class="year">1.869 km</span><p></p></div></article>';
+  view.querySelector('h3').textContent = berlin.title;
+  view.querySelector('.card-content p').textContent = berlin.detail;
+  el('#app').append(view);
+  await next();
+  assert.equal(el('.score-copy b').textContent, 'Historia');
+  assert.equal(el('#starter-dialog-title strong').textContent, 'Francia');
+  assert.equal(el('.table-seat.empty small').textContent, 'Available');
+  assert.equal(language.t('Gana Historia'), 'Historia wins');
+  assert.equal(language.t('Turno de Historia, vuelta 1'), 'Historia’s turn, round 1');
+  assert.equal(language.t('Colocar entre «Francia» y «España»'), 'Place between ‘France’ and ‘Spain’');
+  assert.equal(language.t('Mesa de Francia · 3 retos · Sin tiempo'), 'Francia’s table · 3 challenges · No time limit');
+  assert.equal(el('#players input').value, 'Player 2');
+  assert.equal(language.playerValue(el('#players input')), 'Jugador 2');
+  assert.equal(el('[data-bloqueo-desbloquear]').textContent, 'Unlock');
+  assert.equal(el('[data-unblock]').textContent, 'Unblock');
+  assert.equal(el('.turn-name').textContent, '0 correct');
+  assert.equal(language.originalText(view.querySelector('summary')), 'Archivados (2)');
+  assert.equal(el('.card-content .year').textContent, '1,869 km');
+  click('.timeline-card');
+  await next();
+  assert.equal(el('.timeline-detail-value').textContent, '1,869 km');
+  assert.equal(el('.timeline-detail-modal h2').textContent, language.cardView(berlin).title);
+  click('[data-card-detail-close]');
+
+  const input = el('#example');
+  input.value = '1.5';
+  click('[data-cifra-unidad=meses]');
+  assert.equal(input.value, '1.5 months');
+  input.setSelectionRange(1, 3);
+  const before = cifras.leer('lifespan', input.value);
+  language.set('es');
+  assert.equal(cifras.leer('lifespan', input.value), before);
+  assert.equal(input.value, '1,5 meses');
+  assert.equal(el('#players input').value, 'Jugador 2');
+  assert.equal(el('.turn-name').textContent, '0 aciertos');
+  assert.equal(el('.card-content .year').textContent, '1.869 km');
+  language.set('en');
+  assert.equal(input.value, '1.5 months');
+  assert.deepEqual([input.selectionStart, input.selectionEnd], [1, 3]);
+  assert.equal(cifras.leer('lifespan', input.value), before);
+  assert.equal(el('.card-content .year').textContent, '1,869 km');
+  // El manifiesto de instalación sólo cambia de idioma y descripción.
+  const manifest = JSON.parse(read('manifest.webmanifest'));
+  const english = JSON.parse(read('manifest.en.webmanifest'));
+  assert.deepEqual(english, { ...manifest, lang: 'en-GB', description: english.description });
+  assert.equal(english.description, d.querySelector('meta[name=description]').content + '.');
+
+  const sw = read('service-worker-258.js');
+  const pages = ['privacidad', 'terminos', 'aviso-legal', 'borrar-cuenta', 'soporte', 'licencias'];
+  for (const page of [...pages, 'descargar', 'invitation', 'actualizar']) {
+    const file = page + '.en.html';
+    const html = read(file);
+    assert.match(html, /<html lang="en"/, file);
+    if (pages.includes(page)) assert.ok(sw.includes('"./' + file + '"'), file);
+    for (const [, path, anchor] of html.matchAll(/href="([a-z.-]+\.html)(?:#([^"]+))?"/g)) {
+      const target = read(path);
+      if (anchor) assert.ok(target.includes('id="' + anchor + '"'), file + ' → ' + path + '#' + anchor);
+    }
+  }
+
+  // Cambiar dos veces de idioma con una colocación pendiente no debe
+  // reconstruir la mano ni perder el hueco, la jugada o sus manejadores.
+  view.remove();
+  CT.ModeHubs.open('hub-solo');
+  click('[data-inline-route=collections]');
+  click('[data-block=historia]');
+  click('[data-mode=history]');
+  click('[data-action=start-free]');
+  await next();
+  d.querySelector('[data-game-splash]')?.click();
+  click('[data-action=solo-place]');
+  await next();
+  const place = el('[data-action=confirm-place]');
+  const hand = el('.hand-card');
+  const save = () => w.localStorage.getItem('hilo-solo-history-v1');
+  const pending = save();
+  assert.ok(pending);
+  for (const key of ['es', 'en']) {
+    language.set(key);
+    await next();
+    assert.equal(el('[data-action=confirm-place]'), place);
+    assert.equal(el('.hand-card'), hand);
+    assert.match(place.textContent, key === 'es' ? /Colocar carta/ : /Place card/);
+    assert.equal(save(), pending);
+  }
+  place.click();
+  await next();
+  assert.notEqual(save(), pending);
+  console.log('Portada, ajustes, alias, accesibilidad, ampliación de carta y cifras bilingües OK');
+} finally {
+  w.close();
+}

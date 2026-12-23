@@ -17,7 +17,7 @@ if (plataformas[2] === "true") assert.ok(fs.existsSync(new URL("../android/app/g
 // js/nube/push.js importa Firebase desde internet: se sustituyen los import por piezas falsas para ejecutarlo aquí.
 const fuente = read("js/nube/push.js")
   .replace(/^import \{ auth, db \} from '\.\/firebase-client\.js';$/m, "const auth = {}, db = {};")
-  .replace(/^import \{[^}]*\} from '(?:\.\.\/)+vendor\/firebase\/[^']*';$/m, "const doc = (...ruta) => ruta.slice(1).join('/'), serverTimestamp = () => 0, setDoc = async ruta => firestore.push(['set', ruta]), deleteDoc = async ruta => firestore.push(['delete', ruta]);");
+  .replace(/^import \{[^}]*\} from '(?:\.\.\/)+vendor\/firebase\/[^']*';$/m, "const doc = (...ruta) => ruta.slice(1).join('/'), serverTimestamp = () => 0, setDoc = async (ruta, data) => firestore.push(['set', ruta, data]), deleteDoc = async ruta => firestore.push(['delete', ruta]);");
 assert.ok(!/^import /m.test(fuente), "el test debe poder sustituir todos los import de js/nube/push.js");
 
 // El puente nativo de Capacitor no define `registerPlugin`: si un día lo hiciera, esta prueba avisa de que cambió.
@@ -146,6 +146,16 @@ for (const accion of ["start", "ask"]) {
   assert.match(avisos.avisosReto(ahora, { lastDay: "2026-12-13", streak: 1, days: { "2026-12-13": {} } })[0].body, /racha de 1 día\./);
   assert.equal(hora(avisos.avisosReto(new Date(2026, 11, 14, 21), {})[0]), "2026-12-15 9:00");
   assert.equal(avisos.avisosReto(new Date(2026, 11, 14, 7), {}).length, 14, "antes de las 9:00 entran los dos de hoy");
+  window.ContinuumLanguage = { current: "en" };
+  const ingles = avisos.avisosReto(ahora, registro);
+  const entrega = ({ title, body, ...resto }) => resto;
+  assert.deepEqual(ingles.map(entrega), lista.map(entrega), "el idioma no cambia horarios, sonidos, identificadores ni acciones");
+  assert.equal(ingles[0].title, "New Daily Challenge");
+  assert.match(ingles[0].body, /surprise deck/);
+  assert.match(ingles[1].body, /5-day streak/);
+  assert.doesNotMatch(ingles[3].body, /streak/);
+  assert.match(avisos.avisosReto(ahora, { lastDay: "2026-12-13", streak: 1, days: { "2026-12-13": {} } })[0].body, /1-day streak/);
+  window.ContinuumLanguage.current = "es";
   // Programar: cancela los suyos y programa; con el interruptor apagado, solo cancela.
   await avisos.programaReto();
   assert.ok(programados.length >= 12);
@@ -175,13 +185,45 @@ for (const accion of ["start", "ask"]) {
   if (registro) {
     registro({ value: "tok-123456789" });
     await new Promise(r => setTimeout(r, 0));
-    assert.deepEqual(firestore.at(-1), ["set", "playerProfiles/u1/pushTokens/tok-123456789"]);
+    const esperado = ["set", "playerProfiles/u1/pushTokens/tok-123456789", { token: "tok-123456789", platform: "ios", updatedAt: 0, language: "es" }];
+    assert.deepEqual(firestore.at(-1), esperado);
     await avisos.cambia("duelos", false);
     assert.deepEqual(firestore.at(-1), ["delete", "playerProfiles/u1/pushTokens/tok-123456789"], "apagar los duelos borra el token");
     await avisos.cambia("duelos", true);
-    assert.deepEqual(firestore.at(-1), ["set", "playerProfiles/u1/pushTokens/tok-123456789"], "encenderlos lo vuelve a guardar");
+    assert.deepEqual(firestore.at(-1), esperado, "encenderlos lo vuelve a guardar");
   }
   assert.ok(registro, "el registro del token llega por el oyente «registration»");
+}
+// Al cambiar de idioma se actualizan los avisos ya autorizados, sin pedir permiso ni registrar de nuevo.
+{
+  globalThis.document = new EventTarget();
+  const { avisos, llamadas, programados } = await modulo({ ios: true, android: false }, "granted");
+  new Function("window", read("js/jugador/reto-diario.js"))(window);
+  window.CONTINUUM.Accounts = { user: { uid: "u1" } };
+  const idioma = current => {
+    window.ContinuumLanguage = { current };
+    document.dispatchEvent(new Event("continuum:language"));
+  };
+  await avisos.start();
+  globalThis.__registro({ value: "tok-123456789" });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  programados.length = firestore.length = 0;
+  idioma("en");
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(firestore.at(-1)[2].language, "en");
+  assert.ok(programados.length >= 12 && programados.every(aviso => /Daily Challenge/.test(aviso.title)));
+  idioma("es"); idioma("en"); // Ni siquiera hay que esperar la confirmación de la escritura anterior.
+  assert.deepEqual(firestore.map(([, , data]) => data.language), ["en", "es", "en"]);
+  await avisos.cambia("duelos", false);
+  await avisos.cambia("reto", false);
+  programados.length = firestore.length = 0;
+  idioma("es");
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(firestore, [], "los duelos apagados no se vuelven a activar");
+  assert.deepEqual(programados, [], "el reto apagado no se vuelve a activar");
+  assert.equal(llamadas.filter(nombre => nombre === "register").length, 1);
+  assert.ok(!llamadas.includes("requestPermissions"));
+  delete globalThis.document;
 }
 
 console.log("Avisos push del móvil: interruptor por plataforma, pregunta tras el ranking, «Ahora no» respetado, permiso al entrar en un duelo, avisos del reto diario e interruptores: OK");

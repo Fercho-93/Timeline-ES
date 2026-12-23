@@ -3,7 +3,7 @@
 // pausar las partidas por internet unas horas (`onlineEnabled: false`) sin tocar el modo sin conexión.
 // Si no se puede leer (sin red, documento ausente, reglas aún sin publicar) el juego sigue como siempre.
 // Campos: minBuild (entero, el número de CT.APP_VERSION), onlineEnabled (false pausa), message (texto
-// opcional, hasta 200 caracteres) y updateUrl (enlace https a la tienda, opcional).
+// opcional, hasta 200 caracteres), messageEn (su traducción opcional) y updateUrl (enlace https a la tienda, opcional).
 // También corta la conexión de quien declara tener menos de 14 años sin permiso (edad.js): modo «minor».
 import { auth, db } from './firebase-client.js';
 import { doc, getDocFromServer, disableNetwork, enableNetwork } from '../../vendor/firebase/firebase-firestore.js';
@@ -12,6 +12,7 @@ const CT = window.CONTINUUM;
 const CHECK_EVERY = 5 * 60 * 1000;
 const TIMEOUT = 5000;
 let started = false, offline = false, lastCheck = 0, current = { mode: 'ok' }, minorDismissed = false;
+const local = (es, en) => window.ContinuumLanguage?.current === 'en' ? en : es;
 
 // `continuum-v749` → 749. Sin número reconocible devuelve 0 y nunca se pide actualizar.
 export const buildOf = version => { const match = /-v(\d+)$/.exec(String(version || '')); return match ? Number(match[1]) : 0; };
@@ -19,11 +20,13 @@ export const buildOf = version => { const match = /-v(\d+)$/.exec(String(version
 // Qué hay que hacer con una configuración leída: seguir (ok), pedir actualizar (update) o pausar el online (paused).
 export function evaluate(config, build) {
   if (!config || typeof config !== 'object') return { mode: 'ok' };
-  const message = typeof config.message === 'string' ? config.message.slice(0, 200) : '';
+  const es = typeof config.message === 'string' ? config.message.slice(0, 200) : '';
+  const en = typeof config.messageEn === 'string' ? config.messageEn.slice(0, 200) : '';
   const url = typeof config.updateUrl === 'string' && /^https:\/\//.test(config.updateUrl) ? config.updateUrl : '';
-  if (Number.isInteger(config.minBuild) && build > 0 && build < config.minBuild) return { mode: 'update', message, url };
-  if (config.onlineEnabled === false) return { mode: 'paused', message, url: '' };
-  return { mode: 'ok' };
+  const update = Number.isInteger(config.minBuild) && build > 0 && build < config.minBuild;
+  if (!update && config.onlineEnabled !== false) return { mode: 'ok' };
+  // Sin traducción se conserva el aviso original, que puede contener instrucciones concretas.
+  return { mode: update ? 'update' : 'paused', get message() { return local(es, en.trim() ? en : es); }, url: update ? url : '' };
 }
 
 const limit = (promise, ms = TIMEOUT) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), ms))]);
@@ -62,10 +65,11 @@ function show(state) {
     box.className = 'app-config-minor';
     box.setAttribute('role', 'status');
     const text = document.createElement('p');
-    text.textContent = 'Sin el permiso de tu madre, padre o tutor, Continuum funciona sin conexión: sin partidas online ni ranking, y tu progreso se guarda solo en este dispositivo.';
-    const allow = document.createElement('button'); allow.type = 'button'; allow.textContent = 'Ya tengo su permiso';
+    text.textContent = local('Sin el permiso de tu madre, padre o tutor, Continuum funciona sin conexión: sin partidas online ni ranking, y tu progreso se guarda solo en este dispositivo.',
+      'Without permission from a parent or guardian, you can only play Continuum offline. Online games and the leaderboard are unavailable, and your progress is saved only on this device.');
+    const allow = document.createElement('button'); allow.type = 'button'; allow.textContent = local('Ya tengo su permiso', 'I have permission now');
     allow.onclick = () => { CT.Edad?.fijar?.('permiso'); };
-    const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'Entendido';
+    const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = local('Entendido', 'Got it');
     ok.onclick = () => { minorDismissed = true; box.remove(); };
     box.append(text, allow, ok);
     document.body.append(box);
@@ -75,7 +79,9 @@ function show(state) {
     const banner = document.createElement('div');
     banner.className = 'app-config-banner';
     banner.setAttribute('role', 'status');
-    banner.textContent = state.message || 'Las partidas por internet están en pausa un rato. El modo sin conexión funciona con normalidad.';
+    if (state.message) banner.setAttribute('translate', 'no');
+    banner.textContent = state.message || local('Las partidas por internet están en pausa un rato. El modo sin conexión funciona con normalidad.',
+      'Online play is temporarily paused. You can still play offline as usual.');
     document.body.append(banner);
     return;
   }
@@ -87,23 +93,31 @@ function show(state) {
   overlay.setAttribute('aria-labelledby', 'app-config-title');
   const card = document.createElement('div');
   card.className = 'app-config-card';
-  const title = document.createElement('h2'); title.id = 'app-config-title'; title.textContent = 'Hay una versión nueva de Continuum';
+  const title = document.createElement('h2'); title.id = 'app-config-title'; title.textContent = local('Hay una versión nueva de Continuum', 'A new version of Continuum is available');
   const text = document.createElement('p');
-  text.textContent = state.message || (native ? 'Esta versión ya no puede conectarse. Actualiza desde la tienda de aplicaciones para volver a jugar con otras personas.' : 'Esta versión ya no puede conectarse. Actualiza para volver a jugar con otras personas.');
+  if (state.message) text.setAttribute('translate', 'no');
+  text.textContent = state.message || (native
+    ? local('Esta versión ya no puede conectarse. Actualiza desde la tienda de aplicaciones para volver a jugar con otras personas.', 'This version can no longer connect. Update the game from your app store to play with others again.')
+    : local('Esta versión ya no puede conectarse. Actualiza para volver a jugar con otras personas.', 'This version can no longer connect. Update the game to play with others again.'));
   card.append(title, text);
-  const href = state.url || (native ? '' : 'actualizar.html');
+  const href = state.url || (native ? '' : local('actualizar.html', 'actualizar.en.html'));
   if (href) {
-    const link = document.createElement('a'); link.href = href; link.textContent = 'Actualizar';
+    const link = document.createElement('a'); link.href = href; link.textContent = local('Actualizar', 'Update');
     if (state.url) { link.target = '_blank'; link.rel = 'noopener'; }
     card.append(link);
   }
-  const later = document.createElement('button'); later.type = 'button'; later.textContent = 'Seguir sin conexión';
+  const later = document.createElement('button'); later.type = 'button'; later.textContent = local('Seguir sin conexión', 'Continue offline');
   later.onclick = () => overlay.remove();
   card.append(later);
   overlay.append(card);
   document.body.append(overlay);
   (card.querySelector('a') || later).focus();
 }
+
+// Cambiar el idioma no abre la red ni vuelve a mostrar un cartel que ya se cerró.
+globalThis.document?.addEventListener('continuum:language', () => {
+  if (document.querySelector('.app-config-banner,.app-config-update,.app-config-minor')) show(current);
+});
 
 async function setNetwork(enabled) {
   try { await (enabled ? enableNetwork(db) : disableNetwork(db)); offline = !enabled; } catch { /* sin efecto: el juego sigue */ }

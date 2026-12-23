@@ -147,6 +147,9 @@
       guide.className = 'splash-guide';
       guide.textContent = 'Ver cómo se juega';
       actions.append(button, guide);
+      if (window.ContinuumLanguage?.picker) {
+        el.insertAdjacentHTML('beforeend', window.ContinuumLanguage.picker());
+      }
       const elapsed = performance.now() - introStart;
       actions.style.animationDelay = `${Math.max(0, 5000 - elapsed)}ms`;
       el.append(actions);
@@ -157,12 +160,16 @@
       if (entered) return;
       entered = true;
       actions?.remove();
+      el.querySelector('.language-picker')?.remove();
       el.classList.remove('splash-gate');
       resolve();
     };
     button.addEventListener('click', enter, { once: true });
     document.getElementById('splash-guide')?.addEventListener('click', () => verVideo(el));
     try { button.focus({ preventScroll: true }); } catch { /* Sin foco también se pulsa. */ }
+  });
+  document.addEventListener('continuum:language', () => {
+    if (splash()?.classList.contains('splash-gate')) window.requestAnimationFrame?.(encaja);
   });
   // La guía en vídeo, a pantalla completa sobre la portada. No entra en el juego: al terminar
   // (o al cerrarla) se vuelve a la portada, con «Jugar» esperando.

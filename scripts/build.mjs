@@ -18,7 +18,7 @@ const dist = path.join(root, "dist");
 // Se añaden las páginas que no pasan por el service worker (la invitación y
 // «Actualizar Continuum», con sus scripts) y las carpetas enteras de imágenes
 // y bibliotecas, que incluyen lo que se pide bajo demanda.
-const EXTRA = ["invitation.html", "js/online/invitation.js", "actualizar.html", "js/arranque/actualizar.js"];
+const EXTRA = ["invitation.html", "invitation.en.html", "js/online/invitation.js", "actualizar.html", "actualizar.en.html", "js/arranque/actualizar.js"];
 const DIRS = ["assets", "vendor"];
 
 async function build() {

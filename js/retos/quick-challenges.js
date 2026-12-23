@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   const CT = window.CONTINUUM, E = CT.QuickEngine, esc = CT.escapeHtml;
+  const confirmMessage = text => window.confirm(window.ContinuumLanguage?.t(text) ?? text);
   const KEY = 'continuum-quick-challenges-v1';
   // El reto diario se guarda aparte: antes compartía hueco con las demás partidas y empezar una en un solo móvil
   // (o una partida libre) borraba un reto diario a medias.
@@ -938,7 +939,7 @@
       return true;
     }
     if(action==='accept-invite'){const code=previewCode;await openRoom(paint,code,backTo);return true;}
-    if(action==='decline-invite'){const code=previewCode;if(!window.confirm('¿Rechazar este reto? Se cerrará el duelo y a quien te retó le saldrá cancelado.'))return true;await declineInvite(code);previewCode=null;toEntry();return true;}
+    if(action==='decline-invite'){const code=previewCode;if(!confirmMessage('¿Rechazar este reto? Se cerrará el duelo y a quien te retó le saldrá cancelado.'))return true;await declineInvite(code);previewCode=null;toEntry();return true;}
     if(action==='back-invite'){previewCode=null;toEntry();return true;}
     if(action==='share-room'){
       const url=roomUrl(connection.code),esperando=!!(room&&state&&page==='game'&&room.members.length<state.players.length);
@@ -983,7 +984,8 @@
     }
     return `<span class="field-label">Quién empieza</span>${CT.StarterPresentation.drawButton('data-quick="draw-starter"')}`;
   }
-  const quickNames = () => [...app().querySelectorAll('[data-quick-name]')].map(el => el.value.trim());
+  const playerValue = input => window.ContinuumLanguage?.playerValue(input) ?? input.value;
+  const quickNames = () => [...app().querySelectorAll('[data-quick-name]')].map(el => playerValue(el).trim());
   function refreshStarterField() {const box = app().querySelector('.quick-starter-field'); if (box) box.innerHTML = starterFieldMarkup(quickNames());}
   function beginStarter(names) {
     const modeKey = CT.shuffle(CT.Tournament.modes())[0];
@@ -1530,7 +1532,7 @@
     const formatActions=['live-room','formats','leave-public','share-duel','create-room','join-room','start-room','room-starter-draw','room-starter-guess','share-room','qr-room','qr-signal','scan-code','scan-answer','share-signal','invite-peer','accept-answer','reconnect','duels-list','rematch-room','accept-invite','decline-invite','back-invite'];
     if(formatActions.includes(action)){target.disabled=true;Promise.resolve(formatAction(action)).catch(errorNotice).finally(()=>{if(target.isConnected)target.disabled=false;});return;}
     if (action === 'add-player' || action === 'remove-player') {
-      const names = [...app().querySelectorAll('[data-quick-name]')].map(el => el.value);
+      const names = [...app().querySelectorAll('[data-quick-name]')].map(playerValue);
       if (action === 'add-player' && names.length < MAX_FRIENDS) names.push(`Jugador ${names.length + 1}`);
       else if (action === 'remove-player' && names.length > 2) names.splice(Number(target.dataset.index), 1);
       app().querySelector('#quick-names').innerHTML = nameFields(names.length, names);
@@ -1538,7 +1540,7 @@
       refreshStarterField();
       app().querySelector(`#quick-name-${names.length - 1}`)?.focus(); return;
     }
-    if (action === 'resign') {CT.closeDialog(); if (window.confirm('¿Rendirte? Tu rival ganará este duelo y se quedará en el historial.')) void networkAction({type: 'resign'}); return;}
+    if (action === 'resign') {CT.closeDialog(); if (confirmMessage('¿Rendirte? Tu rival ganará este duelo y se quedará en el historial.')) void networkAction({type: 'resign'}); return;}
     if (action === 'menu') {menu(); return;}
     if (action === 'close-menu') {CT.closeDialog(); return;}
     if (action === 'guide') {guide(); return;}
@@ -1572,7 +1574,7 @@
     if (action === 'starter-back') {starterClose(); return;}
     if (action === 'draw-starter') {const n = quickNames(); if (n.length < 2 || n.some(x => !x) || new Set(n.map(x => x.toLocaleLowerCase('es'))).size !== n.length) {app().querySelector('#quick-error').textContent = 'Escribe nombres diferentes para cada participante.'; return;} starter = null; beginStarter(n); return;}
     if (action === 'start') {
-      const names = [...app().querySelectorAll('[data-quick-name]')].map(el => el.value.trim());
+      const names = quickNames();
       if (names.some(n => !n) || new Set(names.map(n => n.toLocaleLowerCase('es'))).size !== names.length) {
         app().querySelector('#quick-error').textContent = 'Escribe nombres diferentes para cada participante.'; return;
       }

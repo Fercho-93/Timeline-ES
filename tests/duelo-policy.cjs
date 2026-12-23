@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
-const { DAY, lifecycle, movementMessage, quickDuelMessages } = require('../functions/duel-policy');
+const { DAY, lifecycle, movementMessage, quickDuelMessages, quickReminder, invitationMessage, reminderMessage } = require('../functions/duel-policy');
+const { sendDuelPush } = require('../functions/duel-push');
 const start = 1700000000000;
 const game = { status: 'playing', turnUid: 'a', turnIndex: 2, updatedAt: { seconds: start / 1000 } };
 assert.equal(lifecycle(game, start + DAY - 1), null);
@@ -22,6 +23,15 @@ assert.equal(movementMessage(game, { ...game, turnUid: 'b' }).recipient, 'b');
   assert.equal(theirs.recipient, 'a'); assert.doesNotMatch(theirs.body, /Te toca/);
   const mine = movementMessage(open, { ...taken, turnUid: 'a' });
   assert.equal(mine.recipient, 'a'); assert.match(mine.body, /Te toca/);
+  assert.match(mine.en.body, /your turn/); assert.match(theirs.en.body, /their turn/);
+  assert.match(movementMessage(taken, { ...taken, turnUid: 'b' }).en.title, /Your turn/);
+  const invitation = invitationMessage({ ...open, invitedUid: 'b', players: { a: { alias: 'Núria' } } });
+  assert.equal(invitation.recipient, 'b');
+  assert.equal(invitation.body, 'Núria te invita a un duelo. Acéptalo desde tu perfil.');
+  assert.match(invitation.en.body, /^Núria .*profile/);
+  assert.match(invitationMessage(open).en.body, /^Someone/);
+  assert.match(reminderMessage({ recipient: 'a', waiting: true }).en.body, /invitation/);
+  assert.match(reminderMessage({ recipient: 'a', waiting: false }).en.body, /your turn/);
 }
 // Fin del duelo: avisa a quien no hizo la última jugada, con el resultado; rendición: a quien no se rindió.
 {
@@ -32,6 +42,10 @@ assert.equal(movementMessage(game, { ...game, turnUid: 'b' }).recipient, 'b');
   assert.match(movementMessage(duel, { ...duel, scores: { a: 4, b: 4 }, status: 'finished', turnUid: null }).body, /empatado/);
   const gaveUp = movementMessage(duel, { ...duel, status: 'resigned', turnUid: null, closedBy: 'b', winnerUid: 'a' });
   assert.equal(gaveUp.recipient, 'a'); assert.equal(gaveUp.title, 'Tu rival se ha rendido');
+  assert.match(gaveUp.en.title, /resigned/);
+  assert.match(end.en.body, /You won!/);
+  assert.match(movementMessage({ ...duel, turnUid: 'b' }, { ...duel, status: 'finished', turnUid: null }).en.body, /opponent won/);
+  assert.match(movementMessage(duel, { ...duel, scores: { a: 4, b: 4 }, status: 'finished', turnUid: null }).en.body, /draw/);
   // Cancelar una invitación (waiting → cancelled) no avisa; un duelo ya terminado tampoco vuelve a avisar.
   assert.equal(movementMessage({ ...duel, status: 'waiting', turnUid: null }, { ...duel, status: 'cancelled', turnUid: null, closedBy: 'a' }), null);
   assert.equal(movementMessage({ ...duel, status: 'finished', turnUid: null }, { ...duel, status: 'finished', turnUid: null, remindedAt: 1 }), null);
@@ -70,6 +84,19 @@ assert.equal(movementMessage(game, { ...game, turnUid: 'b' }).recipient, 'b');
   assert.deepEqual(quickDuelMessages({ ...group, actor: 'g', phase: 'result' }, { ...group, phase: 'finished' }).map(m => m.recipient), ['h', 'i']);
   const free = { ...group, members: ['h', 'g'], names: ['Ana', 'Luis'] };
   assert.doesNotMatch(quickDuelMessage({ ...free, actor: 'g' }, free).title, /Te toca/);
+  assert.match(challenge.en.body, /^Ana .*Your duels/);
+  assert.match(accepted.en.body, /^Luis/);
+  assert.doesNotMatch(accepted.en.body, /your turn/);
+  assert.match(quickDuelMessage(sent, { ...room, invitedUid: 'g' }).en.body, /your turn/);
+  assert.match(quickDuelMessage(room, { ...room, actor: 'g' }).en.body, /your turn/);
+  assert.match(quickDuelMessage(room, { ...room, actor: 'g', phase: 'round-end' }).en.body, /deck/);
+  assert.doesNotMatch(quickDuelMessage({ ...free, actor: 'g' }, free).en.title, /Your turn/);
+  assert.match(lastByHost.en.body, /last card/);
+  assert.match(hostGaveUp.en.title, /resigned/);
+  const reminder = state => quickReminder({ ...state, revision: 1, updatedAt: game.updatedAt }, start + DAY);
+  assert.match(reminder(sent).en.body, /^Ana .*Your duels/);
+  assert.match(reminder(room).en.body, /^Luis is waiting/);
+  assert.match(reminder(group).en.body, /other players/);
   assert.deepEqual(quickDuelMessages(room, { ...room, actor: 'g', matchmaking: 'public' }), []);
 }
 
@@ -111,6 +138,35 @@ const sample = () => ({
   reciente: duel('playing', 0.5), terminado: duel('finished', 10), invitacion: duel('waiting', 2.5, { turnUid: null, invitedUid: 'b' }),
 });
 (async () => {
+  // Móviles en dos idiomas de una cuenta, incluidos los tokens antiguos. Se borra solo la referencia
+  // inválida del lote correspondiente, también al superar el máximo de 500 de FCM.
+  {
+    const sent = [], deleted = [];
+    const device = (token, language) => ({ data: () => ({ token, language }), ref: { delete: async () => deleted.push(token) } });
+    const devices = [device('old'), device('en', 'en'), device('es', 'es'), device(null), device('other', 'fr')];
+    for (let i = 0; i < 500; i++) devices.push(device('en' + i, 'en'));
+    const messaging = { sendEachForMulticast: async payload => {
+      sent.push(payload);
+      return { responses: payload.tokens.map(t => ['es', 'en499'].includes(t) ? { error: { code: 'messaging/invalid-registration-token' } } : {}) };
+    } };
+    const message = movementMessage(game, { ...game, turnUid: 'b' }), data = { type: 'turn-duel', duelId: 'ABC' };
+    await sendDuelPush(messaging, devices, message, data);
+    assert.deepEqual(sent.map(s => s.tokens.length).sort((a, b) => a - b), [1, 3, 500]);
+    assert.deepEqual(deleted.sort(), ['en499', 'es']);
+    assert.deepEqual(sent.flatMap(s => s.tokens).sort(), devices.map(d => d.data().token).filter(Boolean).sort());
+    for (const batch of sent) {
+      assert.deepEqual(batch.data, data);
+      assert.equal(batch.apns.payload.aps.sound, 'default');
+      for (const token of batch.tokens) assert.deepEqual(batch.notification, token.startsWith('en') ? message.en : { title: message.title, body: message.body });
+    }
+    let englishSent = false;
+    await assert.rejects(sendDuelPush({ sendEachForMulticast: async payload => {
+      if (payload.tokens.includes('old')) throw Error('fallo');
+      englishSent = true;
+      return { responses: [{}] };
+    } }, devices.slice(0, 2), message, data), /fallo/);
+    assert.ok(englishSent, 'si un envío falla se intenta igualmente el del otro idioma');
+  }
   // Lo que lee el repaso basta para decidir: con solo esos campos, lifecycle dice lo mismo que con el duelo entero.
   for (const game of Object.values(sample())) {
     const only = Object.fromEntries(FIELDS.filter(f => f in game).map(f => [f, game[f]]));

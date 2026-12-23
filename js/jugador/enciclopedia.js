@@ -21,7 +21,8 @@
 
   function matches(modeKey, card, query) {
     if (!query) return true;
-    const texto = normalize(`${card.title} ${description(card)} ${card.source || ""}`);
+    const copy = window.ContinuumLanguage?.cardView?.(card);
+    const texto = normalize(`${copy?.title || card.title} ${copy?.hidden || description(card)} ${card.source || ""}`);
     return texto.includes(query);
   }
 
@@ -36,7 +37,12 @@
       .filter(card => !vistas || (!!CT.cardArt(modeKey, card) && vistas.has(card.id) === (lock === "seen")))
       .filter(card => matches(modeKey, card, q))
       .slice()
-      .sort((a, b) => a.title.localeCompare(b.title, "es"));
+      .sort((a, b) => {
+        const lang = window.ContinuumLanguage;
+        return lang?.current === 'en'
+          ? (lang.cardView(a)?.title || a.title).localeCompare(lang.cardView(b)?.title || b.title, 'en')
+          : a.title.localeCompare(b.title, "es");
+      });
   }
 
   // Qué cartas tienen la lámina a la vista. Se pide una vez por pantalla y se pasa a cada

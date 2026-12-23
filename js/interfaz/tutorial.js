@@ -642,7 +642,7 @@
       const scene = list[index];
       // La escena anterior se disuelve mientras entra la nueva, como un fundido de vídeo.
       if (fade && stage.childElementCount && !instant) {
-        fade.innerHTML = stage.innerHTML;
+        fade.innerHTML = window.ContinuumLanguage?.current === 'en' ? window.ContinuumLanguage.originalClone(stage).innerHTML : stage.innerHTML;
         fade.querySelectorAll(".tv-flyer").forEach(el => el.remove());
         fade.classList.remove("is-out"); void fade.offsetWidth; fade.classList.add("is-out");
         later(() => { fade.innerHTML = ""; fade.classList.remove("is-out"); }, 450);

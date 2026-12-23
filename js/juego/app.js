@@ -43,6 +43,7 @@
   // Las modalidades, sus ejes y los ayudantes que comparte con el modo de varios
   // móviles están en modes.js, para declararlos una sola vez.
   const CT = window.CONTINUUM;
+  const confirmMessage = text => window.confirm(window.ContinuumLanguage?.t(text) ?? text);
   const turnDuelReady = import('../online/duelo-turnos.js').catch(() => null);
   const pushReady = import('../nube/push.js').catch(() => null);
   const appConfigReady = import('../nube/app-config.js').catch(() => null);
@@ -898,7 +899,10 @@
       const html = CT.TurnDuel.profileMarkup(partidas, quick).replace(/^<h2>Tus duelos<\/h2>/, "");
       if (html === duelsShown.html && box === duelsShown.box) return;
       duelsShown = { box, html };
-      const title = d => d.querySelector("summary")?.textContent.replace(/\d+/g, "").trim();
+      const title = d => {
+        const summary = d.querySelector("summary");
+        return (window.ContinuumLanguage?.originalText(summary) ?? summary?.textContent)?.replace(/\d+/g, "").trim();
+      };
       const open = new Set([...box.querySelectorAll("details[open]")].map(title));
       box.innerHTML = html;
       box.querySelectorAll("details").forEach(d => { if (open.has(title(d))) d.open = true; });
@@ -958,8 +962,15 @@
   // «algo ha fallado» de más abajo como en el botón de comentarios de Ajustes, para no
   // mantener dos formatos distintos del mismo informe.
   function buildDiagnostics(extra = "") {
-    const version = CT.APP_VERSION || "sin instalar";
-    const lineas = [
+    const english = window.ContinuumLanguage?.current === "en";
+    const version = CT.APP_VERSION || (english ? "not installed" : "sin instalar");
+    const lineas = english ? [
+      `Continuum ${version}`,
+      `Screen: ${screen}`,
+      `Deck: ${selectedModeKey}`,
+      `Browser: ${navigator.userAgent}`,
+      `Time: ${new Date().toISOString()}`
+    ] : [
       `Continuum ${version}`,
       `Pantalla: ${screen}`,
       `Mazo: ${selectedModeKey}`,
@@ -1010,7 +1021,8 @@
       capa.querySelector('[data-crash-action="enviar"]').addEventListener("click", () => {
         const correo = CT.Deployment?.feedbackEmail;
         if (!correo) { capa.querySelector("details").open = true; textarea.select(); return; }
-        location.href = `mailto:${correo}?subject=${encodeURIComponent("Continuum: informe de fallo")}&body=${encodeURIComponent(detalle)}`;
+        const subject = window.ContinuumLanguage?.current === "en" ? "Continuum crash report" : "Continuum: informe de fallo";
+        location.href = `mailto:${correo}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(detalle)}`;
       });
       capa.querySelector('[data-crash-action="inicio"]').addEventListener("click", () => location.reload());
     } catch { /* sin documento donde pintar, no hay aviso posible */ }
@@ -1102,8 +1114,9 @@
   }
   const crownIcon = () => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4 3 5-6 5 6 4-3-2 10H5L3 8Z"/><path d="M5 21h14"/></svg>';
 
+  const playerValue = input => window.ContinuumLanguage?.playerValue(input) ?? input.value;
   function playerNames() {
-    return [...document.querySelectorAll("#players input")].map((input, i) => input.value.trim() || `Jugador ${i + 1}`);
+    return [...document.querySelectorAll("#players input")].map((input, i) => playerValue(input).trim() || `Jugador ${i + 1}`);
   }
 
   // El minijuego para decidir quién empieza: se saca una única carta del mazo elegido y,
@@ -1190,7 +1203,7 @@
   function renderRecentPlayers() {
     const host = document.getElementById("recent-players");
     if (!host || !CT.RecentPlayers) return;
-    const active = [...document.querySelectorAll("#players input")].map(input => input.value);
+    const active = [...document.querySelectorAll("#players input")].map(playerValue);
     const names = CT.RecentPlayers.available(active);
     host.hidden = !names.length;
     host.innerHTML = names.length ? `<div class="recent-players-head"><div><span class="recent-players-kicker">Vuelve a reunir a tu grupo</span><strong>Jugadores recientes</strong></div><button type="button" data-action="clear-recent-players">Borrar lista</button></div><div class="recent-player-list">${names.map(name => {
@@ -1218,7 +1231,7 @@
     cardsById = new Map(CT.cards(selectedModeKey).map(card => [card.id, card]));
     const inputs = [...document.querySelectorAll("#players input")];
     if (inputs.length < 2) return showToast("Se necesitan al menos 2 jugadores");
-    let names = inputs.map((input, i) => input.value.trim() || `Jugador ${i + 1}`);
+    let names = playerNames();
     CT.RecentPlayers?.remember(names);
     // Como en la sala online y en la de Wi-Fi, no se empieza sin el minijuego de quién
     // empieza: si todavía no se ha jugado (o la mesa ha cambiado desde entonces), se abre
@@ -1887,7 +1900,7 @@
   // partida, donde ver el mazo entero volvería trivial cualquier jugada pendiente.
   function enciclopediaView() {
     if (screen !== 'enciclopedia') {
-      encBackground = app.innerHTML;
+      encBackground = window.ContinuumLanguage?.current === 'en' ? window.ContinuumLanguage.originalClone(app).innerHTML : app.innerHTML;
       encBackgroundScreen = screen;
     }
     screen = "enciclopedia";
@@ -2284,8 +2297,9 @@
   // Los fallos de la última partida en solitario, para poder repasarlos aunque `solo`
   // ya se haya vaciado al terminar.
   let soloFailedForReview = [];
-  // El texto para compartir el reto diario, por la misma razón: se construye antes de
-  // vaciar `solo` y el botón de compartir vive en la pantalla siguiente.
+  // Capturar los datos antes de vaciar la partida. El texto se genera al pulsar
+  // Compartir, por si se ha cambiado de idioma en la pantalla de resultados.
+  const shareLater = (format, ...args) => () => format(...args);
   let lastShareText = null;
   // Lo mismo para el duelo: la invitación al crearlo, o el marcador al terminarlo.
   let lastDuelShare = null;
@@ -3286,7 +3300,7 @@
   function dailyEnd({ name, day, hits, total, sequence, best, streak, newPlates, achievements, failed }) {
     screen = "solo-end";
     soloFailedForReview = failed;
-    lastShareText = shareText(name, day, hits, total, sequence, streak);
+    lastShareText = shareLater(shareText, name, day, hits, total, sequence, streak);
     const fallosUnicos = new Set(failed.map(item => item.id)).size;
     paint(`<div class="shell">${header()}<section class="pass-screen"><div class="panel final-composition"><div class="eyebrow">Reto completado</div><h1 class="final-title" data-focus tabindex="-1">Tu resultado</h1>${finalMetrics(hits, hits === 1 ? "acierto" : "aciertos", best, "mejor marca", newPlates, achievements.length)}<p class="final-lead">Has colocado bien <strong>${hits}</strong> de ${total} cartas.</p>${logrosMarkup(achievements)}<div class="actions final-actions"><button class="btn btn-secondary" data-action="share-daily">Compartir resultado</button>${CT.Accounts?.ready ? `<button class="btn btn-secondary" data-account-action="ranking">Ver ranking</button>` : ""}${fallosUnicos ? `<button class="btn btn-ghost" data-action="review-solo">Ver lo que se falló (${fallosUnicos})</button>` : ""}<button class="btn btn-primary" data-action="home">Ir al inicio</button></div></div></section></div>`);
   }
@@ -3376,7 +3390,10 @@
     const faltan = Math.max(0, grupo - filas.length), arriba = filas[0].marca, cabeza = filas.filter(f => f.marca === arriba);
     const lista = `<ol class="duel-group-ranking">${filas.map(f => `<li${f.yo ? ' class="is-you"' : ""}><b>${escapeHtml(f.nombre)}</b> · ${f.marca} de ${total}</li>`).join("")}</ol>`;
     if (faltan) {
-      lastDuelShare = `${duelName()} te pasa el reto en Continuum · ${modeName}\nSois ${grupo}: juega las mismas cartas y pásaselo al siguiente.\n${CT.Duelo.enlace(payload)}`;
+      const sender = duelName(), link = CT.Duelo.enlace(payload);
+      lastDuelShare = () => window.ContinuumLanguage?.current === "en"
+        ? `${sender} has passed you a Continuum challenge · ${window.ContinuumLanguage.t(modeName)}\nThere are ${grupo} players. Play the same cards, then pass the challenge on to the next player.\n${link}`
+        : `${sender} te pasa el reto en Continuum · ${modeName}\nSois ${grupo}: juega las mismas cartas y pásaselo al siguiente.\n${link}`;
       return {
         icono: "🎯", eyebrow: previos.length ? "Pasa el reto" : "Reto listo",
         titular: `<strong>${mia}</strong> de ${total}.`,
@@ -3385,7 +3402,10 @@
       };
     }
     const gano = cabeza.length === 1 && cabeza[0].yo;
-    lastDuelShare = `Reto en Continuum · ${modeName}\n${filas.map((f, i) => `${i + 1}. ${f.yo ? duelName() : f.nombre} · ${f.marca}/${total}`).join("\n")}`;
+    const ranking = filas.map((f, i) => `${i + 1}. ${f.yo ? duelName() : f.nombre} · ${f.marca}/${total}`).join("\n");
+    lastDuelShare = () => window.ContinuumLanguage?.current === "en"
+      ? `Continuum challenge · ${window.ContinuumLanguage.t(modeName)}\n${ranking}`
+      : `Reto en Continuum · ${modeName}\n${ranking}`;
     return {
       icono: gano ? "🏆" : cabeza.length > 1 && cabeza.some(f => f.yo) ? "🤝" : "🎯",
       eyebrow: gano ? "Has ganado" : cabeza.length > 1 ? "Empate en cabeza" : `Gana ${escapeHtml(cabeza[0].nombre)}`,
@@ -3407,7 +3427,7 @@
     if (grupo > 2) return cierreGrupo({ grupo, previos, mia: mio.hits, total, modeName: mode.name, payload });
 
     if (!rival) {
-      lastDuelShare = CT.Duelo.invitacion({ modeName: mode.name, nombre: duelName(), hits: mio.hits, total, payload, ms: Number(partida.duelo.ms) || 0 });
+      lastDuelShare = shareLater(CT.Duelo.invitacion, { modeName: mode.name, nombre: duelName(), hits: mio.hits, total, payload, ms: Number(partida.duelo.ms) || 0 });
       return {
         icono: "🎯", eyebrow: "Duelo listo",
         titular: `Has colocado bien <strong>${mio.hits}</strong> de ${total} cartas.`,
@@ -3419,7 +3439,7 @@
     const gano = mio.hits > rival.hits;
     const empate = mio.hits === rival.hits;
     const quien = rival.nombre || "quien te retaba";
-    lastDuelShare = CT.Duelo.marcador({ modeName: mode.name, rival, mio });
+    lastDuelShare = shareLater(CT.Duelo.marcador, { modeName: mode.name, rival, mio });
     return {
       icono: empate ? "🤝" : gano ? "🏆" : "🎯",
       eyebrow: empate ? "Empate" : gano ? "Has ganado el duelo" : "Duelo perdido",
@@ -3750,13 +3770,13 @@
     let icono = "🎯", eyebrow = "Duelo de cifras listo", titular = `<strong>${aciertos}</strong> de ${total} aciertos.`, cuerpo = "", acciones = "";
     if (grupo > 2) ({ icono, eyebrow, titular, cuerpo, acciones } = cierreGrupo({ grupo, previos, mia: aciertos, total, modeName, payload }));
     else if (!rival) {
-      lastDuelShare = Cifras.invitacion({ modeName, nombre: duelName(), aciertos, total, payload, ms: cifras.ms });
+      lastDuelShare = shareLater(Cifras.invitacion, { modeName, nombre: duelName(), aciertos, total, payload, ms: cifras.ms });
       cuerpo = `<p class="lead centrado">Manda el enlace a quien quieras: recibirá estas mismas ${total} cartas, ${cifras.ms ? `con los mismos ${Math.round(cifras.ms / 1000)} segundos para cada una` : "también sin tiempo"}.</p>`;
       acciones = `<button class="btn btn-primary" data-action="share-duel">Mandar el reto <span>→</span></button>`;
     } else {
       const empate = resultado === 0, porTiempo = !empate && aciertos === rival.aciertos;
       const quien = rival.nombre || "quien te retaba";
-      lastDuelShare = Cifras.marcador({ modeName, mode, seed, total, rival, mio: mios, ms: plazo });
+      lastDuelShare = shareLater(Cifras.marcador, { modeName, mode, seed, total, rival, mio: mios, ms: plazo });
       icono = empate ? "🤝" : gano ? "🏆" : "🎯";
       eyebrow = empate ? "Empate" : gano ? "Has ganado el duelo" : "Duelo perdido";
       titular = `${aciertos} <span style="opacity:.6">a</span> ${rival.aciertos}`;
@@ -4011,6 +4031,11 @@
   function shareText(modeName, dia, hits, total, sequence, streak) {
     const grid = sequence.map(ok => (ok ? "🟩" : "⬜")).join("");
     const fecha = dia.split("-").reverse().join("/");
+    if (window.ContinuumLanguage?.current === "en") {
+      const name = modeName === "Reto rápido" ? "Quick Challenge" : window.ContinuumLanguage.t(modeName);
+      const run = streak > 1 ? `\n🔥 ${streak}-day streak` : "";
+      return `Continuum · ${name} · Daily Challenge ${fecha}\n📊 ${hits}/${total}${run}\n${grid}`;
+    }
     const rachaLinea = streak > 1 ? `\n🔥 racha de ${streak} días` : "";
     return `Continuum · ${modeName} · reto diario ${fecha}\n📊 ${hits}/${total}${rachaLinea}\n${grid}`;
   }
@@ -4263,14 +4288,14 @@
     let cara;
     if (!rival) {
       const payload = CT.Duelo.Competicion.codificar({ temas: d.temas, seed: d.seed, porTema, sequence: mio.sequence, nombre: duelName(), decks: comp.decks, ms: comp.ms });
-      lastDuelShare = CT.Duelo.Competicion.invitacion({ nombre: duelName(), temas, hits: mio.hits, total, payload, ms: comp.ms });
+      lastDuelShare = shareLater(CT.Duelo.Competicion.invitacion, { nombre: duelName(), temas, hits: mio.hits, total, payload, ms: comp.ms });
       cara = {
         icono: "🎯", eyebrow: "Competición lista", titular: `${mio.hits} de ${total}`,
         cuerpo: `<p class="lead centrado">Manda el enlace a quien quieras: jugará estos mismos ${temas} temas, con las mismas cartas y en el mismo orden, y al terminar verá el cara a cara. Vale para todo el grupo: cada uno se compara contigo.</p>`,
         acciones: `<button class="btn btn-primary" data-action="share-duel">Mandar el reto <span>→</span></button>`
       };
     } else {
-      lastDuelShare = CT.Duelo.Competicion.marcador({ temas, porTema, rival, mio });
+      lastDuelShare = shareLater(CT.Duelo.Competicion.marcador, { temas, porTema, rival, mio });
       cara = {
         icono: empate ? "🤝" : gano ? "🏆" : "🎯",
         eyebrow: empate ? "Empate" : gano ? "Has ganado la competición" : "Competición perdida",
@@ -4627,6 +4652,16 @@
     }
   });
 
+  document.addEventListener('continuum:language', () => {
+    const search = document.getElementById('enc-search-input');
+    if (!search || screen !== 'enciclopedia') return;
+    const open = new Set([...app.querySelectorAll('[data-enc-deck][open]')].map(deck => deck.dataset.encDeck));
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    for (const deck of app.querySelectorAll('[data-enc-deck]')) {
+      if (open.has(deck.dataset.encDeck)) deck.open = true;
+    }
+  });
+
   document.addEventListener("contextmenu", event => {
     if (event.target.closest(".hand-card, .timeline-card, .card-visual, .animal-card-art")) event.preventDefault();
   });
@@ -4762,7 +4797,7 @@
       appendPlayer();
     } else if (action === "add-recent-player") {
       const name = decodeURIComponent(target.dataset.recentName || "");
-      const active = [...document.querySelectorAll("#players input")].map(input => CT.RecentPlayers.identity(input.value));
+      const active = [...document.querySelectorAll("#players input")].map(input => CT.RecentPlayers.identity(playerValue(input)));
       if (active.includes(CT.RecentPlayers.identity(name))) return showToast("Ese jugador ya está añadido");
       appendPlayer(name);
     } else if (action === "remove-recent-player") {
@@ -4837,7 +4872,7 @@
     }
     else if (action === "close-quick-duel") {
       const mode = target.dataset.mode, code = target.dataset.quickCode;
-      if (!window.confirm(mode === 'cancel' ? '¿Cancelar esta invitación? No contará como derrota.' : mode === 'decline' ? '¿Rechazar este reto? Se cerrará el duelo y a quien te retó le saldrá cancelado.' : '¿Rendirte? Tu rival ganará esta partida. Se conservará en el historial.')) return;
+      if (!confirmMessage(mode === 'cancel' ? '¿Cancelar esta invitación? No contará como derrota.' : mode === 'decline' ? '¿Rechazar este reto? Se cerrará el duelo y a quien te retó le saldrá cancelado.' : '¿Rendirte? Tu rival ganará esta partida. Se conservará en el historial.')) return;
       target.disabled = true;
       (mode === 'cancel' ? CT.Quick.cancelInvitation(code) : mode === 'decline' ? CT.Quick.declineInvite(code) : CT.Quick.resignDuel(code))
         .then(() => { showToast('Partida actualizada'); duelsRefresh(); }).catch(error => { target.disabled = false; showToast(error.code==='permission-denied' ? 'No se pudo actualizar el duelo: revisa los permisos de la cuenta.' : error.message || 'No se pudo actualizar el duelo. Comprueba tu conexión.'); duelsRefresh(); });
@@ -4847,7 +4882,7 @@
     else if (action === 'favorite-duel-rival') { CT.TurnDuel.favorite(target.dataset.rivalId); duelsRefresh(); }
     else if (action === 'rematch-turn-duel') { target.disabled = true; const back = screen === "duelos" ? duelsView : perfilView; turnDuelReady.then(() => CT.TurnDuel.challenge(target.dataset.turnId, back)).catch(() => showToast('No se pudo enviar la invitación')).finally(() => { target.disabled = false; }); }
     else if (action === "close-turn-duel") {
-      if (!window.confirm(target.dataset.playing === 'true' ? '¿Rendirte? Tu rival ganará esta partida. Se conservará en el historial.' : target.dataset.rechazo === 'true' ? '¿Rechazar este reto? Se cerrará el duelo y a quien te retó le saldrá cancelado.' : '¿Cancelar esta invitación? No contará como derrota.')) return;
+      if (!confirmMessage(target.dataset.playing === 'true' ? '¿Rendirte? Tu rival ganará esta partida. Se conservará en el historial.' : target.dataset.rechazo === 'true' ? '¿Rechazar este reto? Se cerrará el duelo y a quien te retó le saldrá cancelado.' : '¿Cancelar esta invitación? No contará como derrota.')) return;
       target.disabled = true;
       turnDuelReady.then(() => CT.TurnDuel.cancel(target.dataset.turnId, target.dataset.playing === 'true' ? 'playing' : 'waiting')).then(() => { showToast('Partida actualizada'); duelsRefresh(); }).catch(() => { target.disabled = false; showToast('No se pudo actualizar el duelo. Puede haber cambiado: vuelve a abrir la lista.'); });
     }
@@ -4858,7 +4893,7 @@
     else if (action === 'reshare-turn-duel') { CT.TurnDuel.reshare(target.dataset.turnId).catch(() => showToast('No se pudo compartir el enlace')); }
     else if (action === 'block-duel-rival' || action === 'unblock-duel-rival') {
       const unblock = action === 'unblock-duel-rival';
-      if (!unblock && !window.confirm('¿Bloquear los retos de este rival? No cancela las partidas en curso. Puedes deshacerlo desde «Tus duelos».')) return;
+      if (!unblock && !confirmMessage('¿Bloquear los retos de este rival? No cancela las partidas en curso. Puedes deshacerlo desde «Tus duelos».')) return;
       target.disabled = true;
       CT.TurnDuel.block(target.dataset.rivalId, target.dataset.rivalName, unblock).then(duelsRefresh).catch(() => { target.disabled = false; showToast('No se pudo cambiar el bloqueo'); });
     }
@@ -4867,7 +4902,10 @@
     else if (action === "cifra-answer") cierraCarta("respuesta");
     else if (action === "cifras-next") cifrasNext();
     else if (action === "accept-duel") acceptDuel();
-    else if (action === "share-duel") compartir(lastDuelShare, /https?:\/\//.test(lastDuelShare || "") ? "Enlace copiado" : "Resultado copiado");
+    else if (action === "share-duel") {
+      const text = lastDuelShare?.();
+      compartir(text, /https?:\/\//.test(text || "") ? "Enlace copiado" : "Resultado copiado");
+    }
     else if (action === "resume-solo") resumeSolo();
     else if (action === "daily-start") startDaily();
     else if (action === "daily-play") playDaily();
@@ -4899,7 +4937,7 @@
     else if (action === "review-game") reviewScreen((game.failed || []).map(id => ({ id, mode: game.mode })), `<button class="btn btn-primary" data-action="setup">Otra partida</button><button class="btn btn-secondary" data-action="home-new">Ir al inicio</button>`);
     else if (action === "review-timeline") timelineReviewScreen(game.timeline, game.mode, `<button class="btn btn-primary" data-action="setup">Otra partida</button><button class="btn btn-secondary" data-action="home-new">Ir al inicio</button>`);
     else if (action === "review-solo") reviewScreen(soloFailedForReview, soloFailedForReview.some(item => item.markup) ? `<button class="btn btn-primary" data-action="home">Ir al inicio</button>` : `<button class="btn btn-primary" data-action="solo">Elegir otra partida</button><button class="btn btn-secondary" data-action="home">Ir al inicio</button>`);
-    else if (action === "share-daily") compartir(lastShareText, "Resultado copiado");
+    else if (action === "share-daily") compartir(lastShareText?.(), "Resultado copiado");
     else if (action === "review-comp") reviewScreen(comp.totalFailed, comp.duelo
       ? `<button class="btn btn-primary" data-action="comp-friends-open">Preparar otra competición</button><button class="btn btn-secondary" data-action="home">Ir al inicio</button>`
       : `<button class="btn btn-primary" data-action="start-competition">Jugar otra vez</button><button class="btn btn-secondary" data-action="home">Ir al inicio</button>`);
@@ -4975,7 +5013,7 @@
   };
   CT.navigateBack = backMenu;
   // La flecha de volver de la pantalla visible, la pinte este archivo o un módulo propio.
-  const screenBackArrow = () => app.querySelector('.topbar .atlas-back, .topbar [data-local-action][aria-label="Volver"]');
+  const screenBackArrow = () => app.querySelector('.topbar .atlas-back, .topbar [data-local-action][aria-label="Volver"], .topbar [data-local-action][data-back-link]');
   CT.openQuickPublic = (capacity, table = {}) => {
     screen = 'quick-lobby';
     return CT.Quick.openPublic((html, playing) => { screen = playing === 'lobby' ? 'quick-lobby' : playing ? 'quick-game' : 'quick-challenges'; paint(html); }, capacity, table);

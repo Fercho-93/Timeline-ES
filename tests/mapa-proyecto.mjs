@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 const repo = new URL('../', import.meta.url);
 const mapa = readFileSync(new URL('MAPA_DEL_PROYECTO.md', repo), 'utf8');
-const enDisco = carpeta => readdirSync(new URL(carpeta, repo), { recursive: true }).filter(name => /\.(js|css)$/.test(name));
+const enDisco = carpeta => readdirSync(new URL(carpeta, repo), { recursive: true }).filter(name => /\.(js|css)$/.test(name)).map(name => name.replaceAll('\\', '/'));
 
 const scripts = enDisco('js/'), hojas = enDisco('css/');
 const sinMapa = [...scripts, ...hojas].map(name => name.split('/').pop()).filter(name => !mapa.includes(`\`${name}\``));

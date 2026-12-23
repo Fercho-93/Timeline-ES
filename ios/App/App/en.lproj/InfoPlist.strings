@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Continuum uses the camera to scan QR codes. When you invite someone to a Wi-Fi room, it also opens the camera briefly so phones can find each other on your local network. It doesn’t record or send any images.";
+"NSPhotoLibraryAddUsageDescription" = "Continuum only saves an illustration to Photos if you press and hold it and choose to save it. Nothing is saved automatically.";
+"NSFaceIDUsageDescription" = "Continuum only uses Face ID if you turn on “Lock with Face ID” in Settings to prevent others from opening the game on your iPhone. Your facial data stays on your device.";
+"NSLocalNetworkUsageDescription" = "Continuum uses your local Wi-Fi network to connect the phones in a game without sending data over the internet.";

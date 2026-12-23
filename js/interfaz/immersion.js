@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   const CT = window.CONTINUUM;
+  const sourceText = node => window.ContinuumLanguage?.originalText?.(node) ?? node?.textContent;
+  const sourceCopy = node => window.ContinuumLanguage?.originalClone?.(node) ?? node.cloneNode(true);
   const playing = new Set(['game', 'solo', 'cifras', 'online-game', 'local-game', 'pass', 'pulse-pass', 'final-local', 'online-final', 'comp-intro', 'tournament-intro', 'online-competition-intro', 'quick-game', 'quick-lobby']);
   const board = new Set(['game', 'solo', 'online-game', 'local-game', 'quick-game']);
   const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -113,7 +115,7 @@
   let finalCards = [];
   function captureBoard(container) {
     const cards = [...container.querySelectorAll('.timeline .timeline-card')];
-    if (cards.length) finalCards = cards.slice(-7).map(card => card.cloneNode(true));
+    if (cards.length) finalCards = cards.slice(-7).map(sourceCopy);
     captureHand(container);
   }
 
@@ -133,7 +135,7 @@
     'justify-self', 'align-self', 'grid-template-columns', 'grid-template-rows', 'grid-area', 'flex', 'order', 'filter',
     'object-position', 'aspect-ratio', 'min-width', 'margin-inline', 'translate', 'scale'];
   function frozenCopy(source) {
-    const copy = source.cloneNode(true);
+    const copy = sourceCopy(source);
     const pairs = [[source, copy]];
     const originals = source.querySelectorAll('*'), copies = copy.querySelectorAll('*');
     originals.forEach((node, i) => pairs.push([node, copies[i]]));
@@ -212,7 +214,7 @@
     const fan = document.createElement('div');
     fan.className = 'atlas-final-fan'; fan.setAttribute('aria-hidden', 'true'); fan.inert = true;
     finalCards.forEach((source, index) => {
-      const card = source.cloneNode(true);
+      const card = sourceCopy(source);
       card.removeAttribute('style'); card.classList.remove('card-fitting', 'is-flipped');
       card.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
       card.removeAttribute('id'); card.removeAttribute('tabindex');
@@ -431,7 +433,7 @@
       card.style.setProperty('--fan-offset', offset);
       card.style.setProperty('--fan-depth', Math.abs(offset));
       card.tabIndex = index === center ? 0 : -1;
-      card.setAttribute('aria-label', `${card.querySelector('strong')?.textContent || 'Carta'}. ${index + 1} de ${cards.length}`);
+      card.setAttribute('aria-label', `${sourceText(card.querySelector('strong')) || 'Carta'}. ${index + 1} de ${cards.length}`);
       offsets.set(card.dataset.id, offset);
     });
     const sample = cards.find(card => offsets.get(card.dataset.id));
@@ -842,7 +844,7 @@
         const title = document.createElement('div');
         title.className = 'topbar-title';
         title.setAttribute('aria-hidden', 'true');
-        title.textContent = label.textContent;
+        title.textContent = sourceText(label);
         middle.replaceWith(title);
         label.classList.add('solo-lectores');
         head.classList.add('game-head-slim');
@@ -914,12 +916,12 @@
   function neighbourValue(slot, step) {
     for (let node = slot[step]; node; node = node[step]) {
       if (!node.matches('.timeline-card')) continue;
-      return node.querySelector('.year')?.textContent.trim() || '';
+      return sourceText(node.querySelector('.year'))?.trim() || '';
     }
     return '';
   }
   function previewCard(slot) {
-    const title = slot.querySelector('strong')?.textContent.trim();
+    const title = sourceText(slot.querySelector('strong'))?.trim();
     if (!title) return;
     const before = neighbourValue(slot, 'previousElementSibling');
     const after = neighbourValue(slot, 'nextElementSibling');
@@ -1008,7 +1010,7 @@
     const summary = document.createElement('div'); summary.className = 'result-summary';
     const label = document.createElement('b');
     label.textContent = modal.classList.contains('success') ? '✓ Bien colocado' : '× No encaja ahí';
-    const date = document.createElement('span'); date.className = 'year'; date.textContent = reveal?.querySelector('.year')?.textContent || '';
+    const date = document.createElement('span'); date.className = 'year'; date.textContent = sourceText(reveal?.querySelector('.year')) || '';
     if (date.textContent.length > 9) date.classList.add('year-long');
     summary.append(label, date); modal.prepend(summary);
     const details = document.createElement('details'); details.className = 'result-history';

@@ -121,6 +121,8 @@ Columna «Dónde»: **test** = `npm test`; **reglas** = `npm run test:reglas` (e
 | `guia-modos.mjs` | test | La lámina al entrar en Jugar solo, con amigos y online: la tira de cómo se juega, la tabla Grandes colecciones \| Retos rápidos fila a fila (pictogramas con su regla en `aria-label` y rótulos de ≤4 palabras) y el bloque final en grupo; lo que cuenta, contra las reglas. Se retira con un toque, se va con su pantalla y «No volver a mostrar» la apaga. |
 | `identidad-fixture.js` | (auxiliar) | Identidad de prueba ya elegida para las suites que no prueban la bienvenida. |
 | `identidad.mjs` | test | La bienvenida: el avatar del invitado y el nombre editable sin perderlo. |
+| `idiomas-cartas.mjs` | test | Catálogos en inglés, Atlas y equivalencia de barajas, guardados y enlaces de duelo. |
+| `idiomas.mjs` | test | Cambio de idioma en directo, cifras, nombres, enlaces, formularios y ampliación de cartas. |
 | `imagenes-retos-rapidos.mjs` | test | Cada carta de Retos rápidos usa una ilustración propia que existe y coincide con su posición. |
 | `imagenes-unicas.mjs` | test | Ninguna ilustración de carta repite exactamente los píxeles de otra. |
 | `integridad-reglas.mjs` | reglas | Conservación de cartas, victoria, salidas, desempates y cuota de altas en las salas. |

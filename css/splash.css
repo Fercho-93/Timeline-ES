@@ -1,5 +1,39 @@
 /* Portada de apertura: una escena completa, no una pantalla de carga genérica. */
 #app-splash { display: none; }
+/* El selector queda fuera del bloque animado de Jugar y no desplaza el lema. */
+.language-picker {
+  display: inline-flex;
+  justify-self: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #97713c80;
+  border-radius: 999px;
+  background: #faf3e6f5;
+  max-width: 100%;
+}
+.language-picker button {
+  font: 600 .9rem/1.2 var(--ui-font, system-ui);
+  color: #59351d;
+  padding: .5em .9em;
+  min-height: 40px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+.language-picker button[aria-pressed="true"] { background: #75351f; color: #fffaf0; }
+.language-picker button:focus-visible { outline: 2px solid #b88c3e; outline-offset: 2px; }
+.settings-appearance .language-picker { margin: 0 auto 1rem; display: flex; width: fit-content; }
+#app-splash > .language-picker {
+  display: none;
+  position: absolute;
+  z-index: 4;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  box-shadow: 0 2px 8px #311b1326;
+}
+#app-splash.splash-gate:not(.splash-viendo) > .language-picker { display: flex; }
+#app-splash > .language-picker button { font-size: 15px; }
 html.splash-active #app-splash {
   display: block;
   position: fixed;
@@ -523,6 +557,8 @@ html.splash-active #app-splash .splash-masthead {
   #app-splash .splash-actions { width: min(36vw, 390px); bottom: max(4svh, 22px); }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* La pantalla de carga se omite, pero aquí todavía se elige idioma y se pulsa Jugar. */
+  html.splash-active #app-splash.splash-gate { display: block; }
   html.splash-active #app-splash,
   html.splash-active #app-splash .splash-masthead,
   html.splash-active #app-splash .splash-actions,

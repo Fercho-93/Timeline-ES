@@ -8,6 +8,22 @@ const read = name => fs.readFileSync(new URL(`../${name}`, import.meta.url), "ut
 const plist = read("ios/App/App/Info.plist");
 assert.match(plist, /<key>NSCameraUsageDescription<\/key>\s*<string>[^<]*QR[^<]*<\/string>/,
   "iOS debe declarar para qué usa la cámara para exponerla al escáner web");
+const proyecto = read("ios/App/App.xcodeproj/project.pbxproj");
+assert.match(proyecto, /InfoPlist\.strings in Resources \*\//);
+const permisos = Object.fromEntries([...plist.matchAll(/<key>(NS\w+UsageDescription)<\/key>\s*<string>([^<]+)<\/string>/g)].map(([, clave, texto]) => [clave, texto]));
+for (const idioma of ["es", "en"]) {
+  const ruta = `${idioma}.lproj/InfoPlist.strings`;
+  assert.ok(proyecto.includes(`path = ${ruta};`));
+  const textos = Object.fromEntries([...read(`ios/App/App/${ruta}`).matchAll(/^"(\w+)" = "(.+)";$/gm)].map(([, clave, texto]) => [clave, texto]));
+  assert.deepEqual(Object.keys(textos).sort(), Object.keys(permisos).sort());
+  if (idioma === "es") assert.deepEqual(textos, permisos, "se mantienen las explicaciones originales en español");
+  else {
+    assert.match(textos.NSCameraUsageDescription, /camera.*QR.*Wi-Fi/);
+    assert.match(textos.NSPhotoLibraryAddUsageDescription, /save.*Photos/);
+    assert.match(textos.NSFaceIDUsageDescription, /Face ID.*Settings/);
+    assert.match(textos.NSLocalNetworkUsageDescription, /local Wi-Fi/);
+  }
+}
 const manifest = read("android/app/src/main/AndroidManifest.xml");
 assert.match(manifest, /<uses-permission\s+android:name="android.permission.CAMERA"\s*\/>/,
   "Android debe permitir que Capacitor solicite acceso a la cámara");

@@ -7,13 +7,14 @@ import { JSDOM } from "jsdom";
 import { read } from "./lib/comun.mjs";
 
 const espera = () => new Promise(resolve => setTimeout(resolve, 0));
-async function monta({ ios = true, activo = false, disponible = { enabled: true, type: "faceID" }, autentica = async () => ({ ok: true }) } = {}) {
+async function monta({ ios = true, activo = false, idioma, disponible = { enabled: true, type: "faceID" }, autentica = async () => ({ ok: true }) } = {}) {
   const { window: w } = new JSDOM('<main id="app"></main>', { url: "https://example.com", runScripts: "outside-only" });
   const llamadas = { autentica: 0 }, oyentes = [];
   w.CONTINUUM = { escapeHtml: s => String(s), Storage: { getItem: k => w.localStorage.getItem(k), setItem: (k, v) => w.localStorage.setItem(k, v), removeItem: k => w.localStorage.removeItem(k) } };
   if (activo) w.localStorage.setItem("continuum-faceid-v1", "1");
+  if (idioma) w.ContinuumLanguage = { current: idioma };
   w.Capacitor = { isNativePlatform: () => ios, getPlatform: () => ios ? "ios" : "web", Plugins: {
-    BiometricLock: { availability: async () => disponible, authenticate: async args => { llamadas.autentica++; llamadas.motivo = args?.reason; return autentica(); } },
+    BiometricLock: { availability: async () => disponible, authenticate: async args => { llamadas.autentica++; llamadas.motivo = args?.reason; llamadas.idioma = args?.language; return autentica(); } },
     App: { addListener: (nombre, fn) => { if (nombre === "appStateChange") oyentes.push(fn); } }
   } };
   w.eval(read("js/jugador/bloqueo.js"));
@@ -35,8 +36,24 @@ const capa = w => w.document.querySelector(".bloqueo-faceid");
 {
   const { w, llamadas } = await monta({ activo: true });
   assert.equal(llamadas.autentica, 1, "con el ajuste, al abrir se pide la cara sin tocar nada");
+  assert.deepEqual([llamadas.motivo, llamadas.idioma], ["Desbloquea Continuum", "es"]);
   assert.equal(capa(w), null, "y al reconocerla se quita la capa");
   assert.equal(w.document.getElementById("app").inert, false, "el juego vuelve a responder");
+}
+{
+  const { w, llamadas } = await monta({ activo: true, idioma: "en" });
+  assert.deepEqual([llamadas.motivo, llamadas.idioma], ["Unlock Continuum", "en"]);
+  w.document.body.innerHTML += w.CONTINUUM.Bloqueo.ajuste();
+  const caja = w.document.querySelector("[data-faceid-toggle]");
+  for (const [valor, motivo] of [[false, "Turn off protection for Continuum"], [true, "Turn on protection for Continuum"]]) {
+    caja.checked = valor;
+    caja.dispatchEvent(new w.Event("change", { bubbles: true }));
+    await espera();
+    assert.deepEqual([llamadas.motivo, llamadas.idioma], [motivo, "en"]);
+  }
+  w.ContinuumLanguage.current = "es";
+  w.CONTINUUM.Bloqueo.bloquea();
+  assert.deepEqual([llamadas.motivo, llamadas.idioma], ["Desbloquea Continuum", "es"]);
 }
 {
   let falla = true;

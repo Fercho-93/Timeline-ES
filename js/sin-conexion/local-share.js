@@ -19,6 +19,10 @@
   async function shareSignal(text, { title = "Continuum", label = "Código de conexión" } = {}) {
     if (typeof text !== "string" || !text.trim()) throw new Error("EMPTY_SIGNAL");
     if (typeof navigator !== "undefined" && navigator.share) {
+      if (window.ContinuumLanguage?.current === "en") {
+        if (title === "Continuum · invitación") title = "Continuum · invitation";
+        else if (title === "Continuum · respuesta") title = "Continuum · response";
+      }
       try { await navigator.share({ title, text }); return "shared"; }
       catch (error) {
         // Cancelar la hoja de compartir no es un fallo del código: es la persona

@@ -226,7 +226,7 @@
       for (const { name, value } of app.attributes) if (name !== "style") copy.setAttribute(name, value);
       copy.dataset.screen = snapshot.screen;
       copy.classList.remove("home-transition-enter");
-      copy.append(...snapshot.nodes.map(node => node.cloneNode(true)));
+      copy.append(...snapshot.nodes.map(node => window.ContinuumLanguage?.originalClone?.(node) ?? node.cloneNode(true)));
       // Lo que estaba entrando al dejarla, en la copia ya ha entrado.
       copy.querySelectorAll(".motion-entering, .screen-enter, .screen-return").forEach(node => node.classList.remove("motion-entering", "screen-enter", "screen-return"));
       page.append(copy);

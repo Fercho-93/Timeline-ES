@@ -5,6 +5,8 @@
 #app .mode-entry-grid::before { color: #805b37; font: 700 .7rem/1.2 var(--ui-font); letter-spacing: .14em; padding-left: 4px; }
 #app .mode-daily-zone::before { content: "EL RETO DE HOY"; }
 #app .mode-entry-grid::before { content: "ELIGE TU CAMINO"; grid-column: 1 / -1; }
+html:lang(en) #app .mode-daily-zone::before { content: "TODAY’S CHALLENGE"; }
+html:lang(en) #app .mode-entry-grid::before { content: "CHOOSE HOW TO PLAY"; }
 #app .mode-daily-family { margin: -2px 4px 2px; color: #665442; font: .8rem/1.4 var(--ui-font); }
 /* El pie del reto diario iba suelto sobre el dibujo del fondo: una banda de papel lo separa de él. */
 #app .mode-daily-family { width: fit-content; max-width: calc(100% - 8px); box-sizing: border-box; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, #fbf4e4 86%, transparent); }

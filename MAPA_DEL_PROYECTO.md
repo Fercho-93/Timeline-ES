@@ -69,6 +69,19 @@ cuando hacen falta.
 
 ## `js/`: el juego
 
+### `js/idiomas/` — textos en inglés y preferencia del dispositivo
+
+| Archivo | Qué es |
+| --- | --- |
+| `language.js` | Lee el idioma del dispositivo antes de mostrar la portada. El español es la opción inicial. |
+| `numbers.js` | Adapta cifras y unidades escritas en inglés al formato que ya entiende el juego. |
+| `catalog.js` | Relaciona los textos y los identificadores de las cartas con sus traducciones sin alterar los mazos. |
+| `localize.js` | Selector de idioma y actualización de los textos visibles y accesibles sin reiniciar la pantalla. |
+| `en-history.js`, `en-nature.js`, `en-reserve.js` | Títulos y explicaciones de las colecciones, incluidas las versiones del Atlas que ocultan la respuesta. |
+| `en-quick-1.js`, `en-quick-2.js` | Cartas, criterios y curiosidades de los retos rápidos. |
+| `en-modes.js`, `en-interface.js`, `en-player.js` | Reglas, guía, tutorial, cuenta y progreso. |
+| `en-challenges.js`, `en-game.js`, `en-online.js`, `en-common.js` | Partidas, salas, duelos y textos compartidos. |
+
 ### `js/arranque/` — lo primero que corre
 
 | Archivo | Qué es |

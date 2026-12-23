@@ -4,6 +4,7 @@ import { auth, db } from '../nube/firebase-client.js';
 import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, runTransaction, serverTimestamp, setDoc, Timestamp, where } from '../../vendor/firebase/firebase-firestore.js';
 
 const CT = window.CONTINUUM;
+const confirmMessage = text => window.confirm(window.ContinuumLanguage?.t(text) ?? text);
 // Alias de otra persona tal como se enseña: uno ofensivo o que se haga pasar por el juego se ve neutro (moderacion.js).
 const shownAlias = alias => CT.Moderacion?.visible?.(alias) ?? alias;
 // Sin plazo por turno (`seconds` = 0), tope del tiempo que se apunta en `ms`; y plazo con el que se
@@ -41,9 +42,13 @@ function askTurnAlerts() {
   if (window.Capacitor?.isNativePlatform?.()) { CT.PushNotifications?.ask?.().catch(() => {}); return; }
   if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
 }
-function notify(text) {
+function notify(text, notificationEn) {
   CT.toast?.(text, 2800);
-  if (document.visibilityState === 'hidden' && 'Notification' in window && Notification.permission === 'granted') new Notification('Continuum', { body: text });
+  if (document.visibilityState === 'hidden' && 'Notification' in window && Notification.permission === 'granted') {
+    const language = window.ContinuumLanguage;
+    const body = language?.current === 'en' ? (notificationEn ? notificationEn(language.t) : language.t(text)) : text;
+    new Notification('Continuum', { body });
+  }
 }
 // Competición por turnos: varios temas al azar en una misma partida, con las mismas cartas
 // por tema. Los temas viajan en el propio campo `mode` («comp:history,science,…»), así que
@@ -193,7 +198,10 @@ async function share() {
   // Con el enlace mandado el duelo sigue su curso esperando al rival: se vuelve a la lista de duelos.
   const toList = () => { if (current?.status === 'waiting' && !firstTurnOf(current)) window.dispatchEvent(new CustomEvent('continuum:duels-list')); };
   if (navigator.share) {
-    try { await navigator.share({ title: 'Duelo por turnos en Continuum', text: 'Únete a mi duelo por turnos en Continuum', url: link }); toList(); return; }
+    const message = window.ContinuumLanguage?.current === 'en'
+      ? { title: 'Turn-based duel in Continuum', text: 'Join my turn-based duel in Continuum' }
+      : { title: 'Duelo por turnos en Continuum', text: 'Únete a mi duelo por turnos en Continuum' };
+    try { await navigator.share({ ...message, url: link }); toList(); return; }
     catch (error) { if (error.name === 'AbortError') return; }
   }
   try { await navigator.clipboard.writeText(link); notify('Enlace copiado. Ya puedes enviárselo a tu rival.'); toList(); }
@@ -201,7 +209,7 @@ async function share() {
 }
 async function reshare(gameId) {
   const link = CT.Links.invitation({turnDuel:gameId});
-  if (navigator.share) { try { await navigator.share({ title: 'Duelo en Continuum', url: link }); return; } catch (error) { if (error.name === 'AbortError') return; } }
+  if (navigator.share) { try { await navigator.share({ title: window.ContinuumLanguage?.current === 'en' ? 'Continuum duel' : 'Duelo en Continuum', url: link }); return; } catch (error) { if (error.name === 'AbortError') return; } }
   await navigator.clipboard.writeText(link);
   notify('Enlace copiado. La invitación es la misma, no se crea otro duelo.');
 }
@@ -530,11 +538,11 @@ function subscribe(gameId) {
     // Terminar una competición por turnos también la cierra entera (logro «Vuelta completa»).
     if (current.status === 'finished' && compModes(current) && current.playersOrder.includes(uid())) {
       const logros = CT.Progreso?.finishCompetition?.({ clave: `turnos:${gameId}` }) || [];
-      if (logros.length) { CT.Effects?.achievement?.(); notify(`Logro: ${logros[0].name}`); }
+      if (logros.length) { CT.Effects?.achievement?.(); notify(`Logro: ${logros[0].name}`, t => `Achievement: ${t(logros[0].name)}`); }
     }
     if (previousTurn !== current.turnIndex) { pendingIndex = null; selectedId = null; delivery = ''; }
     prepareTurn();
-    if (wasPlayingAway && current.turnUid === uid() && !ended(current)) { CT.Effects?.transition?.('turn'); notify('Tu rival ya ha jugado. Te toca.'); }
+    if (wasPlayingAway && current.turnUid === uid() && !ended(current)) { CT.Effects?.transition?.('turn'); notify('Tu rival ya ha jugado. Te toca.', () => 'Your opponent has played. It’s your turn.'); }
     render();
     // Una carta bien colocada (tuya o de tu rival, si estás mirando) cae en la línea con el
     // mismo golpe que en el resto de partidas.
@@ -765,7 +773,7 @@ document.addEventListener('click', event => {
   const actions = { retry: retryPending, rematch: () => challenge(current.id), next: () => window.dispatchEvent(new CustomEvent('continuum:duels-list')), accept: () => { askTurnAlerts(); return join(current.id, onBack, true); }, decline: () => cancel(current.id, 'waiting'),
     'start-turn': () => { markSeen(); return startTurn(); }, refuse: () => close(),
     'seen-rival': () => { markSeen(); render(); document.querySelector('#app [data-turn-action="start-turn"], #app .turn-duel-hand .hand-card, #app #turn-cifra-input, #app [data-focus]')?.focus({ preventScroll: true }); },
-    'decline-own': () => { if (!window.confirm('¿Cancelar este duelo? Nadie más podrá entrar con el enlace.')) return; return cancel(current.id, 'waiting').then(() => close()); } };
+    'decline-own': () => { if (!confirmMessage('¿Cancelar este duelo? Nadie más podrá entrar con el enlace.')) return; return cancel(current.id, 'waiting').then(() => close()); } };
   const action = actions[button?.dataset.turnAction];
   if (!action || button.disabled) return;
   button.disabled = true;

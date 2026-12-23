@@ -18,7 +18,8 @@ import { auth, db } from './firebase-client.js';
 import { deleteDoc, doc, serverTimestamp, setDoc } from '../../vendor/firebase/firebase-firestore.js';
 
 const CT = window.CONTINUUM;
-let registering = null, token = null, savedFor = null, removedFor = null;
+let registering = null, token = null, savedFor = null;
+const language = () => window.ContinuumLanguage?.current === 'en' ? 'en' : 'es';
 const native = () => window.Capacitor?.isNativePlatform?.() === true;
 const platform = () => window.Capacitor?.getPlatform?.() === 'ios' ? 'ios' : 'android';
 const enabled = () => native() && CT.Deployment?.nativePush?.[platform()] === true;
@@ -41,16 +42,19 @@ const tokenId = value => String(value || '').replace(/[^A-Za-z0-9_-]/g, '_').sli
 async function saveToken() {
   const uid = auth.currentUser?.uid || CT.Accounts?.user?.uid;
   if (!uid || !token) return;
-  if (!duelosActivos()) {
-    if (removedFor === `${uid}:${token}`) return;
-    await deleteDoc(doc(db, 'playerProfiles', uid, 'pushTokens', tokenId(token)));
-    removedFor = `${uid}:${token}`; savedFor = null;
-    return;
+  const lang = duelosActivos() ? language() : null;
+  const key = `${uid}:${token}:${lang || 'off'}`;
+  if (savedFor?.key === key) return savedFor.write;
+  const ref = doc(db, 'playerProfiles', uid, 'pushTokens', tokenId(token));
+  // Firestore encola los cambios en orden aunque no haya red. Si se cambia dos veces de idioma
+  // antes de confirmar la primera escritura, cuenta la última petición.
+  const write = lang ? setDoc(ref, { token, platform: platform(), language: lang, updatedAt: serverTimestamp() }, { merge: true }) : deleteDoc(ref);
+  savedFor = { key, write };
+  try { await write; }
+  catch (error) {
+    if (savedFor?.write === write) savedFor = null;
+    throw error;
   }
-  if (savedFor === `${uid}:${token}`) return;
-  removedFor = null;
-  await setDoc(doc(db, 'playerProfiles', uid, 'pushTokens', tokenId(token)), { token, platform: platform(), updatedAt: serverTimestamp() }, { merge: true });
-  savedFor = `${uid}:${token}`;
 }
 
 function register(push) {
@@ -113,6 +117,7 @@ function registroReto() {
 export function avisosReto(ahora = new Date(), registro = registroReto()) {
   const Reto = CT.RetoDiario, lista = [];
   if (!Reto) return lista;
+  const en = language() === 'en';
   for (let d = 0; d < DIAS; d++) {
     const fecha = new Date(ahora);
     fecha.setHours(12, 0, 0, 0);
@@ -122,11 +127,19 @@ export function avisosReto(ahora = new Date(), registro = registroReto()) {
     const manana = new Date(fecha), tarde = new Date(fecha);
     manana.setHours(MANANA, 0, 0, 0); tarde.setHours(TARDE, 0, 0, 0);
     const extra = { type: 'daily', day: dia };
-    if (manana > ahora) lista.push({ id: RETO_IDS[d * 2], title: 'Nuevo reto diario', body: 'Tu mazo sorpresa de hoy ya está listo. ¿Cuántas cartas aciertas?', schedule: { at: manana, allowWhileIdle: true }, sound: 'default', extra });
+    if (manana > ahora) lista.push({
+      id: RETO_IDS[d * 2],
+      title: en ? 'New Daily Challenge' : 'Nuevo reto diario',
+      body: en ? 'Today’s surprise deck is ready. How many cards can you get right?' : 'Tu mazo sorpresa de hoy ya está listo. ¿Cuántas cartas aciertas?',
+      schedule: { at: manana, allowWhileIdle: true }, sound: 'default', extra
+    });
     if (tarde > ahora) {
       const racha = Reto.racha(registro, dia);
-      const body = racha > 0 ? `Te quedan 4 horas para el reto de hoy. No pierdas tu racha de ${racha} ${racha === 1 ? 'día' : 'días'}.` : 'Te quedan 4 horas para hacer el reto diario de hoy.';
-      lista.push({ id: RETO_IDS[d * 2 + 1], title: 'Aún no has hecho el reto diario', body, schedule: { at: tarde, allowWhileIdle: true }, sound: 'default', extra });
+      let body = en ? 'You have 4 hours left to play today’s Daily Challenge.' : 'Te quedan 4 horas para hacer el reto diario de hoy.';
+      if (racha > 0) body = en
+        ? `You have 4 hours left to play today’s challenge. Keep your ${racha}-day streak going!`
+        : `Te quedan 4 horas para el reto de hoy. No pierdas tu racha de ${racha} ${racha === 1 ? 'día' : 'días'}.`;
+      lista.push({ id: RETO_IDS[d * 2 + 1], title: en ? 'You haven’t played the Daily Challenge yet' : 'Aún no has hecho el reto diario', body, schedule: { at: tarde, allowWhileIdle: true }, sound: 'default', extra });
     }
   }
   return lista;
@@ -148,6 +161,11 @@ export function programaReto() {
 // Al volver a la app (puede haber cambiado el día o haberse jugado el reto en otro móvil) y al terminar el reto.
 globalThis.document?.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') programaReto(); });
 globalThis.document?.addEventListener('continuum:reto-diario', () => setTimeout(programaReto, 0));
+globalThis.document?.addEventListener('continuum:language', () => {
+  if (!enabled()) return;
+  if (duelosActivos()) saveToken().catch(() => {});
+  programaReto();
+});
 
 const permisoActual = async () => String((await plugin()?.checkPermissions?.().catch(() => null))?.receive || '');
 const sinDecidir = permiso => permiso.startsWith('prompt');

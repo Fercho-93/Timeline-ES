@@ -1,0 +1,30 @@
+// Textos compartidos entre pantallas o que también se muestran en diálogos nativos.
+(window.ContinuumEnglish ||= {}).messages ||= [];
+window.ContinuumEnglish.messages.push(
+  ['No se pudo abrir Apple.', 'Couldn’t open Sign in with Apple.'],
+  ['Ya hay un acceso en curso.', 'Sign-in is already in progress.'],
+  ['No se pudo preparar el acceso.', 'Couldn’t start sign-in.'],
+  ['Apple no devolvió una identidad válida.', 'Apple didn’t return a valid identity.'],
+  ['Acceso cancelado.', 'Sign-in cancelled.'],
+  ['No se pudo acceder con Apple.', 'Couldn’t sign in with Apple.'],
+  ['¿Cancelar esta invitación? No contará como derrota.', 'Cancel this invitation? It won’t count as a loss.'],
+  ['¿Rechazar este reto? Se cerrará el duelo y a quien te retó le saldrá cancelado.', 'Decline this challenge? The duel will close and the challenger will see it as cancelled.'],
+  ['¿Rendirte? Tu rival ganará esta partida. Se conservará en el historial.', 'Resign? Your opponent will win this game. It will stay in your history.'],
+  ['¿Bloquear los retos de este rival? No cancela las partidas en curso. Puedes deshacerlo desde «Tus duelos».', 'Block challenges from this opponent? Your current games will continue. You can undo this in “Your duels”.'],
+  ['¿Rendirte? Tu rival ganará este duelo y se quedará en el historial.', 'Resign? Your opponent will win this duel. It will stay in your history.'],
+  ['¿Cancelar este duelo? Nadie más podrá entrar con el enlace.', 'Cancel this duel? No one else will be able to join using the link.'],
+  ['Reto diario', 'Daily Challenge'], ['Retos rápidos', 'Quick Challenges'], ['Grandes colecciones', 'Collections'],
+  ['Volver', 'Back'], ['Volver a la pantalla anterior', 'Go back to the previous screen'],
+  ['Gana', 'Winner'], ['Ajustes', 'Settings'], ['Inicio', 'Home'], ['Guía', 'Guide'],
+  ['Ordenar', 'Ordering'], ['Cifras', 'Numbers'], ['Competición', 'Tournament'], ['Tus duelos', 'Your duels'],
+  ['a. C.', 'BC'], ['d. C.', 'AD'], ['millones de km²', 'million km²'], ['millones', 'million'],
+  ['mil', 'thousand'], ['años', 'years'], ['meses', 'months'], ['semanas', 'weeks'], ['días', 'days'],
+  ['horas', 'hours'], ['minutos', 'minutes'], ['habitantes', 'people'], ['hablantes', 'speakers'],
+  ['Línea temporal', 'Timeline'], ['Tú', 'You'], ['Tú eliges', 'Your choice'],
+  ['Jugar', 'Play'], ['Ver cómo se juega', 'How to play'], ['Ranking', 'Leaderboard'],
+  ['Varios artistas', 'Various artists'], ['Bee Gees y varios artistas', 'Bee Gees and various artists'],
+  ['Ordena. Compara. Acierta.', 'Sort. Compare. Get it right.'],
+  ['Un mazo sorpresa cada día.', 'A surprise deck every day.'],
+  ['Varios temas →', 'Multiple topics →'],
+  ['Temas al azar; cuentan todos tus aciertos.', 'Random topics. Every correct answer counts.']
+);

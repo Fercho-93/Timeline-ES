@@ -32,17 +32,19 @@ public class BiometricLockPlugin: CAPPlugin, CAPBridgedPlugin {
     // Con `.deviceOwnerAuthentication` el sistema pide Face ID y, si falla, deja usar el código del iPhone:
     // nadie se queda fuera de su propia app por no reconocerle la cara.
     @objc func authenticate(_ call: CAPPluginCall) {
-        let reason = call.getString("reason") ?? "Desbloquea Continuum"
+        let english = call.getString("language") == "en"
+        let reason = call.getString("reason") ?? (english ? "Unlock Continuum" : "Desbloquea Continuum")
         DispatchQueue.main.async {
             let context = LAContext()
-            context.localizedCancelTitle = "Cancelar"
+            context.localizedCancelTitle = english ? "Cancel" : "Cancelar"
             context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, error in
                 if ok { call.resolve(["ok": true]); return }
                 let code = (error as? LAError)?.code
                 if code == .userCancel || code == .systemCancel || code == .appCancel {
-                    call.reject("Cancelado", "biometric/cancelled")
+                    call.reject(english ? "Cancelled" : "Cancelado", "biometric/cancelled")
                 } else {
-                    call.reject(error?.localizedDescription ?? "No se pudo comprobar tu identidad.", "biometric/failed")
+                    let fallback = english ? "We couldn’t verify your identity." : "No se pudo comprobar tu identidad."
+                    call.reject(error?.localizedDescription ?? fallback, "biometric/failed")
                 }
             }
         }

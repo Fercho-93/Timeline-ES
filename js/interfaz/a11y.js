@@ -16,6 +16,7 @@
 // línea (`openTimelineDetail`).
 (function () {
   "use strict";
+  const sourceText = node => window.ContinuumLanguage?.originalText?.(node) ?? node?.textContent;
 
   // Atributos que identifican a un elemento entre dos repintados. Son los mismos que usan
   // los dos motores para saber en qué se ha pulsado, así que si el elemento vuelve a
@@ -467,8 +468,8 @@
     const confirmacionAnterior = container.querySelector(".slot-confirm")?.dataset.index ?? null;
     // Tras el aviso de resultado, la carta elegida de la mano es la siguiente que se reparte.
     const habiaResultado = !!container.querySelector("[data-result-card], [data-quick-result]");
-    const oldFinal = container.querySelector('.final-results')?.textContent;
-    const oldQuestion = container.querySelector('.final-card')?.textContent;
+    const oldFinal = sourceText(container.querySelector('.final-results'));
+    const oldQuestion = sourceText(container.querySelector('.final-card'));
     const hadFinalForm = !!container.querySelector('.final-form');
     actualizaAnclas(container);
     paint.screen = screen;
@@ -522,8 +523,8 @@
         nuevaConfirmacion.classList.add("placement-enter");
         window.CONTINUUM.Effects?.transition?.('place');
       } else if (!nuevaConfirmacion && confirmacionAnterior !== null) window.CONTINUUM.Effects?.transition?.('return');
-      const newFinal = container.querySelector('.final-results')?.textContent;
-      const newQuestion = container.querySelector('.final-card')?.textContent;
+      const newFinal = sourceText(container.querySelector('.final-results'));
+      const newQuestion = sourceText(container.querySelector('.final-card'));
       if (newFinal && newFinal !== oldFinal) window.CONTINUUM.Effects?.transition?.('flip');
       else if (newQuestion && newQuestion !== oldQuestion) window.CONTINUUM.Effects?.transition?.('deal');
       else if (hadFinalForm && !container.querySelector('.final-form')) window.CONTINUUM.Effects?.transition?.('place');
@@ -599,7 +600,7 @@
   function toast(message, ms = 2500) {
     const el = document.getElementById("toast");
     if (!el) return;
-    if (!el.classList.contains("show") || el.textContent !== message) window.CONTINUUM.Effects?.transition?.("notice");
+    if (!el.classList.contains("show") || sourceText(el) !== message) window.CONTINUUM.Effects?.transition?.("notice");
     el.textContent = message;
     el.classList.add("show");
     clearTimeout(toastTimer);
@@ -652,7 +653,8 @@
         const to = correctSlot.getBoundingClientRect();
         const lesson = document.createElement('div');
         lesson.className = 'placement-correction-card'; lesson.setAttribute('aria-hidden', 'true');
-        const heading = overlay.querySelector('h2')?.cloneNode(true);
+        const label = overlay.querySelector('h2');
+        const heading = label && (window.ContinuumLanguage?.originalClone?.(label) ?? label.cloneNode(true));
         heading?.querySelectorAll('.solo-lectores').forEach(node => node.remove());
         // La propia carta fallada, a su tamaño en la línea y con su lámina, es la que se
         // corrige: aparece donde se puso, niega con la cabeza y viaja en arco hasta su
@@ -661,7 +663,7 @@
         const sample = document.querySelector('.timeline .timeline-card');
         const full = !!(art && sample?.offsetWidth);
         const title = CT_escape(overlay.dataset.correctionTitle || heading?.textContent?.trim() || '');
-        const year = CT_escape(overlay.querySelector('.year')?.textContent || '');
+        const year = CT_escape(sourceText(overlay.querySelector('.year')) || '');
         if (full) {
           lesson.classList.add('is-card');
           lesson.innerHTML = `<span class="correction-art"><img src="${CT_escape(art)}" alt="" decoding="async"></span><span class="correction-body"><small>Su posición era</small><b>${title}</b><span>${year}</span></span>`;
@@ -908,15 +910,16 @@
     image.className = 'timeline-detail-image';
     const plate = source.cloneNode(true);
     plate.removeAttribute('loading');
-    plate.alt = carta.querySelector('.card-content h3')?.textContent?.trim() || 'Ilustración de la carta';
+    const cardTitle = sourceText(carta.querySelector('.card-content h3'))?.trim() || '';
+    plate.alt = cardTitle || 'Ilustración de la carta';
     image.append(plate);
     const title = document.createElement('h2');
-    title.textContent = carta.querySelector('.card-content h3')?.textContent?.trim() || '';
+    title.textContent = cardTitle;
     const value = document.createElement('strong');
     value.className = 'timeline-detail-value';
-    value.textContent = carta.querySelector('.card-content .year')?.textContent?.trim() || '';
+    value.textContent = sourceText(carta.querySelector('.card-content .year'))?.trim() || '';
     const description = document.createElement('p');
-    description.textContent = carta.querySelector('.card-content p')?.textContent?.trim() || '';
+    description.textContent = sourceText(carta.querySelector('.card-content p'))?.trim() || '';
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'btn btn-secondary btn-block timeline-detail-close';

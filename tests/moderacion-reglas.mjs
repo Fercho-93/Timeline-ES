@@ -65,7 +65,13 @@ try {
 
   // 6) El token del móvil tiene tope.
   const push = token => ({ token, platform: 'ios', updatedAt: serverTimestamp() });
-  await assertSucceeds(setDoc(doc(ana, 'playerProfiles', 'ana', 'pushTokens', 't1'), push('t'.repeat(200))));
+  const token = doc(ana, 'playerProfiles', 'ana', 'pushTokens', 't1');
+  await assertSucceeds(setDoc(token, push('t'.repeat(200)))); // Clientes sin idioma.
+  for (const language of ['en', 'es']) await assertSucceeds(updateDoc(token, { language, updatedAt: serverTimestamp() }));
+  for (const language of ['fr', '', null, 1]) await assertFails(updateDoc(token, { language, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(token, { language: 'en', unexpected: true, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(as('bea'), 'playerProfiles', 'ana', 'pushTokens', 't1'), { language: 'en', updatedAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(ana, 'playerProfiles', 'ana', 'pushTokens', 't3'), { ...push('t'.repeat(200)), language: 'en', platform: 'android' }));
   await assertFails(setDoc(doc(ana, 'playerProfiles', 'ana', 'pushTokens', 't2'), push('t'.repeat(4097))));
   console.log('Moderación: nombres reservados, nombre liberado al borrar, denuncias de solo escritura y topes de tamaño: OK');
 } finally { await env.cleanup(); }

@@ -40,4 +40,8 @@ function openDb() {
   catch { return getFirestore(firebaseApp); }
 }
 export const db = openDb();
-auth.languageCode = 'es';
+function updateAuthLanguage() {
+  auth.languageCode = window.ContinuumLanguage?.current === 'en' ? 'en' : 'es';
+}
+updateAuthLanguage();
+globalThis.document?.addEventListener('continuum:language', updateAuthLanguage);

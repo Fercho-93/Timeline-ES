@@ -571,3 +571,8 @@
 :is(#app, #app-splash) .tv-opener-card small { color: var(--tv-glow); font: 600 .62rem/1.3 var(--ui-font); letter-spacing: .2em; text-transform: uppercase; }
 :is(#app, #app-splash) .tv-opener-card b { color: #fff; font: 500 2rem/1.05 var(--font-display); letter-spacing: -.02em; }
 :is(#app, #app-splash) .tv-opener-card span { color: var(--tv-soft); font: 500 .86rem/1.45 var(--ui-font); text-wrap: balance; }
+html:lang(en) :is(#app, #app-splash) .tv-card.is-ref::after { content: "Start"; }
+html:lang(en) :is(#app, #app-splash) .tv-gap.is-here::after { content: "Here"; }
+html:lang(en) :is(#app, #app-splash) .tv-hand::before { content: "Your card"; }
+html:lang(en) :is(#app, #app-splash) .tv-guesses span.is-first::after { content: "Goes first"; }
+html:lang(en) :is(#app, #app-splash) .tv-scores span.is-out em::after { content: " ✕ out"; }

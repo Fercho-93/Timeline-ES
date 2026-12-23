@@ -1927,7 +1927,7 @@ async function removePlayer(targetUid, { silent = false } = {}) {
 async function shareRoom() {
   const url = invitationUrl();
   try {
-    if (navigator.share) await navigator.share({ title: "Continuum", text: `Únete a mi partida. Código: ${roomCode}`, url });
+    if (navigator.share) await navigator.share({ title: "Continuum", text: window.ContinuumLanguage?.current === "en" ? `Join my game. Room code: ${roomCode}` : `Únete a mi partida. Código: ${roomCode}`, url });
     else { await navigator.clipboard.writeText(url); showToast("Enlace copiado"); }
   } catch (error) {
     if (error.name !== "AbortError") showToast("No se pudo compartir el enlace");

@@ -15,10 +15,11 @@
   const activo = () => { try { return CT.Storage.getItem(CLAVE) === "1"; } catch { return false; } };
   const nombre = () => ({ faceID: "Face ID", touchID: "Touch ID", opticID: "Optic ID" }[info.type] || "el código del iPhone");
 
-  async function autentica(motivo) {
+  async function autentica(motivo, reason) {
     const p = plugin();
     if (!p) return false;
-    try { await p.authenticate({ reason: motivo }); return true; }
+    const en = window.ContinuumLanguage?.current === 'en';
+    try { await p.authenticate({ reason: en ? reason : motivo, language: en ? "en" : "es" }); return true; }
     catch { return false; }
   }
 
@@ -32,7 +33,7 @@
     comprobando = true;
     const boton = capa?.querySelector("[data-bloqueo-desbloquear]");
     if (boton) boton.disabled = true;
-    const ok = await autentica("Desbloquea Continuum");
+    const ok = await autentica("Desbloquea Continuum", "Unlock Continuum");
     comprobando = false;
     if (ok) { quita(); return; }
     if (boton) { boton.disabled = false; boton.focus(); }
@@ -75,7 +76,9 @@
     if (!caja) return;
     const quiere = caja.checked;
     caja.disabled = true;
-    const ok = await autentica(quiere ? "Activa la protección de Continuum" : "Quita la protección de Continuum");
+    const ok = quiere
+      ? await autentica("Activa la protección de Continuum", "Turn on protection for Continuum")
+      : await autentica("Quita la protección de Continuum", "Turn off protection for Continuum");
     caja.disabled = false;
     const aviso = document.querySelector("[data-faceid-aviso]");
     if (!ok) { caja.checked = !quiere; if (aviso) aviso.textContent = "No se ha cambiado: no se pudo comprobar tu identidad."; return; }

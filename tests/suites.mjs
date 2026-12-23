@@ -54,6 +54,8 @@ export const SUITES = {
     "tests/imagenes-retos-rapidos.mjs",
     "tests/solitario.mjs",
     "tests/identidad.mjs",
+    "tests/idiomas-cartas.mjs",
+    "tests/idiomas.mjs",
     "tests/pulso.mjs",
     "tests/accesibilidad.mjs",
     "tests/movimiento.mjs",

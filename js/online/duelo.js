@@ -158,6 +158,7 @@
   // Compartida por el duelo de cifras, el reto diario y el sorteo de quién empieza —local
   // y online—, que son los tres sitios donde alguien escribe una cifra a mano.
   function leerCifra(modeKey, texto) {
+    texto = window.ContinuumLanguage?.numbers?.answer(texto) ?? texto;
     const crudo = String(texto || "").trim().replace(/[−–—]/g, "-");
     if (!crudo) return null;
     // El número es lo que va delante; lo que quede detrás, si algo queda, es la unidad.
@@ -299,7 +300,7 @@
       millon: "millones", "millon de": "millones", habitante: "habitantes", hablante: "hablantes"
     };
     const alias = sinonimos[busca];
-    return alias ? factorDe(modeKey, alias) : null;
+    return alias && normaliza(alias) !== busca ? factorDe(modeKey, alias) : null;
   }
 
   // ——— El campo donde se escribe una cifra ———
@@ -359,7 +360,9 @@
       const campo = document.getElementById(boton.closest(".cifra-chips")?.dataset.cifraPara || "");
       if (!campo || campo.disabled) return;
       const signo = boton.hasAttribute("data-cifra-signo");
-      campo.value = aplicaOpcion(campo.value, signo ? "signo" : "unidad", boton.dataset.cifraUnidad);
+      const unit = boton.dataset.cifraUnidad;
+      const label = window.ContinuumLanguage?.current === 'en' ? window.ContinuumLanguage.numbers.englishUnit(unit) : unit;
+      campo.value = aplicaOpcion(campo.value, signo ? "signo" : "unidad", label);
       campo.focus({ preventScroll: true });
       if (campo.value.startsWith(" ")) campo.setSelectionRange?.(0, 0);
       campo.dispatchEvent(new Event("input", { bubbles: true }));
@@ -596,7 +599,22 @@
   // El texto que se manda. Lleva el enlace y la marca a batir, pero ninguna carta: quien
   // lo recibe tiene que jugarlo sin saber qué le va a salir.
   const ritmoTexto = ms => Number(ms) > 0 ? `a ${Math.round(ms / 1000)} segundos por carta` : "sin tiempo";
+  // La hoja de compartir no pasa por la interfaz. Traducir sólo sus frases y el
+  // nombre del mazo, dejando a salvo los alias, las cuadrículas y el enlace.
+  const shareInEnglish = () => window.ContinuumLanguage?.current === "en";
+  function invitationEn(nombre, title, hits, total, ms, payload, numbers = false) {
+    const who = nombre ? `${nombre} challenges you` : "You’ve been challenged";
+    const pace = Number(ms) > 0 ? `${Math.round(ms / 1000)} seconds per card` : "no time limit";
+    const score = numbers ? `🎯 ${hits}/${total} correct, ${pace}` : `📊 ${hits}/${total}, ${pace}. Can you beat that?`;
+    return `${who} in Continuum · ${title}\n${score}\n${enlace(payload)}`;
+  }
+  function scoreEn(title, name, mine, theirs, theirGrid, myGrid, result = mine - theirs) {
+    const outcome = result > 0 ? "I won" : result < 0 ? `${name || "The challenger"} won` : "It’s a draw";
+    const tieBreak = result && mine === theirs ? " (faster time)" : "";
+    return `${title}\n${outcome}${tieBreak}: ${mine}–${theirs}\n${name || "Challenger"} ${theirGrid}\nMe ${myGrid}`;
+  }
   function invitacion({ modeName, nombre, hits, total, payload, ms = MS }) {
+    if (shareInEnglish()) return invitationEn(nombre, window.ContinuumLanguage.t(modeName), hits, total, ms, payload);
     const quien = nombre ? `${nombre} te reta` : "Te retan";
     return `${quien} en Continuum · ${modeName}\n📊 ${hits}/${total}, ${ritmoTexto(ms)}. ¿Lo superas?\n${enlace(payload)}`;
   }
@@ -605,6 +623,7 @@
   // al estilo de lo que ya comparte el reto diario.
   function marcador({ modeName, rival, mio }) {
     const rejilla = sec => sec.map(acierto => (acierto ? "🟩" : "⬜")).join("");
+    if (shareInEnglish()) return scoreEn(`Continuum duel · ${window.ContinuumLanguage.t(modeName)}`, rival.nombre, mio.hits, rival.hits, rejilla(rival.sequence), rejilla(mio.sequence));
     const veredicto = mio.hits > rival.hits ? "Gano yo" : mio.hits < rival.hits ? `Gana ${rival.nombre || "quien retaba"}` : "Empate";
     return `Duelo en Continuum · ${modeName}\n${veredicto}: ${mio.hits} a ${rival.hits}\n${rival.nombre || "Quien retaba"} ${rejilla(rival.sequence)}\nYo ${rejilla(mio.sequence)}`;
   }
@@ -613,6 +632,7 @@
   // descubre en su cartel, como en el resto de competiciones, y en un grupo puede haber quien
   // todavía no la ha jugado.
   function invitacionCompeticion({ nombre, temas, hits, total, payload, ms = MS }) {
+    if (shareInEnglish()) return invitationEn(nombre, `Tournament · ${temas} ${temas === 1 ? "topic" : "topics"}`, hits, total, ms, payload);
     const quien = nombre ? `${nombre} te reta` : "Te retan";
     return `${quien} en Continuum · Competición de ${temas} temas\n📊 ${hits}/${total}, ${ritmoTexto(ms)}. ¿Lo superas?\n${enlace(payload)}`;
   }
@@ -620,11 +640,13 @@
   // Las cuadrículas van partidas por temas, con un espacio entre uno y otro.
   function marcadorCompeticion({ temas, porTema, rival, mio }) {
     const rejilla = sec => Array.from({ length: temas }, (_, i) => sec.slice(i * porTema, (i + 1) * porTema).map(acierto => (acierto ? "🟩" : "⬜")).join("")).join(" ");
+    if (shareInEnglish()) return scoreEn(`Continuum Tournament · ${temas} ${temas === 1 ? "topic" : "topics"}`, rival.nombre, mio.hits, rival.hits, rejilla(rival.sequence), rejilla(mio.sequence));
     const veredicto = mio.hits > rival.hits ? "Gano yo" : mio.hits < rival.hits ? `Gana ${rival.nombre || "quien retaba"}` : "Empate";
     return `Competición en Continuum · ${temas} temas\n${veredicto}: ${mio.hits} a ${rival.hits}\n${rival.nombre || "Quien retaba"} ${rejilla(rival.sequence)}\nYo ${rejilla(mio.sequence)}`;
   }
 
   function invitacionCifras({ modeName, nombre, aciertos, total, payload, ms = CIFRAS_MS }) {
+    if (shareInEnglish()) return invitationEn(nombre, `Numbers · ${window.ContinuumLanguage.t(modeName)}`, aciertos, total, ms, payload, true);
     const quien = nombre ? `${nombre} te reta` : "Te retan";
     return `${quien} en Continuum · Cifras · ${modeName}\n🎯 ${aciertos}/${total} aciertos, ${ritmoTexto(ms)}\n${enlace(payload)}`;
   }
@@ -646,6 +668,13 @@
     const veredicto = resultado > 0 ? "Gano yo" : resultado < 0 ? `Gana ${rival.nombre || "quien retaba"}` : "Empate";
     const porTiempo = resultado && mio.aciertos === rival.aciertos ? " (por rapidez)" : "";
     const salidas = [rival, mio].map(quien => quien.jugadas.filter(jugada => jugada.salida).length);
+    if (shareInEnglish()) {
+      const score = scoreEn(`Continuum Numbers duel · ${window.ContinuumLanguage.t(modeName)}`, rival.nombre, mio.aciertos, rival.aciertos,
+        rejillaCifras(mode, seed, total, rival.jugadas, ms), rejillaCifras(mode, seed, total, mio.jugadas, ms), resultado);
+      return salidas[0] + salidas[1]
+        ? `${score}\n⬛ Cards closed after leaving the app: ${rival.nombre || "Challenger"} ${salidas[0]}, me ${salidas[1]}`
+        : score;
+    }
     const aviso = salidas[0] + salidas[1]
       ? `\n⬛ cartas cerradas por salir de la app: ${rival.nombre || "quien retaba"} ${salidas[0]}, yo ${salidas[1]}`
       : "";

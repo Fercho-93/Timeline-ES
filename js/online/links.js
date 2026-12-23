@@ -87,7 +87,7 @@
         // `origin` de una URL con esquema propio (capacitor://) es «null»: se compara esquema y servidor.
         if (url.protocol !== location.protocol || url.host !== location.host) return null;
         const page = url.pathname.split('/').pop();
-        if (!LEGAL_PAGES.includes(page)) return null;
+        if (!LEGAL_PAGES.includes(page.replace(/\.en\.html$/, '.html'))) return null;
         return new URL(page + url.search + url.hash, PUBLIC_URL).href;
       } catch { return null; }
     },

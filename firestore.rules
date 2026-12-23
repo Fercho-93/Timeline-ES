@@ -582,7 +582,8 @@ service cloud.firestore {
       match /pushTokens/{tokenId} {
         allow get, list: if owner(uid);
         allow create, update: if owner(uid)
-          && request.resource.data.keys().hasOnly(['token','platform','updatedAt'])
+          && request.resource.data.keys().hasOnly(['token','platform','updatedAt','language'])
+          && (!('language' in request.resource.data) || request.resource.data.language in ['es','en'])
           && request.resource.data.token is string && request.resource.data.token.size() > 10 && request.resource.data.token.size() <= 4096
           && request.resource.data.platform in ['android','ios']
           && request.resource.data.updatedAt == request.time;

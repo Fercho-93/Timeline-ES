@@ -32,4 +32,21 @@ assert.ok(usados.size >= 4, 'el juego usa el SDK local');
 const sw = read('service-worker-258.js');
 for (const name of MODULES) assert.ok(sw.includes(`"./vendor/firebase/${name}.js"`), `${name} falta en la precarga del service worker`);
 assert.match(read('scripts/build.mjs'), /DIRS = \["assets", "vendor"\]/, 'el paquete móvil copia vendor/');
+
+// Firebase Auth recibe el idioma de la instalación al abrir y cada vez que cambia, sin reiniciar la sesión.
+{
+  globalThis.document = new EventTarget();
+  globalThis.window = { ContinuumLanguage: { current: 'en' } };
+  const mocks = 'const getApps = () => [], initializeApp = () => ({}), getAuth = () => ({}), initializeFirestore = () => ({});';
+  const source = mocks + '\n' + read('js/nube/firebase-client.js').replace(/^import .*;$/gm, '');
+  const { auth } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+  assert.equal(auth.languageCode, 'en');
+  for (const language of [undefined, 'en', 'es']) {
+    window.ContinuumLanguage.current = language;
+    document.dispatchEvent(new Event('continuum:language'));
+    assert.equal(auth.languageCode, language || 'es');
+  }
+  delete globalThis.window;
+  delete globalThis.document;
+}
 console.log(`SDK de Firebase ${version} dentro de la app: sin gstatic, igual al paquete instalado, precargado: OK`);

@@ -67,6 +67,9 @@ try {
     await b.page.goto(`${h.url}?e2e=1#quick-room=${code}`);
     await b.page.evaluate(() => document.getElementById('splash-play')?.click());
     ok('quien abre el enlace entra y ve lo que ha jugado su rival', await until(async () => /Lo que ha hecho tu rival/.test(await b.text()), 25000));
+    // Dos idiomas en la misma sala, incluido el turno que se entrega al otro dispositivo.
+    await b.page.evaluate(() => window.ContinuumLanguage.set('en'));
+    ok('quien recibe el enlace puede jugar en inglés', /Your opponent’s moves/.test(await b.text()));
     ok('a quien lo creó, sin tocar nada, la lista le dice que es el turno del otro', await until(async () => /Turno de Bru/.test(await a.text())));
 
     console.log(`${kind}: avisar en tiempo real`);
@@ -80,6 +83,7 @@ try {
 
     console.log(`${kind}: los dos dentro a la vez`);
     await openDuel(b, code);
+    ok('el idioma de cada móvil es independiente', await a.page.locator('html').getAttribute('lang') === 'es' && await b.page.locator('html').getAttribute('lang') === 'en');
     ok('quien espera ve de quién es el turno', /Turno de Bru/.test(flat(await a.text())));
     const before = (await room(a, code)).plays;
     await place(b);

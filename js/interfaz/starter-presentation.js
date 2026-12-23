@@ -52,7 +52,8 @@
     const value = field.value.trim(), modeKey = box.dataset.starterMode;
     if (!modeKey) return;
     const suffix = value.replace(/^[+-]?[\d\s.,]*/, '').trim();
-    const factor = CT.Duelo.Cifras.factorDe(modeKey, suffix);
+    const unit = window.ContinuumLanguage?.current === 'en' ? window.ContinuumLanguage.numbers.spanishUnit(suffix) : suffix;
+    const factor = CT.Duelo.Cifras.factorDe(modeKey, unit);
     box.querySelectorAll('.cifra-chip').forEach(button => {
       const pressed = button.hasAttribute('data-cifra-signo') ? value.startsWith('-')
         : factor !== null && CT.Duelo.Cifras.factorDe(modeKey, button.dataset.cifraUnidad) === factor;

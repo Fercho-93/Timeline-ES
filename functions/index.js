@@ -8,7 +8,8 @@ const { onDocumentUpdated, onDocumentCreated } = require('firebase-functions/v2/
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions } = require('firebase-functions/v2');
-const { REMINDER_GAP, awake, millis, lifecycle, movementMessage, quickDuelMessages } = require('./duel-policy');
+const { REMINDER_GAP, awake, millis, lifecycle, invitationMessage, reminderMessage, movementMessage, quickDuelMessages } = require('./duel-policy');
+const { sendDuelPush } = require('./duel-push');
 const { getAuth } = require('firebase-admin/auth');
 const { ACTIVITY } = require('./retention');
 const { deleteAccount } = require('./account-purge');
@@ -26,20 +27,9 @@ const SCHEDULED = { region: SCHEDULED_REGION, timeZone: 'Europe/Madrid', timeout
 initializeApp();
 
 const db = getFirestore();
-async function send(uid, duelId, title, body, type = 'turn-duel') {
-  const snapshot = await db.collection('playerProfiles').doc(uid).collection('pushTokens').get();
-  const docs = snapshot.docs.filter(d => typeof d.data().token === 'string');
-  for (let start = 0; start < docs.length; start += 500) {
-    const batch = docs.slice(start, start + 500);
-    // Sin `sound`, el iPhone enseña el aviso en silencio: se pide el sonido de avisos del sistema.
-    const result = await getMessaging().sendEachForMulticast({ tokens: batch.map(d => d.data().token), notification: { title, body }, data: { type, duelId }, apns: { payload: { aps: { sound: 'default' } } } });
-    await Promise.all(result.responses.map((response, i) => {
-      const code = response.error?.code;
-      if (['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'].includes(code)) return batch[i].ref.delete();
-      if (code) console.warn('Duel push failed', code);
-      return null;
-    }));
-  }
+async function send(duelId, message, type = 'turn-duel') {
+  const snapshot = await db.collection('playerProfiles').doc(message.recipient).collection('pushTokens').get();
+  await sendDuelPush(getMessaging(), snapshot.docs, message, { type, duelId });
 }
 // Claim before sending: delivery failures do not cause repeated alerts.
 async function claimEvent(id) {
@@ -53,7 +43,7 @@ async function claimEvent(id) {
 exports.notifyTurnDuel = onDocumentUpdated('turnDuels/{duelId}', async event => {
   const before = event.data?.before.data(), after = event.data?.after.data();
   const message = before && after && movementMessage(before, after);
-  if (message && await claimEvent(event.id)) await send(message.recipient, event.params.duelId, message.title, message.body);
+  if (message && await claimEvent(event.id)) await send(event.params.duelId, message);
 });
 // ¿Ha bloqueado alguno de los dos al otro? Entonces el reto no avisa.
 async function blockedBetween(a, b) {
@@ -65,9 +55,9 @@ async function blockedBetween(a, b) {
 exports.notifyQuickDuel = onDocumentUpdated('quickRooms/{code}', async event => {
   const after = event.data?.after.data(), messages = quickDuelMessages(event.data?.before.data(), after);
   if (!messages.length || !await claimEvent(event.id)) return;
-  const results = await Promise.allSettled(messages.map(async ({ recipient, invite, title, body }) => {
-    if (invite && await blockedBetween(recipient, after.host)) return;
-    await send(recipient, event.params.code, title, body, invite ? 'quick-invite' : 'quick-duel');
+  const results = await Promise.allSettled(messages.map(async message => {
+    if (message.invite && await blockedBetween(message.recipient, after.host)) return;
+    await send(event.params.code, message, message.invite ? 'quick-invite' : 'quick-duel');
   }));
   results.forEach(result => { if (result.status === 'rejected') console.warn('Quick duel push failed', result.reason?.code || result.reason?.message); });
 });
@@ -75,8 +65,7 @@ exports.notifyDuelInvitation = onDocumentCreated('turnDuels/{duelId}', async eve
   const game = event.data?.data();
   if (game?.invitedUid && game.status === 'waiting' && await claimEvent(event.id)) {
     if (await blockedBetween(game.invitedUid, game.playersOrder[0])) return;
-    const alias = game.players?.[game.playersOrder[0]]?.alias || 'Un rival';
-    await send(game.invitedUid, event.params.duelId, 'Nuevo reto en Continuum', `${alias} te invita a un duelo. Acéptalo desde tu perfil.`);
+    await send(event.params.duelId, invitationMessage(game));
   }
 });
 async function maintainDuel(ref, now) {
@@ -105,7 +94,8 @@ async function maintainDuel(ref, now) {
   });
 }
 // Recordatorio de un duelo de `quickRooms`: una vez por turno y plazo, y como mucho uno al día por persona.
-async function remindQuick(code, { recipient, invite, key, title, body }, room) {
+async function remindQuick(code, message, room) {
+  const { recipient, invite, key } = message;
   if (invite && await blockedBetween(recipient, room.members[0])) return false;
   const budget = db.collection('duelReminderBudgets').doc(recipient), sent = db.collection('duelNotificationEvents').doc(`recordatorio_${code}_${key}`);
   const reserved = await db.runTransaction(async tx => {
@@ -115,7 +105,7 @@ async function remindQuick(code, { recipient, invite, key, title, body }, room) 
     tx.set(sent, { claimedAt: FieldValue.serverTimestamp() });
     return true;
   });
-  if (reserved) await send(recipient, code, title, body, invite ? 'quick-invite' : 'quick-duel');
+  if (reserved) await send(code, message, invite ? 'quick-invite' : 'quick-duel');
   return reserved;
 }
 exports.maintainTurnDuels = onSchedule({ ...SCHEDULED, schedule: 'every 60 minutes' }, async () => {
@@ -123,7 +113,7 @@ exports.maintainTurnDuels = onSchedule({ ...SCHEDULED, schedule: 'every 60 minut
   const result = await maintainOpenDuels(db, now, async ref => {
     const reminder = await maintainDuel(ref, now);
     if (!reminder) return;
-    try { await send(reminder.recipient, ref.id, '¿Seguimos jugando?', reminder.waiting ? 'Tienes una invitación pendiente en Continuum.' : 'Tienes un turno pendiente en Continuum. Tu rival te espera.'); }
+    try { await send(ref.id, reminderMessage(reminder)); }
     catch (error) { console.warn('Duel reminder failed', error.code); }
   }, { deadline: now + RUN_BUDGET_MS });
   if (!result.indexed) console.warn('Duel maintenance: falta el índice compuesto de turnDuels (status, updatedAt); se recorren todos los duelos abiertos. Ver docs/CONFIGURAR_MULTIJUGADOR.md.');

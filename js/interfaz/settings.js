@@ -96,6 +96,7 @@
       <header class="atlas-page-heading illustrated-heading"><img class="illustrated-heading-art" src="assets/menu-collections.webp" alt="" aria-hidden="true" decoding="async"><div class="eyebrow">A tu manera</div><h1 tabindex="-1" data-dialog-focus>Ajustes</h1></header><div class="settings-layout">
 
       <section class="settings-section settings-appearance">
+        ${window.ContinuumLanguage?.picker?.() || ''}
         <div class="settings-section-heading"><span aria-hidden="true">01</span><div><h2>Apariencia y lectura</h2></div></div>
         <div class="settings-look-preview" data-look-preview data-preview-theme="${s.theme}" style="--preview-text:${Number(s.textSize)/100}">
           <div class="look-preview-page"><span>CONTINUUM</span><h3>Una página del atlas</h3><p>Así se verán el papel, la tinta y el tamaño de lectura.</p><div><i></i><b>1640</b></div></div>
@@ -162,13 +163,14 @@
   async function sendFeedback() {
     if (!FEEDBACK_EMAIL) { showToast("Todavía no hay una dirección de contacto configurada"); return; }
     const detalle = await CT.appDiagnostics?.() ?? "";
-    const nota = document.getElementById('feedback-note')?.value.trim() || 'Cuéntame qué ha pasado:';
+    const english = window.ContinuumLanguage?.current === 'en';
+    const nota = document.getElementById('feedback-note')?.value.trim() || (english ? 'Tell us what happened:' : 'Cuéntame qué ha pasado:');
     const cuerpo = encodeURIComponent(`${nota}\n\n---\n${detalle}`);
-    location.href = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent("Continuum: comentario")}&body=${cuerpo}`;
+    location.href = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(english ? 'Continuum: feedback' : "Continuum: comentario")}&body=${cuerpo}`;
   }
 
   function resetPreferences() {
-    if (!window.confirm('¿Restablecer apariencia y efectos? Tu progreso no cambiará.')) return;
+    if (!window.confirm(window.ContinuumLanguage?.current === 'en' ? 'Reset appearance and effects? Your progress will stay the same.' : '¿Restablecer apariencia y efectos? Tu progreso no cambiará.')) return;
     settings = { ...DEFAULTS };
     draftLook = { theme: settings.theme, textSize: settings.textSize };
     save();

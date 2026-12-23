@@ -125,7 +125,7 @@
     const { card } = session;
     window.CONTINUUM.Effects?.tap?.();
     window.CONTINUUM.Effects?.transition?.('lift');
-    const ghost = card.cloneNode(true);
+    const ghost = window.ContinuumLanguage?.originalClone?.(card) ?? card.cloneNode(true);
     ghost.classList.add("drag-ghost");
     ghost.classList.remove("dragging", "armed", "holding", "selected", "selection-enter");
     ghost.setAttribute("aria-hidden", "true");
