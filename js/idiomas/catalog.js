@@ -7,7 +7,7 @@
   const clean = value => String(value).trim().replace(/\s+/g, ' ');
   const quote = value => value.replace(/[.*+?^\$\{\}()|[\]\\]/g, '\\$&');
   const translations = window.ContinuumEnglish;
-  const cards = new Map(), phrases = new Map(), rules = [], fragments = new Map();
+  const cards = new Map(), phrases = new Map(), rules = [], prefixes = [], fragments = new Map();
   let fragmentPattern, ready = false;
 
   function setText(es, en, embed = false) {
@@ -61,10 +61,14 @@
         setText(card.curiosity, curiosity);
       }
     }
-    for (const [key, value, context] of translations.messages) {
+    for (const [key, value, context, priority] of translations.messages) {
       if (typeof key === 'string') setText(key, value);
+      else if (priority === 'fallback') prefixes.push([key, value, context]);
       else rules.push([key, value, context]);
     }
+    // «Gana te reta» es un reto de alguien llamado Gana. Sin apodos explícitos,
+    // probar las frases completas antes de interpretar «Gana …» como resultado.
+    rules.push(...prefixes);
     for (const {name} of [...Object.values(CT.MODES), ...Object.values(CT.ALL_BLOCKS)]) {
       if (phrases.has(name)) fragments.set(name, phrases.get(name));
     }
@@ -100,20 +104,32 @@
     return s.replace(fragmentPattern, (_, sep, title) => sep + fragments.get(title));
   }
   function lookup(s, element) {
+    const data = element?.dataset?.i18nNames;
+    const aliases = data ? JSON.parse(data) : undefined;
     const fixed = phrases.get(s);
-    if (fixed) return fixed;
+    // «Esperando a tu amigo» puede incluir un apodo idéntico al rótulo.
+    // Sólo una plantilla de nombres explícitos puede sustituir una frase fija.
+    if (fixed && !aliases?.length) return fixed;
     const number = language.numbers.display(s);
     if (number !== s) return number;
     if (/^\d+(?:[.,]\d+)*$/.test(s)) return language.numbers.number(s);
     if (/^[\d\s:./%+−–—-]+$/.test(s)) return s;
+    if (aliases?.length) {
+      const joined = clean(aliases.join(' y '));
+      for (const [pattern, replacement] of prefixes) {
+        if (s.match(pattern)?.[1] === joined) {
+          return s.replace(pattern, replacement.bind(null, aliases));
+        }
+      }
+    }
     for (const [pattern, replacement, context] of rules) {
+      if (fixed && context !== 'names') continue;
       if (pattern.test(s)) {
         pattern.lastIndex = 0;
         // Los nombres pueden contener las mismas comas o conjunciones que
         // separan a dos jugadores. En esos casos la vista conserva la lista.
         if (context === 'names') {
-          const names = element?.dataset?.i18nNames;
-          return s.replace(pattern, replacement.bind(null, names ? JSON.parse(names) : undefined));
+          return s.replace(pattern, replacement.bind(null, aliases));
         }
         const translated = s.replace(pattern, replacement);
         // «Francia» puede ser una carta o el nombre de quien juega. Buscar títulos
@@ -126,6 +142,7 @@
         return translated;
       }
     }
+    if (fixed) return fixed;
     const parts = s.split(/( · | → | \| )/);
     if (parts.length > 1) return parts.map((part, i) => i % 2 ? part : lookup(part)).join('');
     const edge = s.match(/^(← |→ |✓ |✕ |✦ |↻ |[«“])?(.+?)( →| ←| ↗|[»”:])?$/);
@@ -157,9 +174,9 @@
     let translated;
     if (element) {
       if (s.includes('años') && element.closest('[data-final-year]')) translated = finalYear(s, element);
-      if (s.startsWith('Tú: ') && element.matches('.quick-scores[data-n]:not([data-n="1"]) .quick-score')) {
-        translated = lookup(s).replace(/^You · /, 'Tú · ');
-      }
+      // Si hay apodo, la cabecera del duelo incluye «, contra …». Sólo sin
+      // ese sufijo se utiliza aquí «tu rival» como rótulo de reserva.
+      if (s === 'Turno de tu rival' && element.matches('.turn-duel-shell > h1')) translated = 'Your opponent’s turn';
       // La primera fila es siempre el rival, incluso si su apodo es «Tú».
       if (s.includes(': ') && element.matches('.duel-grid > div:first-child > .duel-row')) {
         const score = s.match(/^(.+): (aciertos en )?(\d+) de (\d+)$/);

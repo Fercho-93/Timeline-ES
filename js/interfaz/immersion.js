@@ -60,11 +60,12 @@
   // estilo y bloqueado en algunas vistas web). «Quedarse» es siempre la opción principal;
   // cada acción cierra el diálogo antes de ejecutarse. `kind: 'ghost'` marca la salida más
   // drástica, con el mismo aspecto que «Salir sin guardar».
-  function askDialog({ title = '¿Seguro?', message = '', stay = 'Cancelar', actions = [] } = {}) {
+  function askDialog({ title = '¿Seguro?', titleName, message = '', stay = 'Cancelar', actions = [] } = {}) {
     const app = document.getElementById('app');
     if (!app || app.querySelector('[data-exit-dialog]')) return;
     const layer = document.createElement('div'); layer.className = 'overlay'; layer.dataset.exitDialog = '';
     layer.innerHTML = `<div class="modal" role="alertdialog" aria-modal="true"><h2>${CT.escapeHtml(title)}</h2>${message ? `<p>${CT.escapeHtml(message)}</p>` : ''}<div class="actions exit-actions"><button class="btn btn-primary btn-block" data-ask-stay>${CT.escapeHtml(stay)}</button>${actions.map((action, i) => `<button class="btn ${action.kind === 'ghost' ? 'btn-ghost exit-discard' : 'btn-secondary'} btn-block" data-ask-action="${i}">${CT.escapeHtml(action.label)}</button>`).join('')}</div></div>`;
+    if (titleName) layer.querySelector('h2').dataset.i18nNames = JSON.stringify([titleName]);
     layer.querySelector('[data-ask-stay]').addEventListener('click', () => CT.closeDialog());
     layer.querySelectorAll('[data-ask-action]').forEach(button => button.addEventListener('click', () => { CT.closeDialog(); actions[Number(button.dataset.askAction)].proceed(); }));
     app.append(layer); CT.openDialog(layer, true);
@@ -99,18 +100,19 @@
   }
   // Pulso, segundo paso: quien reta elige de su mano la carta que pasaría al rival si acierta él y falla
   // el rival. Se elige antes de colocar y ya no se cambia. `cards` es [{ id, title }].
-  function pulseGiftDialog({ cards = [], targetName = 'tu rival', onPick } = {}) {
+  function pulseGiftDialog({ cards = [], targetName, onPick } = {}) {
     const app = document.getElementById('app');
     if (!app || !cards.length) return;
     const layer = document.createElement('div'); layer.className = 'overlay'; layer.dataset.pulseGiftDialog = '';
-    layer.innerHTML = `<div class="modal"><div class="eyebrow">Pulso</div><h2>¿Qué carta podrías pasar?</h2><p class="lead centrado">Si aciertas tú y falla ${CT.escapeHtml(targetName)}, se la pasas. La eliges ahora, antes de colocar, y no se cambia.</p><div class="actions actions-columna" style="margin-top:6px">${cards.map((card, i) => `<button class="btn btn-secondary btn-block" data-pulse-gift="${i}"><b>${CT.escapeHtml(card.title)}</b></button>`).join('')}</div><button class="btn btn-ghost btn-block" style="margin-top:10px" data-pulse-gift-cancel>Mejor no</button></div>`;
+    const namesAttr = targetName ? ` data-i18n-names="${CT.escapeHtml(JSON.stringify([targetName]))}"` : '';
+    layer.innerHTML = `<div class="modal"><div class="eyebrow">Pulso</div><h2>¿Qué carta podrías pasar?</h2><p class="lead centrado"${namesAttr}>Si aciertas tú y falla ${CT.escapeHtml(targetName || 'tu rival')}, se la pasas. La eliges ahora, antes de colocar, y no se cambia.</p><div class="actions actions-columna" style="margin-top:6px">${cards.map((card, i) => `<button class="btn btn-secondary btn-block" data-pulse-gift="${i}"><b>${CT.escapeHtml(card.title)}</b></button>`).join('')}</div><button class="btn btn-ghost btn-block" style="margin-top:10px" data-pulse-gift-cancel>Mejor no</button></div>`;
     layer.querySelector('[data-pulse-gift-cancel]').addEventListener('click', () => CT.closeDialog());
     layer.querySelectorAll('[data-pulse-gift]').forEach(button => button.addEventListener('click', () => { CT.closeDialog(); onPick?.(cards[Number(button.dataset.pulseGift)].id); }));
     app.append(layer); CT.openDialog(layer, true);
   }
   // El caso más común: aceptar o cancelar.
-  function confirmDialog(message, proceed, { title = '¿Seguro?', confirmLabel = 'Aceptar', cancelLabel = 'Cancelar' } = {}) {
-    askDialog({ title, message, stay: cancelLabel, actions: [{ label: confirmLabel, proceed }] });
+  function confirmDialog(message, proceed, { title = '¿Seguro?', titleName, confirmLabel = 'Aceptar', cancelLabel = 'Cancelar' } = {}) {
+    askDialog({ title, titleName, message, stay: cancelLabel, actions: [{ label: confirmLabel, proceed }] });
   }
   let finalCards = [];
   function captureBoard(container) {

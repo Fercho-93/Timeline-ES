@@ -177,12 +177,10 @@ window.ContinuumEnglish.messages.push(
   // Reporting and blocking players
   ['esta persona', 'this player'],
   ['Denunciar o bloquear', 'Report or block'],
-  ['Denunciar o bloquear a esta persona', 'Report or block this player'],
-  [/^Denunciar o bloquear a (.+)$/, (_, name) => 'Report or block ' + window.ContinuumLanguage.playerName(name)],
-  ['Denunciar a esta persona', 'Report this player'],
-  [/^Denunciar a (.+)$/, (_, name) => 'Report ' + window.ContinuumLanguage.playerName(name)],
-  ['Desbloquear a esta persona', 'Unblock this player'],
-  [/^Desbloquear a (.+)$/, (_, name) => 'Unblock ' + window.ContinuumLanguage.playerName(name)],
+  [/^(Denunciar o bloquear|Denunciar|Desbloquear) a (.+)$/, (aliases, _, action, name) => {
+    const person = !aliases && name === 'esta persona' ? 'this player' : window.ContinuumLanguage.playerName(aliases?.[0] ?? name);
+    return window.ContinuumLanguage.t(action) + ' ' + person;
+  }, 'names'],
   ['No has bloqueado a nadie.', 'You haven’t blocked anyone.'],
   ['Has bloqueado a esta persona.', 'You’ve blocked this player.'],
   ['Si su nombre es ofensivo o se hace pasar por otra persona, denúnciala. Si no quieres coincidir con ella, bloquéala: es privado y ella no lo sabrá.', 'Report this player if their name is offensive or they’re impersonating someone. You can also block them to avoid playing together. Blocking is private and they won’t be told.'],

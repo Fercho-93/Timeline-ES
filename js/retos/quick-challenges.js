@@ -108,7 +108,7 @@
     const history = quickHistory(), games = history.length, points = history.reduce((n,item)=>n + (Number(item.score)||0),0), best = history.reduce((n,item)=>Math.max(n,Number(item.score)||0),0);
     const rows = history.slice(0, 12).map(item => `<li><strong>${esc(item.score)} ${Number(item.score) === 1 ? 'acierto' : 'aciertos'}</strong><span>${esc(item.date)} · ${esc(item.kind === 'daily' ? 'Reto diario' : item.kind === 'duel' ? 'Duelo de Retos rápidos' : `${item.rounds} ${item.rounds === 1 ? 'reto' : 'retos'}`)}</span></li>`).join('');
     const layer = document.createElement('div'); layer.className='overlay';
-    layer.innerHTML = `<div class="modal quick-stats-modal"><h2>Historial de Retos rápidos</h2><div class="quick-stats-grid"><span><b>${games}</b><small>partidas terminadas</small></span><span><b>${points}</b><small>aciertos acumulados</small></span><span><b>${best}</b><small>mejor resultado</small></span></div><h3>Últimas partidas</h3>${rows ? `<ol class="quick-history">${rows}</ol>` : '<p class="hint">Todavía no hay partidas terminadas. Tu historial aparecerá aquí.</p>'}<button type="button" class="btn btn-primary btn-block" data-close-stats>Cerrar</button></div>`;
+    layer.innerHTML = `<div class="modal quick-stats-modal"><h2>Historial de Retos rápidos</h2><div class="quick-stats-grid"><span><b>${games}</b><small>${games === 1 ? 'partida terminada' : 'partidas terminadas'}</small></span><span><b>${points}</b><small>${points === 1 ? 'acierto acumulado' : 'aciertos acumulados'}</small></span><span><b>${best}</b><small>mejor resultado</small></span></div><h3>Últimas partidas</h3>${rows ? `<ol class="quick-history">${rows}</ol>` : '<p class="hint">Todavía no hay partidas terminadas. Tu historial aparecerá aquí.</p>'}<button type="button" class="btn btn-primary btn-block" data-close-stats>Cerrar</button></div>`;
     layer.querySelector('[data-close-stats]').addEventListener('click',()=>CT.closeDialog());
     app().append(layer); CT.openDialog(layer,true);
   }
@@ -543,8 +543,8 @@
     const redo=host&&!auto?`${CT.StarterPresentation.repeatButton('data-quick="room-starter-draw"')}`:'';
     if(!mine)return `${head}${cardBox()}${CT.StarterPresentation.answer(s.modeKey,'quick-room-starter-input')}<button type="button" class="btn btn-primary btn-block" data-quick="room-starter-guess">Adivinar <span>→</span></button>${redo}`;
     if(!done){
-      const faltan=room.members.filter(who=>!Number.isFinite(s.guesses[who])).map(who=>esc(room.names[room.members.indexOf(who)]));
-      return `${head}${cardBox()}<p class="hint">Has respondido. Esperando a: ${faltan.join(', ')}.</p>${redo}`;
+      const faltan=room.members.filter(who=>!Number.isFinite(s.guesses[who])).map(who=>room.names[room.members.indexOf(who)]);
+      return `${head}${cardBox()}<p class="hint"${namesAttr(faltan)}>Has respondido. Esperando a: ${faltan.map(esc).join(', ')}.</p>${redo}`;
     }
     const order=CT.QuickRoom.starterOrder(room);
     CT.Effects?.starterResult?.(`quick:${connection?.code||''}:${s.cardId}:${Object.keys(s.guesses).join(',')}`);
@@ -707,7 +707,7 @@
     // los que ya están: el enlace sirve igual para todos.
     const pair=room.capacity===2, seat=state.current>=room.members.length?state.current:room.members.length;
     const code=connection?.code, friend=esc(pair?state.players[1].name:`Jugador ${seat+1}`), jugadas=record.commands.filter(c=>c.type==='place'&&c.by===myId).length, invited=pair&&!!room.invitedUid;
-    shell(`<section class="lobby-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> ${room?.capacity > 2 ? 'Duelo con amigos' : 'Duelo con un amigo'} · ${duelSection(state?.config)}</div><h2 data-focus tabindex="-1">Duelo en marcha</h2></div></section><section class="panel lobby-settings duel-invite"><div class="waiting-orbit"><span></span></div><h3>Le toca a ${invited||!pair?friend:'tu amigo'}</h3>
+    shell(`<section class="lobby-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> ${room?.capacity > 2 ? 'Duelo con amigos' : 'Duelo con un amigo'} · ${duelSection(state?.config)}</div><h2 data-focus tabindex="-1">Duelo en marcha</h2></div></section><section class="panel lobby-settings duel-invite"><div class="waiting-orbit"><span></span></div><h3${invited ? namesAttr([state.players[1].name]) : ''}>Le toca a ${invited||!pair?friend:'tu amigo'}</h3>
       <p>${jugadas?'Ya has hecho tu jugada. ':''}${invited?`El reto ya le aparece en su lista de duelos. Si quieres, mándale también el enlace.`:pair?'Mándale el enlace por WhatsApp, correo o como quieras: al abrirlo entra directo en la partida, ve tu última jugada y sigue desde ahí.':`Comparte el enlace: quien lo abra ocupa la siguiente plaza (sois ${room.members.length} de ${room.capacity}) y juega desde ahí.`}</p>
       ${code?button('share-room','Compartir enlace','btn btn-primary btn-block'):''}
       ${button('duels-list','Volver a Tus duelos','btn btn-secondary btn-block')}
@@ -719,7 +719,7 @@
     shell(`<section class="lobby-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> ${room?.capacity > 2 ? 'Duelo con amigos' : 'Duelo con un amigo'} · ${duelSection(room?.config)}</div><h2 data-focus tabindex="-1">${host?'Duelo preparado':'Duelo en marcha'}</h2></div>
       <section class="panel lobby-settings"><div class="waiting-orbit"><span></span></div>
         ${host?`<h3>Esperando a tu amigo</h3><p>Mándale el enlace. En cuanto lo abra, empieza el duelo: ${duelDeck?`cada uno con su mano de ${duelHand} cartas, una carta por turno desde su móvil.`:`${length} ${length===1?'mazo':'mazos'}, un turno cada uno desde su móvil. ${rule}`}</p>${room.members.length>=2?button('start-room','Empezar el duelo <span>→</span>','btn btn-primary btn-block'):button('share-room','Compartir enlace','btn btn-primary btn-block')}<p class="hint">La partida se guarda entre turnos: puedes dejarla y volver cuando quieras.</p>`
-          :`<h3>Esperando a ${friend}</h3><p>El duelo empieza en cuanto ${friend} lo abra en su móvil.</p>`}
+          :`<h3${namesAttr([room.names[0]])}>Esperando a ${friend}</h3><p>El duelo empieza en cuanto ${friend} lo abra en su móvil.</p>`}
         <p id="quick-error" role="alert"></p></section>`);
   }
   function lobby(code) {
@@ -1056,13 +1056,14 @@
   // ha fallado (✕) lo lleva marcado; el nombre y las cifras se recortan solos, nunca se salen de la ficha.
   function scores() {
     const keep = E.keepPlaying(state), n = state.players.length;
+    const scoreNameAttr = (p, i) => n > 1 && !pendingAt(i) ? namesAttr([p.name]) : '';
     // En un duelo de colección el marcador son las cartas que le quedan a cada uno: gana quien se queda sin ninguna.
-    if (isCol()) return `<div class="quick-scores" data-n="${n}" style="--cols:${Math.min(n, 4)}" role="group" aria-label="Cartas que le quedan a cada jugador">${state.players.map((p, i) => `<span class="quick-score${i === state.current ? ' is-active' : ''}"${i === state.current ? ' aria-current="true"' : ''} role="group" aria-label="${esc(`${playerName(p, i)}: ${p.hand.length} ${p.hand.length === 1 ? 'carta' : 'cartas'}`)}"><i class="quick-score-avatar">${playerAvatar(p, i)}</i><span class="quick-score-copy"><b>${esc(playerName(p, i))}</b><em><strong>${p.hand.length}</strong><small class="quick-score-open">${p.hand.length === 1 ? 'carta' : 'cartas'}</small></em></span></span>`).join('')}</div>`;
+    if (isCol()) return `<div class="quick-scores" data-n="${n}" style="--cols:${Math.min(n, 4)}" role="group" aria-label="Cartas que le quedan a cada jugador">${state.players.map((p, i) => `<span class="quick-score${i === state.current ? ' is-active' : ''}"${i === state.current ? ' aria-current="true"' : ''}${scoreNameAttr(p, i)} role="group" aria-label="${esc(`${playerName(p, i)}: ${p.hand.length} ${p.hand.length === 1 ? 'carta' : 'cartas'}`)}"><i class="quick-score-avatar">${playerAvatar(p, i)}</i><span class="quick-score-copy"><b>${esc(playerName(p, i))}</b><em><strong>${p.hand.length}</strong><small class="quick-score-open">${p.hand.length === 1 ? 'carta' : 'cartas'}</small></em></span></span>`).join('')}</div>`;
     return `<div class="quick-scores" data-n="${n}" style="--cols:${Math.min(n, 4)}" role="group" aria-label="Marcador">${state.players.map((p, i) => {
       const gone = p.status === 'gone', out = gone || (!keep && p.status === 'failed'), banked = !keep && p.status === 'banked';
       const label = `${playerName(p, i)}: ${gone ? `${p.score} asegurados. Ha salido de la partida` : keep ? `${p.points + p.score} ${p.points + p.score === 1 ? 'acierto' : 'aciertos'}. Sigue jugando` : `${p.score} asegurados, ${p.points} en juego. ${out ? 'Fuera de este reto' : banked ? 'Se ha plantado' : 'Sigue jugando'}`}`;
       const figures = keep ? `<strong>${p.score + p.points}</strong>` : `<strong>${p.score}</strong>${p.points && !out && !banked ? `<small class="quick-score-open">+${p.points}</small>` : ''}${banked ? '<small class="quick-score-state" aria-hidden="true">✓</small>' : out ? '<small class="quick-score-state" aria-hidden="true">✕</small>' : ''}`;
-      return `<span class="quick-score${i === state.current ? ' is-active' : ''}${out ? ' is-out' : ''}${banked ? ' is-banked' : ''}"${i === state.current ? ' aria-current="true"' : ''} role="group" aria-label="${esc(label)}"><i class="quick-score-avatar">${playerAvatar(p, i)}</i><span class="quick-score-copy"><b>${esc(playerName(p, i))}</b><em>${figures}</em></span></span>`;
+      return `<span class="quick-score${i === state.current ? ' is-active' : ''}${out ? ' is-out' : ''}${banked ? ' is-banked' : ''}"${i === state.current ? ' aria-current="true"' : ''}${scoreNameAttr(p, i)} role="group" aria-label="${esc(label)}"><i class="quick-score-avatar">${playerAvatar(p, i)}</i><span class="quick-score-copy"><b>${esc(playerName(p, i))}</b><em>${figures}</em></span></span>`;
     }).join('')}</div>`;
   }
   // En solitario la única persona eres tú (se llama «Tú», no por tu nombre); en una sala,
@@ -1172,7 +1173,7 @@
     const rows = [...rivals.map(([name, score]) => ({name, score})), {name: 'Tú', score: best, me: true}].sort((a, b) => b.score - a.score);
     const faltan = Math.max(0, group - rows.length), top = rows[0].score, ganadores = rows.filter(r => r.score === top);
     const title = faltan ? 'Tu resultado' : ganadores.length > 1 ? (ganadores.some(r => r.me) ? 'Empate en cabeza' : `Empate: ${ganadores.map(r => esc(r.name)).join(' y ')}`) : ganadores[0].me ? '¡Has ganado!' : `Gana ${esc(ganadores[0].name)}`;
-    shell(`${heading}<section class="panel quick-panel"><h2${title.startsWith('Empate: ') ? namesAttr(ganadores.map(r => r.name)) : ''}>${title}</h2>
+    shell(`${heading}<section class="panel quick-panel"><h2${title.startsWith('Empate: ') || (title.startsWith('Gana ') && ganadores[0].name !== 'Jugador') ? namesAttr(ganadores.map(r => r.name)) : ''}>${title}</h2>
       <ol class="quick-group-ranking">${rows.map(r => `<li${r.me ? ' class="is-you"' : ''}><b>${esc(r.name)}</b> · ${r.score} ${r.score === 1 ? 'acierto' : 'aciertos'}</li>`).join('')}</ol>
       ${faltan ? `<p>${faltan === 1 ? 'Falta 1 persona' : `Faltan ${faltan} personas`} de ${group}: pásale el reto a la siguiente. Jugará las mismas cartas y verá esta clasificación.</p>${button('share-duel', rivals.length ? 'Pasar el reto' : 'Retar a tus amigos', 'btn btn-primary btn-block')}<div class="field"><label for="quick-result-link">Enlace del reto</label><input id="quick-result-link" readonly value="${esc(duelLink())}"></div>` : `<p>Ya habéis jugado los ${group}.</p>`}
       ${collectionSummary()}
@@ -1188,7 +1189,7 @@
     const raw = c.cards.find(item => item.id === f.cardId)?.raw, plate = raw === undefined ? '' : CT.Final.question(mode, {...f, cardId: raw});
     shell(`${heading}<section class="panel quick-panel"><div class="eyebrow">Final de desempate</div><h2>${f.round > 1 ? 'Empate: otra carta' : 'Varios se han quedado sin cartas'}</h2>
       <p${namesAttr(names)}>Finalistas: ${names.map(esc).join(' y ')}. Cada uno escribe su cifra en secreto y gana quien más se acerque.</p>${plate}
-      ${iPlay ? `${CT.Final.form(mode, 'data-quick-final-form')}<p id="quick-error" role="alert"></p>` : `<p class="hint">${f.players.every(i => i in f.guesses) ? 'Todos han respondido.' : `Esperando a ${esc(playerName(state.players[state.current], state.current))}.`}</p>`}
+      ${iPlay ? `${CT.Final.form(mode, 'data-quick-final-form')}<p id="quick-error" role="alert"></p>` : `<p class="hint"${pendingAt(state.current) ? '' : namesAttr([state.players[state.current].name])}>${f.players.every(i => i in f.guesses) ? 'Todos han respondido.' : `Esperando a ${esc(playerName(state.players[state.current], state.current))}.`}</p>`}
       ${button('exit', 'Salir de la sala', 'btn btn-ghost btn-block')}</section>`);
   }
   // El final de un duelo de colección: quién ha ganado y cuántas cartas le quedaban a cada uno.
@@ -1196,7 +1197,7 @@
     const winners = state.winners || [], names = winners.map(i => playerName(state.players[i], i)), me = winners.includes(mySeat());
     const f = state.final, rank = f ? CT.Final.rank({players: f.players, target: f.target}, f.guesses) : null;
     const rows = state.players.map((p, i) => `<li${winners.includes(i) ? ' class="is-you"' : ''}><b>${esc(playerName(p, i))}</b> · ${p.hand.length} ${p.hand.length === 1 ? 'carta' : 'cartas'} · ${p.hits} ${p.hits === 1 ? 'acierto' : 'aciertos'}${f?.players.includes(i) && i in f.guesses ? ` · final: ${esc(CT.Final.value(c.collection, f.guesses[i]))}` : ''}</li>`).join('');
-    shell(`${heading}<section class="panel quick-panel"${f && CT.mode(c.collection).axis === 'time' ? ' data-final-year' : ''}><h2${!me && names.length > 1 ? namesAttr(names) : ''}>${me ? '¡Has ganado!' : `Gana ${names.map(esc).join(' y ')}`}</h2>
+    shell(`${heading}<section class="panel quick-panel"${f && CT.mode(c.collection).axis === 'time' ? ' data-final-year' : ''}><h2${!me && names.length ? namesAttr(names) : ''}>${me ? '¡Has ganado!' : `Gana ${names.map(esc).join(' y ')}`}</h2>
       <p>${f ? `Ganó la final con la cifra más cercana (valor real: ${esc(CT.Final.value(c.collection, f.target))}).` : 'Terminó la vuelta sin cartas en la mano.'}</p>
       <ul class="quick-group-ranking">${rows}</ul>
       ${room && room.members.length === room.capacity ? rematchButton() : ''}
@@ -1224,9 +1225,11 @@
     if(!room||!record||!code||!isDuel(room))return '';
     const me=room.members.indexOf(myId),plays=rivalPlays(),mine=plays.filter(x=>x.by===me).at(-1);
     const from=Math.max((readJSON(SEEN,{})||{})[code]||0,mine?mine.at+1:0);
-    const news=plays.filter(x=>x.at>=from&&x.by!==me).map(playLine).filter(Boolean);
+    const recent=plays.filter(x=>x.at>=from&&x.by!==me);
+    const news=recent.map(playLine).filter(Boolean);
     if(!news.length)return '';
-    return `<section class="panel turn-duel-rival-move" aria-labelledby="quick-rival-title"><h2 id="quick-rival-title">Lo que ha hecho tu rival</h2><ul>${news.map(x=>`<li>${x}</li>`).join('')}</ul>${button('seen-rival','Seguir','btn btn-primary btn-block')}</section>`;
+    const title=new Set(recent.map(x=>x.by)).size > 1 ? 'Lo que han hecho tus rivales' : 'Lo que ha hecho tu rival';
+    return `<section class="panel turn-duel-rival-move" aria-labelledby="quick-rival-title"><h2 id="quick-rival-title">${title}</h2><ul>${news.map(x=>`<li>${x}</li>`).join('')}</ul>${button('seen-rival','Seguir','btn btn-primary btn-block')}</section>`;
   }
   function lastNote() {
     if(!room||!record||state.phase!=='turn')return '';
@@ -1241,7 +1244,8 @@
     const cfg=state.config, me=state.players[room.members.indexOf(myId)]?.name, iStart=me!==cfg.names[cfg.first||0];
     // En un duelo de grupo la revancha la empieza quien la crea y se comparte por enlace.
     if (room.capacity > 2) return button('rematch-room', 'Revancha: empiezas tú', 'btn btn-primary btn-block');
-    return button('rematch-room', iStart ? 'Revancha: empiezas tú' : `Revancha: empieza ${esc(cfg.names.find(n => n !== me) || 'tu amigo')}`, 'btn btn-primary btn-block');
+    const rival = cfg.names.find(n => n !== me);
+    return button('rematch-room', iStart ? 'Revancha: empiezas tú' : `Revancha: empieza ${esc(rival || 'tu amigo')}`, 'btn btn-primary btn-block', !iStart && rival ? namesAttr([rival]).trim() : '');
   }
   // Qué partida y qué reto se han pintado ya: al pasar al siguiente reto se enseña su portada, igual que al
   // empezar, en vez de soltar directamente las cartas. Reanudar una partida no la vuelve a enseñar.
@@ -1333,9 +1337,10 @@
     const pass = keep ? '' : `<button class="quick-bank${p.points ? ' has-points' : ''}" data-quick="bank">${p.points ? '<span class="quick-bank-mark" aria-hidden="true">✓</span>' : ''}Plantarme con ${p.points} ${p.points === 1 ? 'acierto' : 'aciertos'}</button>`;
     const heading = `${room && outboxHere() ? '<p class="hint" role="status">Sin conexión: tu jugada está guardada en este móvil y se enviará sola al volver.</p>' : ''}${room ? `<p class="hint">${room.members.length < state.players.length ? (room.capacity === 2 ? 'Duelo por turnos: juega tu primera carta y después invita a tu rival con el enlace' : `Duelo por turnos · ${room.members.length} de ${room.capacity}: comparte el enlace para que entren los demás`) : myTurn() ? "Tu turno" : `Turno de ${esc(p.name)}`}${record?.config?.kind === 'duel' ? '' : ` · ${connection?.kind==='local' ? 'Misma Wi-Fi' : 'Sala por internet'}`}</p>` : ''}<h1 class="solo-lectores" data-focus tabindex="-1">${esc(c.title)}${!room && state.players.length === 1 ? '' : ` · Turno de ${esc(p.name)}`}</h1><div class="quick-bar${state.players.length > 2 ? ' quick-bar-many' : ''}"><span class="quick-left"><b>${handIds().length}</b> ${isCol() ? (handIds().length === 1 ? 'carta en tu mano' : 'cartas en tu mano') : 'por colocar'}</span>${scores()}</div>${state.phase === 'turn' && myTurn() ? pass : ''}`;
     if (room?.resigned) {
-      const yo = room.resigned === myId, rival = esc(state.players.find((_, i) => room.members[i] !== myId)?.name || 'Tu rival');
-      shell(`<section class="lobby-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> Duelo con un amigo · ${duelSection(state.config)}</div><h2 data-focus tabindex="-1">${yo ? 'Te has rendido' : `${rival} se ha rendido`}</h2></div></section>
-        <section class="panel quick-panel"><p>${yo ? `${rival} gana este duelo. Se queda en tu historial.` : '¡Has ganado el duelo! Se queda en tu historial.'}</p>${rematchButton()}${button('duels-list', 'Volver a Tus duelos', 'btn btn-secondary btn-block')}</section>`);
+      const yo = room.resigned === myId, name = state.players.find((_, i) => room.members[i] !== myId)?.name;
+      const rival = esc(name || 'Tu rival'), attr = name ? namesAttr([name]) : '';
+      shell(`<section class="lobby-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> Duelo con un amigo · ${duelSection(state.config)}</div><h2 data-focus tabindex="-1"${attr}>${yo ? 'Te has rendido' : `${rival} se ha rendido`}</h2></div></section>
+        <section class="panel quick-panel"><p${attr}>${yo ? `${rival} gana este duelo. Se queda en tu historial.` : '¡Has ganado el duelo! Se queda en tu historial.'}</p>${rematchButton()}${button('duels-list', 'Volver a Tus duelos', 'btn btn-secondary btn-block')}</section>`);
       return;
     }
     // Le toca a una plaza del duelo que aún nadie ha ocupado: se espera a que alguien abra el enlace.
@@ -1350,11 +1355,14 @@
       const winners = topNames.map(esc);
       const duelo = final && !room && record.config.kind==='duel' && Number.isFinite(record.config.rivalScore);
       if (final && !room && record.config.kind==='duel' && groupOf(record.config) > 2) {groupResult(heading, best, c); return;}
-      shell(`${heading}<section class="panel quick-panel"><h2>${final ? duelo ? (best>record.config.rivalScore ? '¡Has ganado el duelo!' : best===record.config.rivalScore ? 'Empate' : `${esc(record.config.rivalName||'Tu rival')} gana`) : state.players.length===1 ? 'Tu resultado' : winners.length > 1 ? 'Victoria compartida' : `Gana ${winners[0]}` : R_('Reto terminado','Ronda terminada')}</h2>
+      const winnerAttr = duelo && best < record.config.rivalScore
+        ? namesAttr(record.config.rivalName ? [record.config.rivalName] : [])
+        : final && state.players.length > 1 && winners.length === 1 ? namesAttr(topNames) : '';
+      shell(`${heading}<section class="panel quick-panel"><h2${winnerAttr}>${final ? duelo ? (best>record.config.rivalScore ? '¡Has ganado el duelo!' : best===record.config.rivalScore ? 'Empate' : `${esc(record.config.rivalName||'Tu rival')} gana`) : state.players.length===1 ? 'Tu resultado' : winners.length > 1 ? 'Victoria compartida' : `Gana ${winners[0]}` : R_('Reto terminado','Ronda terminada')}</h2>
         ${final ? `<p${state.players.length > 1 ? namesAttr(topNames) : ''}>${E.keepPlaying(state) && state.config.rounds.length === 1 ? `${best} de ${state.config.rounds[0].order.length - 1}` : `${winners.join(' y ')} · ${best} ${best === 1 ? 'acierto' : 'aciertos'}`}.</p>` : `<p>Los aciertos de ${R_('este reto','esta ronda')} ya están asegurados.</p>`}
         <ul>${state.players.map(player => E.keepPlaying(state) ? `<li>${state.players.length === 1 ? '' : `${esc(player.name)}: `}${player.roundScore} de ${state.config.rounds[state.index].order.length - 1} cartas bien colocadas en ${R_('este reto','esta ronda')}.</li>` : `<li>${esc(player.name)}: ${player.roundScore} ${player.roundScore === 1 ? 'acierto' : 'aciertos'} en ${R_('este reto','esta ronda')}.</li>`).join('')}</ul>
         ${final ? collectionSummary() : ''}
-        ${final && Number.isFinite(record.config.rivalScore) ? `<p>${esc(record.config.rivalName||'Tu rival')}: ${record.config.rivalScore} ${record.config.rivalScore===1?'acierto':'aciertos'}. Tú: ${best}. ${best > record.config.rivalScore ? '¡Has superado su resultado!' : best === record.config.rivalScore ? 'Habéis empatado.' : 'Ha asegurado más aciertos.'}</p>` : ''}
+        ${final && Number.isFinite(record.config.rivalScore) ? `<p${record.config.rivalName ? namesAttr([record.config.rivalName]) : ''}>${esc(record.config.rivalName||'Tu rival')}: ${record.config.rivalScore} ${record.config.rivalScore===1?'acierto':'aciertos'}. Tú: ${best}. ${best > record.config.rivalScore ? '¡Has superado su resultado!' : best === record.config.rivalScore ? 'Habéis empatado.' : 'Ha asegurado más aciertos.'}</p>` : ''}
         ${final ? (record.config.kind==='duel' && !room ? '' : button('formats', 'Elegir otra partida')) : button('next', R_('Siguiente reto','Siguiente ronda'))}
         ${final && record.config.kind==='duel' && !room ? button('duels-list', 'Volver a Tus duelos', 'btn btn-primary btn-block') : ''}
         ${final && room && record.config.kind==='duel' && room.members.length===room.capacity ? rematchButton() : ''}
@@ -1523,14 +1531,14 @@
     if (action === 'seen-rival') {markSeen();render();app().querySelector('.quick-shell .hand-card:not([disabled]), .quick-shell [data-focus]')?.focus({preventScroll:true});return;}
         if (action === 'skip-turn') {CT.closeDialog(); void networkAction({type: 'force'}); return;}
     if (action === 'drop') {
-      const at = Number(target.dataset.player), name = state?.players?.[at]?.name || 'esta persona';
+      const at = Number(target.dataset.player), name = state?.players?.[at]?.name;
       CT.closeDialog();
-      CT.UI.confirmDialog('Dejará de jugar en esta partida: conserva los aciertos que ya tenía asegurados y su turno se salta en adelante.', () => {CT.closeDialog?.(); void networkAction({type: 'drop', player: at});}, {title: `¿Expulsar a ${name} de la partida?`, confirmLabel: 'Expulsar', cancelLabel: 'Cancelar'});
+      CT.UI.confirmDialog('Dejará de jugar en esta partida: conserva los aciertos que ya tenía asegurados y su turno se salta en adelante.', () => {CT.closeDialog?.(); void networkAction({type: 'drop', player: at});}, {titleName: name, title: `¿Expulsar a ${name || 'esta persona'} de la partida?`, confirmLabel: 'Expulsar', cancelLabel: 'Cancelar'});
       return;
     }
     if (action === 'kick') {
-      const uid = target.dataset.uid, at = room ? room.members.indexOf(uid) : -1, name = at > 0 ? room.names[at] : 'esta persona';
-      CT.UI.confirmDialog('Saldrá de la sala de espera. Si quiere volver, tendrá que entrar de nuevo con el código.', () => {CT.closeDialog?.(); void networkAction({type: 'kick', target: uid});}, {title: `¿Expulsar a ${name}?`, confirmLabel: 'Expulsar', cancelLabel: 'Cancelar'});
+      const uid = target.dataset.uid, at = room ? room.members.indexOf(uid) : -1, name = at > 0 ? room.names[at] : null;
+      CT.UI.confirmDialog('Saldrá de la sala de espera. Si quiere volver, tendrá que entrar de nuevo con el código.', () => {CT.closeDialog?.(); void networkAction({type: 'kick', target: uid});}, {titleName: name, title: `¿Expulsar a ${name || 'esta persona'}?`, confirmLabel: 'Expulsar', cancelLabel: 'Cancelar'});
       return;
     }
     const formatActions=['live-room','formats','leave-public','share-duel','create-room','join-room','start-room','room-starter-draw','room-starter-guess','share-room','qr-room','qr-signal','scan-code','scan-answer','share-signal','invite-peer','accept-answer','reconnect','duels-list','rematch-room','accept-invite','decline-invite','back-invite'];

@@ -98,7 +98,7 @@ try {
     '<h2 id="person-title">esta persona</h2>' +
     '<p id="blocked-alias">Historia <button data-action="unblock-duel-rival">Desbloquear</button></p>' +
     '<span class="ranking-name">Tú</span>' +
-    '<span class="quick-scores" data-n="2"><span class="quick-score" aria-label="Tú: 2 aciertos. Sigue jugando"><span class="quick-score-copy"><b>Tú</b></span></span></span>' +
+    '<span class="quick-scores" data-n="2"><span class="quick-score" data-i18n-names="[&quot;Tú&quot;]" aria-label="Tú: 2 aciertos. Sigue jugando"><span class="quick-score-copy"><b>Tú</b></span></span></span>' +
     '<span class="quick-scores" data-n="1"><span class="quick-score-copy"><b>Tú</b></span></span>' +
     '<p id="players"><input value="Jugador 2"></p>' +
     '<div class="table-seat empty"><small>Libre</small></div>' +
@@ -138,7 +138,7 @@ try {
   assert.equal(el('.quick-scores[data-n="1"] b').textContent, 'You');
   assert.match(language.t('«Francia» ya lo usa otra persona: en el ranking apareces como Jugador 1234. Cámbialo en el Atlas.'),
     /“Francia”.*as Player 1234/);
-  for (const alias of ['Tú', 'Jugador', 'tu amigo', 'tus amigos', 'Tu rival', 'Rival pendiente', 'Francia']) {
+  for (const alias of ['Tú', 'Jugador', 'tu amigo', 'tus amigos', 'Tu rival', 'tu rival', 'Rival pendiente', 'Francia']) {
     assert.equal(language.t(alias + ' te ha retado'), alias + ' has challenged you');
     assert.equal(language.t(alias + ' te reta'), alias + ' challenges you');
     assert.equal(language.t('la marca de ' + alias), alias + '’s score');
@@ -160,6 +160,17 @@ try {
   assert.equal(language.t('Tú gana la final.'), 'Tú wins the final.');
   assert.equal(language.t('Gana Sol y Mar'), 'Sol y Mar wins');
   assert.equal(language.t('Gana Jugador'), 'Player wins');
+  assert.equal(language.t('Jugador gana'), 'Jugador wins');
+  assert.equal(language.t('Orden de juego: Jugador → Jugador 2'), 'Turn order: Jugador → Player 2');
+  assert.equal(language.t('Continuar la competición contra Tu rival'), 'Resume tournament against Tu rival');
+  assert.equal(language.t('Soy Luna gana'), 'Soy Luna wins');
+  assert.equal(language.t('Gana te reta'), 'Gana challenges you');
+  assert.equal(language.t('Gana respondió 1930 : sin acierto.'), 'Gana answered 1930 — incorrect.');
+  assert.equal(language.t('Alguien te reta'), 'Someone challenges you');
+  assert.equal(language.t('Bien colocada. Jugador lleva 1 acierto.'), 'Correctly placed. Jugador has 1 correct answer.');
+  assert.equal(language.t('Lo que han hecho tus rivales'), 'Your opponents’ moves');
+  assert.equal(language.t('partida terminada'), 'game completed');
+  assert.equal(language.t('acierto acumulado'), 'correct answer in total');
   assert.equal(language.t('Empate: Jugador y Eva'), 'Tie between Player and Eva');
   assert.equal(language.t('15 cartas de Historia, una detrás de otra.'), '15 cards from History, one after another.');
   assert.equal(language.t('1 carta de Historia.'), '1 card from History.');
@@ -204,6 +215,53 @@ try {
   click('[data-card-detail-close]');
 
   const input = el('#example');
+  // La etiqueta insertada concuerda con la cifra, tanto al pulsar la unidad
+  // al final como al seleccionarla antes de teclear.
+  const field = d.createElement('section');
+  d.body.append(field);
+  for (const [mode, unit, one, many] of [
+    ['lifespan', 'años', 'year', 'years'], ['lifespan', 'meses', 'month', 'months'],
+    ['lifespan', 'semanas', 'week', 'weeks'], ['lifespan', 'días', 'day', 'days'],
+    ['lifespan', 'horas', 'hour', 'hours'], ['lifespan', 'minutos', 'minute', 'minutes'],
+    ['population', 'habitantes', 'person', 'people'], ['languages', 'hablantes', 'speaker', 'speakers']
+  ]) {
+    field.innerHTML = cifras.campo(mode, 'answer-unit');
+    const answer = field.querySelector('input');
+    const chip = field.querySelector('[data-cifra-unidad="' + unit + '"]');
+    answer.value = '1';
+    chip.click();
+    assert.equal(answer.value, '1 ' + one);
+    const result = cifras.leer(mode, answer.value);
+    language.set('es');
+    assert.equal(answer.value, '1 ' + unit);
+    assert.equal(cifras.leer(mode, answer.value), result);
+    language.set('en');
+    assert.equal(answer.value, '1 ' + one);
+    answer.value = '';
+    chip.click();
+    for (const [amount, expected] of [['1', one], ['2', many], ['0', many], ['1.5', many], ['1', one]]) {
+      answer.setRangeText(amount, 0, answer.value.indexOf(' '), 'end');
+      answer.dispatchEvent(new w.Event('input', {bubbles:true}));
+      assert.equal(answer.value, amount + ' ' + expected);
+      assert.equal(answer.selectionStart, amount.length);
+      assert.equal(cifras.leer(mode, answer.value), Number(amount) * result);
+    }
+  }
+  field.remove();
+  input.value = '2';
+  click('[data-cifra-unidad=meses]');
+  input.setRangeText('', 7, 8, 'end');
+  input.dispatchEvent(new w.Event('input', {bubbles:true}));
+  assert.equal(input.value, '2 month');
+  assert.deepEqual([input.selectionStart, input.selectionEnd], [7, 7]);
+  language.set('es');
+  input.value = '1 toneladas';
+  language.set('en');
+  assert.equal(input.value, '1 tonne');
+  assert.equal(cifras.leer('animals', input.value), 1000);
+  language.set('es');
+  assert.equal(input.value, '1 toneladas');
+  language.set('en');
   input.value = '1.5';
   click('[data-cifra-unidad=meses]');
   assert.equal(input.value, '1.5 months');
@@ -313,6 +371,82 @@ try {
   assert.equal(people.textContent, peopleES);
   people.remove();
   language.set('en');
+
+  // El mismo texto puede ser un apodo, una plaza vacía o parte de la frase.
+  const examples = d.createElement('section');
+  d.body.append(examples);
+  examples.innerHTML = '<div class="turn-duel-shell"><h1>Turno de tu rival</h1></div>';
+  await next();
+  assert.equal(examples.querySelector('h1').textContent, 'Your opponent’s turn');
+  for (const [names, es, en] of [
+    [['Alguien'], 'Alguien te reta', 'Alguien challenges you'],
+    [['Jugador'], 'Gana Jugador', 'Jugador wins'],
+    [['Ana te reta'], 'Gana Ana te reta', 'Ana te reta wins'],
+    [['Luna gana'], 'Soy Luna gana', 'I’m Luna gana'],
+    [['tu amigo'], 'Esperando a tu amigo', 'Waiting for tu amigo'],
+    [['tu amigo'], 'Le toca a tu amigo', 'tu amigo’s turn'],
+    [['tu rival'], 'Lo que ha hecho tu rival', 'tu rival’s move'],
+    [['Jugador'], 'Revancha: empieza Jugador', 'Rematch · Jugador goes first'],
+    [['Ada', 'Sol, Mar'], 'Solo juegan Ada, Sol, Mar.', 'Only Ada and Sol, Mar will play.'],
+    [[], 'Tu rival gana', 'Your opponent wins'],
+    [['Tú'], '¡Bien colocado! · Tú', 'Spot on! · Tú'],
+    [['Tú'], 'No encaja ahí · Tú', 'It doesn’t go there · Tú'],
+    [['esta persona'], 'Denunciar a esta persona', 'Report esta persona'],
+    [['esta persona'], 'Desbloquear a esta persona', 'Unblock esta persona']
+  ]) {
+    const node = d.createElement('p');
+    node.dataset.i18nNames = JSON.stringify(names);
+    node.textContent = es;
+    examples.append(node);
+    await next();
+    assert.equal(node.textContent, en);
+    assert.equal(language.originalText(node), es);
+  }
+  assert.equal(language.t('Esperando a tu amigo'), 'Waiting for your friend');
+  assert.equal(language.t('Lo que ha hecho tu rival'), 'Your opponent’s moves');
+  assert.equal(language.t('Lo que ha hecho Alguien'), 'Alguien’s move');
+  assert.equal(language.t('Tú · Alguien'), 'You · Alguien');
+  assert.equal(language.t('Favorito: Jugador'), 'Favourite: Jugador');
+  assert.equal(language.t('Jugador acertó la posición: Francia.'), 'Jugador placed the card correctly: France.');
+  for (const [targetName, shown] of [['Tu rival', 'Tu rival'], [undefined, 'your opponent']]) {
+    CT.UI.pulseGiftDialog({ cards: [{ id: 33, title: 'Francia' }], targetName, onPick() {} });
+    await next();
+    assert.ok(el('[data-pulse-gift-dialog] .lead').textContent.includes('and ' + shown + ' gets it wrong'));
+    click('[data-pulse-gift]');
+  }
+  for (const [alias, expected] of [['esta persona', 'esta persona'], [undefined, 'this player']]) {
+    examples.innerHTML = CT.Moderacion.botonDenuncia('otro', alias, 'sala', true);
+    await next();
+    assert.equal(examples.querySelector('button').getAttribute('aria-label'), 'Report or block ' + expected);
+    CT.UI.confirmDialog('Saldrá de la sala.', () => assert.fail('No debe expulsar al jugador'), {
+      title: '¿Expulsar a esta persona?', titleName: alias
+    });
+    await next();
+    assert.equal(el('[data-exit-dialog] h2').textContent, 'Remove ' + expected + '?');
+    click('[data-ask-stay]');
+  }
+  for (const [alias, expected] of [['Alguien', 'Alguien'], [undefined, 'Someone']]) {
+    CT.toast('Alguien ha vuelto a su plaza', undefined, alias);
+    await next();
+    assert.equal(el('#toast').textContent, expected + ' has returned to their seat');
+  }
+  for (const [isPlayer, shown] of [[false, 'Your friend'], [true, 'tu amigo']]) {
+    const names = isPlayer ? '[&quot;tu amigo&quot;]' : '[]';
+    const marker = isPlayer ? 'data-i18n-player' : 'data-i18n-pending';
+    const score = 'Tú 4 cartas · tu amigo 4 cartas';
+    const label = 'tu amigo, Grandes colecciones, Historia. Te toca. Vuelta 1 · te quedan 4 cartas. ' + score;
+    examples.innerHTML = `<button data-i18n-names="${names}" aria-label="${label}"><span class="turn-duel-entry-copy"><b ${marker}>tu amigo</b><span class="turn-duel-entry-score" data-i18n-names="${names}">${score}</span></span></button>`;
+    await next();
+    const translated = 'You: 4 cards · ' + shown + ': 4 cards';
+    assert.equal(examples.querySelector('b').textContent, shown);
+    assert.equal(examples.querySelector('.turn-duel-entry-score').textContent, translated);
+    assert.equal(examples.querySelector('button').getAttribute('aria-label'),
+      shown + ', Collections, History. Your turn. Round 1 · 4 cards left. ' + translated);
+    language.set('es');
+    assert.equal(examples.querySelector('button').getAttribute('aria-label'), label);
+    language.set('en');
+  }
+  examples.remove();
 
   // La página de descarga usa la preferencia del dispositivo, sin desviar
   // invitaciones, la app nativa ni los accesos con parámetros de prueba.

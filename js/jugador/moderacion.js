@@ -67,8 +67,10 @@
   // nombre (ranking, mesa, duelo o sala).
   function botonDenuncia(uid, alias, contexto, compacto = false) {
     if (!uid || !["ranking", "mesa", "duelo", "sala"].includes(contexto)) return "";
-    const nombre = String(alias || "esta persona").slice(0, 24);
-    return `<button type="button" class="report-btn${compacto ? " report-compact" : ""}" data-report-uid="${escapa(uid)}" data-report-alias="${escapa(nombre)}" data-report-context="${contexto}" aria-haspopup="dialog" aria-label="Denunciar o bloquear a ${escapa(nombre)}" title="Denunciar o bloquear">${compacto ? "⋯" : "Denunciar o bloquear"}</button>`;
+    // «esta persona» también puede ser el apodo. Si falta, el diálogo debe recibir el nombre vacío.
+    const nombre = String(alias || "").slice(0, 24);
+    const nombres = nombre ? ` data-i18n-names="${escapa(JSON.stringify([nombre]))}"` : "";
+    return `<button type="button" class="report-btn${compacto ? " report-compact" : ""}" data-report-uid="${escapa(uid)}" data-report-alias="${escapa(nombre)}" data-report-context="${contexto}"${nombres} aria-haspopup="dialog" aria-label="Denunciar o bloquear a ${escapa(nombre || "esta persona")}" title="Denunciar o bloquear">${compacto ? "⋯" : "Denunciar o bloquear"}</button>`;
   }
 
   CT.Moderacion = { problema, visible, ofensivo, reservado, botonDenuncia };

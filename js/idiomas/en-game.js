@@ -6,7 +6,7 @@
   const translate = text => window.ContinuumLanguage?.t?.(text) ?? text;
   const playerName = name => {
     const alias = name.replace(/ \(tú\)$/, '');
-    const shown = /^(?:Jugador(?: \d+)?|Explorador|Tu rival|tu rival|tu amigo|tus amigos)$/.test(alias) ? translate(alias) : alias;
+    const shown = window.ContinuumLanguage.playerName(alias);
     return alias === name ? shown : shown + ' (you)';
   };
   const playerList = (names, separator = ', ') => names.split(separator).map(playerName).join(separator);
@@ -14,8 +14,15 @@
     if (name === 'quien te reta' || name === 'quien te retaba' || name === 'Quien te reta' || name === 'quien retaba') {
       return initial ? 'Your challenger' : 'your challenger';
     }
-    if (name === 'Alguien') return initial ? 'Someone' : 'someone';
     return window.ContinuumLanguage.playerName(name);
+  };
+  // Sólo la invitación sin nombre usa «Alguien». En el marcador ya es un apodo.
+  // En un grupo, quien manda el enlace figura al final de la lista.
+  const inviteName = (aliases, name, initial = false) => {
+    const sender = aliases?.at(-1);
+    if (sender) return window.ContinuumLanguage.playerName(sender);
+    if (!name || name === 'Alguien') return initial ? 'Someone' : 'someone';
+    return rivalName(name, initial);
   };
   const lifeCount = n => n + (n === '1' ? ' life' : ' lives');
   const remaining = (lives, hint) =>
@@ -300,17 +307,17 @@
     ['Ver ganador', 'See winner'],
     ['Otra carta de desempate', 'Another tie-break card'],
     ['Final de desempate', 'Tie-break final'],
-    [/^Solo juegan (.+?)(: terminaron la misma vuelta sin cartas)?\.$/, (_, names, reason) =>
-      'Only ' + playerList(names).replace(/, ([^,]+)$/, ' and $1') + ' will play.' +
-      (reason ? ' They finished the same round with no cards left.' : '')],
-    [/^Responde (.{1,40})$/, (_, name) => playerName(name) + ' to answer'],
+    [/^Solo juegan (.+?)(: terminaron la misma vuelta sin cartas)?\.$/, (aliases, _, names, reason) =>
+      'Only ' + window.ContinuumLanguage.playerList(aliases || names.split(', ')) + ' will play.' +
+      (reason ? ' They finished the same round with no cards left.' : ''), 'names'],
+    [/^Responde (.{1,40})$/, (aliases, _, name) => playerName(aliases?.[0] || name) + ' to answer', 'names', 'fallback'],
     [/^Pásale el móvil a (.+)$/, (_, name) => 'Pass the phone to ' + playerName(name)],
     ['Los demás no deben mirar. Las cifras se mostrarán cuando todos hayan respondido.',
       'Everyone else, look away. The numbers will be revealed once everyone has answered.'],
-    [/^Soy (.{1,40})$/, (_, name) => 'I’m ' + playerName(name)],
+    [/^Soy (.{1,40})$/, (aliases, _, name) => 'I’m ' + playerName(aliases?.[0] || name), 'names', 'fallback'],
     [/^(.+) gana el tema$/, (_, name) => playerName(name) + ' wins the topic'],
     [/^(.+) y (.+) ganan el tema$/, (_, names, last) => playerList(names) + ' and ' + playerName(last) + ' win the topic'],
-    [/^(.+) gana$/, (_, name) => playerName(name) + ' wins'],
+    [/^(.+) gana$/, (aliases, _, name) => (aliases?.length === 0 ? translate(name) : playerName(name)) + ' wins', 'names'],
     [/^(.+) y (.+) ganan$/, (_, names, last) => playerList(names) + ' and ' + playerName(last) + ' win'],
     [/^Ver las (\d+) carta(s?) jugadas$/, 'View $1 card$2 played'],
     [/^Fin del tema (\d+)$/, 'End of topic $1'],
@@ -650,9 +657,9 @@
     ['Retar a tus amigos', 'Challenge your friends'],
     ['Has ganado', 'You won'],
     ['Empate en cabeza', 'Tied for first'],
-    [/^Gana (.{1,40}(?: y .+)?)$/, (aliases, _, name) => aliases?.length > 1
-      ? window.ContinuumLanguage.playerList(aliases) + ' win'
-      : (name === 'Jugador' ? 'Player' : rivalName(name, true)) + ' wins', 'names'],
+    [/^Gana (.{1,40}(?: y .+)?)$/, (aliases, _, name) => aliases?.length
+      ? window.ContinuumLanguage.playerList(aliases) + (aliases.length > 1 ? ' win' : ' wins')
+      : window.ContinuumLanguage.groupName(name) + ' wins', 'names', 'fallback'],
     [/^Ya habéis jugado los (\d+)\.$/, 'All $1 of you have played.'],
     ['Compartir el resultado', 'Share result'],
     ['Jugador', 'Player'],
@@ -757,26 +764,29 @@
       'Whoever gets the most right overall wins. There are no lives to lose, so you play every card.'],
     ['Sin tiempo: colocas con calma.', 'No time limit. Take your time placing each card.'],
     ['Alguien', 'Someone'],
-    [/^([^·:]{1,40}) te reta$/, (_, name) => rivalName(name, true) + ' challenges you'],
     [/^(\d+) tema(s?) al azar de las Grandes colecciones, (\d+) carta(s?) en cada uno: los mismos temas y las mismas cartas que ha jugado (.+), en el mismo orden\.$/,
-      (_, topics, ts, cards, cs, name) => topics + ' random topic' + ts + ' from the Collections, with ' + cards + ' card' + cs + ' per topic. Play the same topic' + ts + ' and card' + (ts || cs) + ' as ' + rivalName(name) + (ts || cs ? ' in the same order.' : '.')],
+      (aliases, _, topics, ts, cards, cs, name) => topics + ' random topic' + ts + ' from the Collections, with ' + cards + ' card' + cs + ' per topic. Play the same topic' + ts + ' and card' + (ts || cs) + ' as ' + inviteName(aliases, name) + (ts || cs ? ' in the same order.' : '.'), 'names'],
     ['la marca que hay que batir', 'score to beat'],
     ['Aceptar el reto', 'Accept challenge'],
     ['Ahora no', 'Not now'],
-    [/^Sin tiempo: se juega sin plazo, como lo jugó (.+)\.$/, (_, name) => 'No time limit, just like when ' + rivalName(name) + ' played.'],
+    [/^Sin tiempo: se juega sin plazo, como lo jugó (.+)\.$/, (aliases, _, name) => 'No time limit, just like when ' + inviteName(aliases, name) + ' played.', 'names'],
     [/^(.+) · (\d+) cartas, las mismas que ha jugado (.+)\. En cada una escribes la cifra\.$/,
-      (_, mode, total, name) => translate(mode) + (total === '1'
-        ? ' · 1 card. Enter the number for the same card that ' + rivalName(name) + ' played.'
-        : ' · The same ' + total + ' cards that ' + rivalName(name) + ' played. Enter a number for each one.')],
+      (aliases, _, mode, total, name) => translate(mode) + (total === '1'
+        ? ' · 1 card. Enter the number for the same card that ' + inviteName(aliases, name) + ' played.'
+        : ' · The same ' + total + ' cards that ' + inviteName(aliases, name) + ' played. Enter a number for each one.'), 'names'],
     [/^(.+) · (\d+) cartas, las mismas que ha jugado (.+) y en el mismo orden\.$/,
-      (_, mode, total, name) => translate(mode) + (total === '1'
-        ? ' · 1 card. Place the same card that ' + rivalName(name) + ' played.'
-        : ' · The same ' + total + ' cards that ' + rivalName(name) + ' played, in the same order.')],
+      (aliases, _, mode, total, name) => translate(mode) + (total === '1'
+        ? ' · 1 card. Place the same card that ' + inviteName(aliases, name) + ' played.'
+        : ' · The same ' + total + ' cards that ' + inviteName(aliases, name) + ' played, in the same order.'), 'names'],
     ['Duelo', 'Duel'],
     [/^Reto de grupo: sois (\d+)\. Ya ha jugado (.+)\.$/,
-      (_, group, name) => 'Group challenge for ' + group + ' players. ' + rivalName(name, true) + ' has already played.'],
-    [/^Reto de grupo: sois (\d+)\. Ya han jugado (.+)\.$/,
-      (_, group, names) => 'Group challenge for ' + group + ' players. Already played: ' + names.split(', ').map(name => rivalName(name, true)).join(', ') + '.'],
+      (aliases, _, group, name) => 'Group challenge for ' + group + ' players. ' + inviteName(aliases, name, true) + ' has already played.', 'names'],
+    [/^Reto de grupo: sois (\d+)\. Ya han jugado (.+)\.$/, (aliases, _, group, names) => {
+      const players = aliases || names.split(', ');
+      const previous = players.slice(0, -1).map(window.ContinuumLanguage.groupName);
+      return 'Group challenge for ' + group + ' players. Already played: ' +
+        [...previous, inviteName(aliases, players.at(-1), true)].join(', ') + '.';
+    }, 'names'],
     ['Este duelo se creó con una versión distinta del mazo, así que las cartas no serían las mismas. Actualizad los dos la aplicación y volved a intentarlo.',
       'This duel uses a different version of the deck, so you wouldn’t get the same cards. Both players need to update the app and try again.'],
     ['Este enlace es de una versión más nueva del juego. Actualiza la aplicación para poder jugarlo.',
@@ -974,9 +984,10 @@
     [/^(.+) · Reto diario$/, '$1 · Daily Challenge', 'catalog'],
     [/^(.+) · Ronda · (Fácil|Normal|Difícil|Experto)$/, (_, deck, level) => deck + ' · Round · ' + translate(level), 'catalog'],
     [/^(.+) · Maratón · (Fácil|Normal|Difícil|Experto)$/, (_, deck, level) => deck + ' · Marathon · ' + translate(level), 'catalog'],
+    // Va después de «Historia · Duelo · contra quien te reta».
+    [/^(.{1,40}) te reta$/, (aliases, _, name) => inviteName(aliases, name, true) + ' challenges you', 'names'],
     ['la marca de quien te reta', 'your challenger’s score'],
     ['aciertos de quien te reta', 'your challenger’s score'],
-    ['Alguien te reta', 'Someone challenges you'],
     ['Duelo · contra quien te reta', 'Duel · against your challenger'],
     ['contra quien te reta', 'against your challenger']
   );

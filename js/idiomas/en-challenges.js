@@ -12,7 +12,9 @@ window.ContinuumEnglish.messages.push(
   ['reto', 'challenge'],
   ['retos', 'challenges'],
   ['Historial de Retos rápidos', 'Quick Challenges history'],
+  ['partida terminada', 'game completed'],
   ['partidas terminadas', 'games completed'],
+  ['acierto acumulado', 'correct answer in total'],
   ['aciertos acumulados', 'total correct answers'],
   ['mejor resultado', 'best score'],
   ['Últimas partidas', 'Recent games'],
@@ -393,6 +395,7 @@ window.ContinuumEnglish.messages.push(
   ['acertó', 'got it right'],
   ['falló', 'got it wrong'],
   ['Lo que ha hecho tu rival', 'Your opponent’s moves'],
+  ['Lo que han hecho tus rivales', 'Your opponents’ moves'],
   ['Seguir', 'Continue'],
   ['Última jugada', 'Last move'],
   ['Revancha: empiezas tú', 'Rematch · you go first'],
@@ -581,9 +584,10 @@ window.ContinuumEnglish.messages.push(
   const player = s => defaults.get(s) || s.replace(/^Jugador (\d+)$/, 'Player $1');
   // Sólo el marcador en solitario usa «Tú» como etiqueta. En una jugada
   // con nombre o en el resultado del rival puede ser un apodo real.
-  const scoreName = name => name === 'Tú' ? 'You' : player(name);
+  const alias = name => window.ContinuumLanguage.playerName(name);
+  const scoreName = (aliases, name) => aliases ? alias(aliases[0]) : name === 'Tú' ? 'You' : player(name);
   const list = (s, sep) => {
-    const names = s.split(sep).map(player);
+    const names = s.split(sep).map(alias);
     return (sep === ' y ' || sep === ', ') && names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names.join(sep);
   };
   const cards = n => n + (n === '1' ? ' card' : ' cards');
@@ -596,7 +600,7 @@ window.ContinuumEnglish.messages.push(
   const inSentence = name => player(name.replace(/^Tu (amigo|rival)$/, 'tu $1'));
   // El turno propio se anuncia con «Tu turno». «Turno de Tú» nombra a otra persona.
   const turn = name => window.ContinuumLanguage.playerName(name) + '’s turn';
-  const have = name => name ? subject(name) + ' has ' : 'You have ';
+  const have = name => name ? alias(name) + ' has ' : 'You have ';
   const rule = s => s.startsWith('Quien falla no suma')
     ? 'You don’t score for a wrong answer, but you play to the end of the challenge.'
     : 'If you make a mistake, you lose your unbanked answers and sit out the rest of the challenge.';
@@ -635,7 +639,7 @@ window.ContinuumEnglish.messages.push(
     [/^Nombre del jugador o equipo (\d+)$/, 'Name of player or team $1'],
     [/^Quitar jugador (\d+)$/, 'Remove player $1'],
     [/^Orden de juego: (.+)$/, (_, names) => 'Turn order: ' + list(names, ' → ')],
-    [/^Has respondido\. Esperando a: (.+)\.$/, (_, names) => 'You’ve answered. Waiting for ' + list(names, ', ') + '.'],
+    [/^Has respondido\. Esperando a: (.+)\.$/, (aliases, _, names) => 'You’ve answered. Waiting for ' + window.ContinuumLanguage.playerList(aliases || names.split(', ')) + '.', 'names'],
     [/^Puede entrar alguien más \((\d+) de (\d+)\)\. Si entra, la cuenta vuelve a 30 s\.$/, 'There’s still room ($1 of $2). The countdown resets to 30 seconds if someone joins.'],
     [/^Mesa pública · hasta (\d+) jugadores$/, 'Public table · up to $1 players'],
     [/^Tres retos con las mismas cartas para toda la mesa\. Arriesga para sumar aciertos o plántate para asegurarlos\. (?:Sin límite de tiempo|(\d+) s por carta)\.$/, (_, seconds) =>
@@ -658,22 +662,22 @@ window.ContinuumEnglish.messages.push(
     [/^Ronda (\d+) de (\d+) · carta (\d+) de (\d+)$/, 'Round $1 of $2 · card $3 of $4'],
     [/^Esperando a que (.+) acepte$/, (_, name) => 'Waiting for ' + player(name) + ' to accept'],
     [/^Esperando a que entre (.+)$/, (_, name) => 'Waiting for ' + player(name) + ' to join'],
-    [/^Esperando a que continúe (.+)\.$/, (_, name) => 'Waiting for ' + inSentence(name) + ' to continue.'],
-    [/^Esperando a (?!que )(.+?)(\.?)$/, (_, name, stop) => 'Waiting for ' + inSentence(name) + stop],
-    [/^(.+) ya ha hecho su jugada: al aceptar verás cuál fue y seguirás tú\.$/, (_, name) => 'Accept to take your turn. If ' + inSentence(name) + ' has already played, you’ll see their move first.'],
+    [/^Esperando a que continúe (.+)\.$/, (_, name) => 'Waiting for ' + alias(name) + ' to continue.'],
+    [/^Esperando a (?!que )(.+?)(\.?)$/, (aliases, _, name, stop) => 'Waiting for ' + (aliases ? alias(name) : inSentence(name)) + stop, 'names'],
+    [/^(.+) ya ha hecho su jugada: al aceptar verás cuál fue y seguirás tú\.$/, (_, name) => 'Accept to take your turn. If ' + alias(name) + ' has already played, you’ll see their move first.'],
     [/^Duelo por turnos de (.+): cada uno con su mano; si fallas, repones del mazo, y gana quien se queda sin cartas\.(?: (Quien falla no suma esa carta, pero se juega todo el mazo\.|Quien falla pierde lo provisional y no juega más ese reto\.))?$/, (_, deck, text) =>
       'Turn-based duel · ' + deck + '. ' + (text?.startsWith('Quien falla pierde') ? rule(text) : 'Each player has their own hand. If you get a card wrong, you draw a replacement and keep playing. If you’re the only player with an empty hand at the end of the round, you win. If two or more players have empty hands, they play a tie-break.'), 'catalog'],
     [/^Duelo por turnos de Retos rápidos: (\d+) mazos?\.(?: (Quien falla no suma esa carta, pero se juega todo el mazo\.|Quien falla pierde lo provisional y no juega más ese reto\.))?$/, (_, n, text) =>
       'Turn-based Quick Challenges duel · ' + decks(n) + '.' + (text ? ' ' + rule(text) : '')],
-    [/^Le toca a (.+)$/, (_, name) => subject(name) + '’s turn'],
+    [/^Le toca a (.+)$/, (aliases, _, name) => (aliases ? alias(name) : subject(name)) + '’s turn', 'names'],
     [/^(Ya has hecho tu jugada\. )?Comparte el enlace: quien lo abra ocupa la siguiente plaza \(sois (\d+) de (\d+)\) y juega desde ahí\.$/, (_, moved, count, total) =>
       (moved ? 'You’ve made your move. ' : '') + 'Share the link. Whoever opens it takes the next seat (' + count + ' of ' + total + ' taken) and joins the game from there.'],
     [/^Mándale el enlace\. En cuanto lo abra, empieza el duelo: cada uno con su mano de (\d+) cartas, una carta por turno desde su móvil\.$/, 'Send your friend the link. The duel starts as soon as they open it. You each start with a $1-card hand and play one card per turn on your own phone.'],
     [/^Mándale el enlace\. En cuanto lo abra, empieza el duelo: (\d+) mazos?, un turno cada uno desde su móvil\. (Quien falla no suma esa carta, pero se juega todo el mazo\.|Quien falla pierde lo provisional y no juega más ese reto\.)$/, (_, n, text) =>
       'Send your friend the link. The duel starts as soon as they open it. Take turns playing through ' + decks(n) + ' on your own phones. ' + rule(text)],
-    [/^El duelo empieza en cuanto (.+) lo abra en su móvil\.$/, (_, name) => 'The duel starts as soon as ' + inSentence(name) + ' opens it on their phone.'],
+    [/^El duelo empieza en cuanto (.+) lo abra en su móvil\.$/, (_, name) => 'The duel starts as soon as ' + alias(name) + ' opens it on their phone.'],
     [/^Duelo por turnos · (\d+) de (\d+): comparte el enlace para que entren los demás$/, 'Turn-based duel · $1 of $2 players · Share the link so the others can join'],
-    [/^Revancha: empieza (.+)$/, (_, name) => 'Rematch · ' + inSentence(name) + ' goes first'],
+    [/^Revancha: empieza (.+)$/, (aliases, _, name) => 'Rematch · ' + (aliases ? alias(name) : inSentence(name)) + ' goes first', 'names'],
 
     // Turnos, nombres accesibles de las cartas y marcador
     [/^Turno de (.+) · Misma Wi-Fi$/, (_, name) => turn(name) + ' · Same Wi-Fi network'],
@@ -687,32 +691,32 @@ window.ContinuumEnglish.messages.push(
     [/^(.+): orden de izquierda a derecha$/, (_, title) => nested(title) + ' · ordered from left to right'],
     [/^Hueco (\d+) elegido\. Confirma la colocación\.$/, 'Gap $1 selected. Confirm the placement.'],
     [/^Plantarme con (\d+) aciertos?$/, (_, n) => 'Bank ' + hits(n)],
-    [/^(.+): (\d+) cartas?$/, (_, name, n) => player(name) + ' · ' + cards(n)],
-    [/^(.+): (\d+) asegurados\. Ha salido de la partida$/, (_, name, n) => player(name) + ' · ' + n + ' banked. Left the game'],
-    [/^(.+): (\d+) aciertos?\. Sigue jugando$/, (_, name, n) => scoreName(name) + ' · ' + hits(n) + (name === 'Rival por invitar' ? '' : '. Still playing')],
-    [/^(.+): (\d+) asegurados, (\d+) en juego\. (Fuera de este reto|Se ha plantado|Sigue jugando)$/, (_, name, banked, atRisk, status) =>
-      scoreName(name) + ' · ' + banked + ' banked, ' + atRisk + ' at risk' + (name === 'Rival por invitar' ? '' : '. ' + nested(status))],
+    [/^(.+): (\d+) cartas?$/, (aliases, _, name, n) => scoreName(aliases, name) + ' · ' + cards(n), 'names'],
+    [/^(.+): (\d+) asegurados\. Ha salido de la partida$/, (aliases, _, name, n) => scoreName(aliases, name) + ' · ' + n + ' banked. Left the game', 'names'],
+    [/^(.+): (\d+) aciertos?\. Sigue jugando$/, (aliases, _, name, n) => scoreName(aliases, name) + ' · ' + hits(n) + (!aliases && name === 'Rival por invitar' ? '' : '. Still playing'), 'names'],
+    [/^(.+): (\d+) asegurados, (\d+) en juego\. (Fuera de este reto|Se ha plantado|Sigue jugando)$/, (aliases, _, name, banked, atRisk, status) =>
+      scoreName(aliases, name) + ' · ' + banked + ' banked, ' + atRisk + ' at risk' + (!aliases && name === 'Rival por invitar' ? '' : '. ' + nested(status)), 'names'],
 
     // Resultado de una jugada y actividad del rival
     [/^Bien colocada\. (.+) se queda con (\d+) cartas?\.$/, (_, name, n) => 'Correctly placed. ' + have(name) + cards(n) + ' left.'],
     [/^Bien colocada: (.+) se queda sin cartas\.$/, (_, name) => 'Correctly placed. ' + have(name) + 'no cards left.'],
-    [/^Esa carta no encaja\. Ya no quedan cartas en el mazo: (.+) la conserva\.$/, (_, name) => 'That card doesn’t fit. The deck is empty, so ' + inSentence(name) + ' keeps the card.'],
+    [/^Esa carta no encaja\. Ya no quedan cartas en el mazo: (.+) la conserva\.$/, (_, name) => 'That card doesn’t fit. The deck is empty, so ' + alias(name) + ' keeps the card.'],
     [/^Esa carta no encaja: se descarta y (.+) repone otra del mazo\. Sigue con (\d+) cartas?\.$/, (_, name, n) =>
-      'That card doesn’t fit. It’s discarded and ' + inSentence(name) + ' draws a replacement. They still have ' + cards(n) + '.'],
+      'That card doesn’t fit. It’s discarded and ' + alias(name) + ' draws a replacement. They still have ' + cards(n) + '.'],
     [/^(Bien colocada\.|Esa carta no suma y pasa a su lugar correcto\.) (?:Llevas|(.+) lleva) (\d+) aciertos?\.$/, (_, result, name, n) =>
       (result === 'Bien colocada.' ? 'Correctly placed. ' : 'That card doesn’t score and moves to the right place. ') +
       have(name) + hits(n) + '.'],
     [/^(?:Tienes|(.+) tiene) (\d+) aciertos? provisional(?:es)?\.$/, (_, name, n) =>
       have(name) + hits(n) + ' at risk.'],
     [/^(?:Pierdes|(.+) pierde) (\d+) aciertos? de (este reto|esta ronda) y quedas? fuera hasta (?:el siguiente|la siguiente)\. Al continuar, la carta pasa a su lugar correcto como referencia\.$/, (_, name, n, round) =>
-      (name ? subject(name) + ' loses ' : 'You lose ') + hits(n) + (name ? ' and sits out the rest of ' : ' and sit out the rest of ') +
+      (name ? alias(name) + ' loses ' : 'You lose ') + hits(n) + (name ? ' and sits out the rest of ' : ' and sit out the rest of ') +
       stage(round) + '. When you continue, the card will move to the right place for reference.'],
     [/^(?:No tenías aciertos provisionales que perder, pero quedas|(.+) no tenía aciertos provisionales, pero queda) fuera de (este reto|esta ronda) hasta (?:el siguiente|la siguiente)\. Al continuar, la carta pasa a su lugar correcto como referencia\.$/, (_, name, round) =>
-      (name ? subject(name) + ' had no unbanked answers to lose, but has to sit out the rest of ' : 'You had no unbanked answers to lose, but you’re out for the rest of ') +
+      (name ? alias(name) + ' had no unbanked answers to lose, but has to sit out the rest of ' : 'You had no unbanked answers to lose, but you’re out for the rest of ') +
       stage(round) + '. When you continue, the card will move to the right place for reference.'],
-    [/^A (.+) se le acabó el tiempo y perdió el turno, sin colocar ninguna carta\.$/, (_, name) => subject(name) + ' ran out of time and missed their turn without placing a card.'],
+    [/^A (.+) se le acabó el tiempo y perdió el turno, sin colocar ninguna carta\.$/, (_, name) => alias(name) + ' ran out of time and missed their turn without placing a card.'],
     [/^(.+) (acertó|falló) con «(.+)» \((.+)\)\.$/, (_, name, result, title, value) =>
-      subject(name) + ' placed ‘' + nested(title) + '’ (' + nested(value) + ') ' + (result === 'acertó' ? 'correctly.' : 'incorrectly.')],
+      alias(name) + ' placed ‘' + nested(title) + '’ (' + nested(value) + ') ' + (result === 'acertó' ? 'correctly.' : 'incorrectly.')],
 
     // Resultados de grupo y finales de desempate
     [/^Empate: (.+ y .+)$/, (aliases, _, names) => 'Tie between ' + window.ContinuumLanguage.playerList(aliases || names.split(' y '), window.ContinuumLanguage.groupName), 'names'],
@@ -725,23 +729,23 @@ window.ContinuumEnglish.messages.push(
     [/^· (\d+) cartas? · (\d+) aciertos?(?: · final: (.+))?$/, (_, left, score, guess) =>
       '· ' + cards(left) + ' · ' + hits(score) + (guess ? ' · tie-break guess ' + nested(guess) : '')],
     [/^Ganó la final con la cifra más cercana \(valor real: (.+)\)\.$/, (_, value) => 'The closest guess won the tie-break. The actual value was ' + nested(value) + '.'],
-    [/^(.+) se ha rendido$/, (_, name) => subject(name) + ' resigned'],
-    [/^(.+) gana este duelo\. Se queda en tu historial\.$/, (_, name) => subject(name) + ' wins the duel. It’ll stay in your history.'],
+    [/^(.+) se ha rendido$/, (aliases, _, name) => (aliases ? alias(name) : subject(name)) + ' resigned', 'names'],
+    [/^(.+) gana este duelo\. Se queda en tu historial\.$/, (aliases, _, name) => (aliases ? alias(name) : subject(name)) + ' wins the duel. It’ll stay in your history.', 'names'],
     [/^(\d+) de (\d+)\.$/, '$1 out of $2.'],
     [/^(.+) · (\d+) aciertos?\.$/, (aliases, _, names, n) => (!aliases && names === 'Tú' ? 'You' : window.ContinuumLanguage.playerList(aliases || names.split(' y '))) + ' · ' + hits(n) + '.', 'names'],
     [/^(?:(.+): )?(\d+) de (\d+) cartas bien colocadas en (este reto|esta ronda)\.$/, (_, name, n, total, round) =>
-      (name ? player(name) + ' · ' : '') + n + ' of ' + total + ' cards placed correctly in ' + stage(round) + '.'],
-    [/^(.+): (\d+) aciertos? en (este reto|esta ronda)\.$/, (_, name, n, round) => player(name) + ' · ' + hits(n) + ' in ' + stage(round) + '.'],
-    [/^(.+): (\d+) aciertos?\. Tú: (\d+)\. (¡Has superado su resultado!|Habéis empatado\.|Ha asegurado más aciertos\.)$/, (_, name, score, best, result) =>
-      player(name) + ' · ' + hits(score) + '. You · ' + best + '. ' + ({
+      (name ? alias(name) + ' · ' : '') + n + ' of ' + total + ' cards placed correctly in ' + stage(round) + '.'],
+    [/^(.+): (\d+) aciertos? en (este reto|esta ronda)\.$/, (_, name, n, round) => alias(name) + ' · ' + hits(n) + ' in ' + stage(round) + '.'],
+    [/^(.+): (\d+) aciertos?\. Tú: (\d+)\. (¡Has superado su resultado!|Habéis empatado\.|Ha asegurado más aciertos\.)$/, (aliases, _, name, score, best, result) =>
+      (aliases ? alias(name) : player(name)) + ' · ' + hits(score) + '. You · ' + best + '. ' + ({
         '¡Has superado su resultado!': 'You beat their score!', 'Habéis empatado.': 'You drew.', 'Ha asegurado más aciertos.': 'They got more answers right.'
-      })[result]],
+      })[result], 'names'],
 
     // Menú de la partida y controles del anfitrión
-    [/^Saltar el turno de (.+)$/, (_, name) => 'Skip ' + player(name) + '’s turn'],
-    [/^Expulsar a (.+)$/, (_, name) => 'Remove ' + player(name)],
-    [/^¿Expulsar a (.+) de la partida\?$/, (_, name) => 'Remove ' + player(name) + ' from the game?'],
-    [/^¿Expulsar a (.+)\?$/, (_, name) => 'Remove ' + player(name) + '?'],
+    [/^Saltar el turno de (.+)$/, (_, name) => 'Skip ' + alias(name) + '’s turn'],
+    [/^Expulsar a (.+)$/, (_, name) => 'Remove ' + alias(name)],
+    [/^¿Expulsar a (.+) de la partida\?$/, (_, name) => 'Remove ' + alias(name) + ' from the game?'],
+    [/^¿Expulsar a (.+)\?$/, (_, name) => 'Remove ' + alias(name) + '?'],
     [/^(.+?)\.(?: Datos a (.+?)\.)? (Si fallas, la carta va al descarte y repones otra del mazo\.|Un fallo no suma, pero sigues hasta el final\.|Cada acierto es provisional: plantarte lo asegura\.)$/, (_, order, when, message) =>
       nested(order) + '. ' + (when ? 'Data as of ' + nested(when) + '. ' : '') + ({
         'Si fallas, la carta va al descarte y repones otra del mazo.': 'If you get it wrong, the card is discarded and you draw another from the deck.',

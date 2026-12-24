@@ -33,6 +33,11 @@ const TOTAL = 10;
 let stop = null, current = null, onBack = null, enteredAt = 0, shareLink = '', pendingIndex = null;
 
 const safe = value => CT.escapeHtml(String(value ?? ''));
+// Una lista vacía marca un rótulo automático. No guardar en atributos el apodo
+// original si la moderación lo ha reemplazado por «Jugador».
+const namesAttr = names => ` data-i18n-names="${safe(JSON.stringify(names))}"`;
+const unnamed = ' data-i18n-names="[]"';
+const visibleAlias = name => name && shownAlias(name) === name ? name : null;
 const uid = () => auth.currentUser?.uid || CT.Accounts?.user?.uid;
 const alias = () => CT.Identidad?.propio?.() || 'Explorador';
 const id = () => crypto.randomUUID().replaceAll('-', '');
@@ -129,9 +134,10 @@ function lastMove(game) {
   const play = game.plays?.at(-1);
   if (!play) return '';
   const card = CT.cards(modeAt(game, game.plays.length - 1)).find(c => String(c.id) === String(play.cardId));
-  const who = game.players?.[play.uid]?.alias || 'Tu rival';
+  const who = game.players?.[play.uid]?.alias;
+  const names = game.playersOrder.map(player => visibleAlias(game.players?.[player]?.alias));
   const result = play.timeout ? 'agotó el tiempo' : game.kind === 'cifras' ? (play.points > 1 ? `sumó ${play.points} puntos` : play.points ? 'acertó' : 'no acertó') : play.correct ? 'acertó la posición' : 'falló la posición';
-  return `<aside class="turn-duel-last" aria-label="Última jugada"><b>Última jugada</b><p>${safe(who)} ${result}${card ? `: ${safe(card.title)}` : ''}.</p><small>${game.playersOrder.map(player => `${safe(shownAlias(game.players?.[player]?.alias || 'Jugador'))}: ${game.scores?.[player] || 0}`).join(' · ')}</small></aside>`;
+  return `<aside class="turn-duel-last" aria-label="Última jugada"><b>Última jugada</b><p${who ? '' : unnamed}>${safe(who || 'Tu rival')} ${result}${card ? `: ${safe(card.title)}` : ''}.</p><small${names.includes(null) ? namesAttr(names) : ''}>${game.playersOrder.map((player, index) => `${safe(names[index] || 'Jugador')}: ${game.scores?.[player] || 0}`).join(' · ')}</small></aside>`;
 }
 function solution(game, bare = false) {
   const play = game.plays?.at(-1);
@@ -168,15 +174,16 @@ function rivalMove(game) {
   const play = rivalNews(game);
   if (!play) return '';
   const who = shownAlias(game.players?.[play.uid]?.alias || 'Tu rival');
+  const fallback = visibleAlias(game.players?.[play.uid]?.alias) ? '' : unnamed;
   const card = solution(game, true);
   const what = play.timeout ? `${safe(who)} agotó el tiempo y perdió su carta.` : game.kind === 'cifras' ? `${safe(who)} escribió su cifra.` : play.correct ? `${safe(who)} colocó bien su carta: ya está en la línea.` : `${safe(who)} falló al colocar su carta.`;
   // Sólo aquí se sustituye el nombre propio por «Tú». Se traduce por separado
   // porque el apodo del rival también puede ser «Tú», en cualquier posición.
   const scores = game.playersOrder.map(player => {
     const points = game.scores?.[player] || 0;
-    return player === uid() ? `<span>Tú</span>: ${points}` : `<span>${safe(shownAlias(game.players?.[player]?.alias || 'Jugador'))}: ${points}</span>`;
+    return player === uid() ? `<span>Tú</span>: ${points}` : `<span${fallback}>${safe(shownAlias(game.players?.[player]?.alias || 'Jugador'))}: ${points}</span>`;
   }).join(' · ');
-  return `<section class="panel turn-duel-rival-move" aria-labelledby="turn-duel-rival-title"><h2 id="turn-duel-rival-title">Lo que ha hecho ${safe(who)}</h2><p>${what}</p>${card}<p class="turn-duel-rival-score">${scores}</p><button class="btn btn-primary btn-block" data-turn-action="seen-rival">Seguir</button></section>`;
+  return `<section class="panel turn-duel-rival-move" aria-labelledby="turn-duel-rival-title"><h2 id="turn-duel-rival-title"${fallback || namesAttr([who])}>Lo que ha hecho ${safe(who)}</h2><p${fallback}>${what}</p>${card}<p class="turn-duel-rival-score">${scores}</p><button class="btn btn-primary btn-block" data-turn-action="seen-rival">Seguir</button></section>`;
 }
 function timelineCardMarkup(game, card) {
   const era = CT.eraForCard(modeAt(game), card), art = CT.animalArt(modeAt(game), card);
@@ -275,9 +282,9 @@ function render() {
     <section class="turn-duel-screen">
       ${news}
       ${note ? `<header class="turn-duel-state"><h2>${safe(heading)}</h2><p>${note}</p></header>` : ''}
-      ${outsider ? `<div class="panel turn-duel-share turn-duel-preview"><h2>${rival ? `${safe(shownAlias(rival))} te reta` : 'Te retan a un duelo'}</h2><p>${safe(kindLabel)} · ${current.total} ${current.total === 1 ? 'carta' : 'cartas'} · ${seconds ? `${seconds} s por carta` : 'sin tiempo por carta'}. Cada uno juega su carta cuando puede; caduca a los 7 días sin actividad.</p><button class="btn btn-primary btn-block" data-turn-action="accept">Aceptar y jugar</button><button class="btn btn-ghost btn-block" data-turn-action="refuse">Rechazar</button></div>` : ''}
+      ${outsider ? `<div class="panel turn-duel-share turn-duel-preview"><h2${rival ? namesAttr([shownAlias(rival)]) : ''}>${rival ? `${safe(shownAlias(rival))} te reta` : 'Te retan a un duelo'}</h2><p>${safe(kindLabel)} · ${current.total} ${current.total === 1 ? 'carta' : 'cartas'} · ${seconds ? `${seconds} s por carta` : 'sin tiempo por carta'}. Cada uno juega su carta cuando puede; caduca a los 7 días sin actividad.</p><button class="btn btn-primary btn-block" data-turn-action="accept">Aceptar y jugar</button><button class="btn btn-ghost btn-block" data-turn-action="refuse">Rechazar</button></div>` : ''}
       ${gate ? `<div class="panel turn-duel-gate"><h2>${firstTurn ? 'Tu primera carta' : 'Te toca'}</h2><p>${cardOf()}. Tienes ${seconds} s para ${current.kind === 'cifras' ? 'escribir la cifra' : hand.length > 1 ? 'colocar una de tus cartas' : 'colocarla'}: el tiempo empieza al pulsar «${hand.length > 1 ? 'Ver tus cartas' : 'Ver la carta'}».</p><button class="btn btn-primary btn-block" data-turn-action="start-turn">${hand.length > 1 ? 'Ver tus cartas' : 'Ver la carta'}</button>${firstTurn ? '<button class="btn btn-ghost btn-block" data-turn-action="decline-own">Cancelar el duelo</button>' : ''}</div>` : ''}
-      ${showInvite && !outsider ? current.invitedUid ? `<div class="panel turn-duel-share"><h2>${current.invitedUid === uid() ? 'Te han retado' : `Reto enviado a ${safe(current.invitedAlias || 'tu rival')}`}</h2><p>${current.invitedUid === uid() ? (compModes(current) ? 'Mismos temas. Cartas nuevas para otra partida.' : 'Mismo mazo y modalidad. Cartas nuevas para otra partida.') : 'La invitación ya le aparece en «Tus duelos». No necesitas enviar otro enlace.'}</p>${current.invitedUid === uid() ? '<button class="btn btn-primary" data-turn-action="accept">Aceptar el duelo</button><button class="btn btn-ghost" data-turn-action="decline">Rechazar</button>' : ''}</div>` : `<div class="panel turn-duel-share"><span class="turn-duel-share-icon" aria-hidden="true">↗</span><h2>Una partida, dos móviles</h2><p>Envía la invitación por WhatsApp, mensaje o la aplicación que prefieras.</p><button class="btn btn-primary btn-block" data-turn-action="share">Compartir el duelo</button><details><summary>Ver enlace de invitación</summary><code>${safe(link)}</code></details><small>Tu rival empieza su turno cuando abra el enlace.</small></div>` : ''}
+      ${showInvite && !outsider ? current.invitedUid ? `<div class="panel turn-duel-share"><h2${current.invitedUid !== uid() && current.invitedAlias ? namesAttr([current.invitedAlias]) : ''}>${current.invitedUid === uid() ? 'Te han retado' : `Reto enviado a ${safe(current.invitedAlias || 'tu rival')}`}</h2><p>${current.invitedUid === uid() ? (compModes(current) ? 'Mismos temas. Cartas nuevas para otra partida.' : 'Mismo mazo y modalidad. Cartas nuevas para otra partida.') : 'La invitación ya le aparece en «Tus duelos». No necesitas enviar otro enlace.'}</p>${current.invitedUid === uid() ? '<button class="btn btn-primary" data-turn-action="accept">Aceptar el duelo</button><button class="btn btn-ghost" data-turn-action="decline">Rechazar</button>' : ''}</div>` : `<div class="panel turn-duel-share"><span class="turn-duel-share-icon" aria-hidden="true">↗</span><h2>Una partida, dos móviles</h2><p>Envía la invitación por WhatsApp, mensaje o la aplicación que prefieras.</p><button class="btn btn-primary btn-block" data-turn-action="share">Compartir el duelo</button><details><summary>Ver enlace de invitación</summary><code>${safe(link)}</code></details><small>Tu rival empieza su turno cuando abra el enlace.</small></div>` : ''}
       ${news ? '' : lastMove(current)}
       ${news ? '' : solution(current)}
       ${pending ? `<div class="turn-duel-status" role="status"><b>${sending.has(pending.operationId) ? 'Enviando jugada…' : 'Jugada guardada en este móvil, pendiente de confirmar'}</b><p>No vuelvas a jugar esta carta. Se enviará al recuperar la conexión, sin cambiar tu respuesta ni tu tiempo.</p>${delivery ? `<p>${safe(delivery)}</p>` : ''}<button class="btn btn-secondary" data-turn-action="retry">Comprobar y reintentar</button></div>` : delivery ? `<p class="turn-duel-status" role="status">${safe(delivery)}</p>` : ''}
@@ -645,7 +652,10 @@ function rivalStandings(games = cachedGames, quick = []) {
 function standingsMarkup(games = cachedGames, quick = []) {
   const rows = rivalStandings(games, quick);
   if (!rows.length) return '<p class="hint">Cuando termines un duelo por turnos con un amigo, aquí verás cuántas veces ha ganado cada uno.</p>';
-  return `<ol class="duel-standings">${rows.map(r => `<li><span class="duel-standings-avatar">${CT.Avatares?.forUser(r.alias, r.uid, { size: 44 }) || ''}</span><span class="duel-standings-who"><b>${safe(shownAlias(r.alias))}</b><small>${r.played} ${r.played === 1 ? 'duelo' : 'duelos'}${r.draws ? ` · ${r.draws} ${r.draws === 1 ? 'empate' : 'empates'}` : ''}</small></span><span class="duel-standings-score" aria-label="Tú ${r.wins} victorias, ${safe(shownAlias(r.alias))} ${r.losses}"><b class="${r.wins > r.losses ? 'is-ahead' : ''}">${r.wins}</b><i aria-hidden="true">–</i><b class="${r.losses > r.wins ? 'is-ahead' : ''}">${r.losses}</b><small aria-hidden="true">Tú · ${safe(shownAlias(r.alias))}</small></span></li>`).join('')}</ol><p class="hint">Primero tus victorias y después las de tu amigo. Cancelaciones y caducidades no cuentan.</p>`;
+  return `<ol class="duel-standings">${rows.map(r => {
+    const fallback = r.unnamed ? unnamed : '';
+    return `<li><span class="duel-standings-avatar">${CT.Avatares?.forUser(r.alias, r.uid, { size: 44 }) || ''}</span><span class="duel-standings-who"><b${fallback}>${safe(shownAlias(r.alias))}</b><small>${r.played} ${r.played === 1 ? 'duelo' : 'duelos'}${r.draws ? ` · ${r.draws} ${r.draws === 1 ? 'empate' : 'empates'}` : ''}</small></span><span class="duel-standings-score"${fallback} aria-label="Tú ${r.wins} victorias, ${safe(shownAlias(r.alias))} ${r.losses}"><b class="${r.wins > r.losses ? 'is-ahead' : ''}">${r.wins}</b><i aria-hidden="true">–</i><b class="${r.losses > r.wins ? 'is-ahead' : ''}">${r.losses}</b><small aria-hidden="true"${fallback}>Tú · ${safe(shownAlias(r.alias))}</small></span></li>`;
+  }).join('')}</ol><p class="hint">Primero tus victorias y después las de tu amigo. Cancelaciones y caducidades no cuentan.</p>`;
 }
 async function standings() { return standingsMarkup(await list(), await Promise.resolve(CT.Quick?.duels?.() || []).catch(() => [])); }
 // Una fila de un duelo por turnos de Retos rápidos, con el mismo aspecto que las de Grandes colecciones.
@@ -661,7 +671,13 @@ function quickRowMarkup(x) {
   const avatar = CT.Avatares?.forUser(x.rival, x.rivalUid, { size: 44 }) || '';
   // Los duelos por turnos de Grandes colecciones también los lleva Retos rápidos (`collection`: el mazo).
   const section = x.collection ? 'Grandes colecciones' : 'Retos rápidos';
-  return `<div class="turn-duel-profile-row turn-duel-row-${safe(x.grupo)}"><button class="turn-duel-entry${x.pendiente ? ' is-pending' : ''}" data-action="${x.grupo === 'retado' ? 'preview-quick-invite' : 'open-quick-duel'}" data-quick-code="${safe(x.code)}" aria-label="${safe(`${x.rival}, ${section}, ${x.deck}. ${x.estado}. ${x.detalle}. ${x.marcador}`)}"><span class="turn-duel-entry-avatar">${avatar}</span><span class="turn-duel-entry-copy"><b>${safe(x.rival)}</b><small>${section} · ${safe(x.deck)}</small><span class="turn-duel-entry-state">${safe(x.estado)} <em>· ${safe(x.detalle)}</em></span>${x.marcador ? `<span class="turn-duel-entry-score">${safe(x.marcador)}</span>` : ''}</span><i aria-hidden="true">→</i></button><div class="turn-duel-row-actions">${acts}</div></div>`;
+  // En un duelo de dos la plaza vacía y un apodo real pueden decir «tu amigo».
+  // La etiqueta accesible y el marcador necesitan la misma distinción.
+  const pending = x.players === 2 && !x.rivalIn && !x.rivalUid;
+  const rivals = pending ? [] : x.rivalUid ? [x.rival] : null;
+  const names = rivals ? ` data-i18n-names="${safe(JSON.stringify(rivals))}"` : '';
+  const player = pending ? ' data-i18n-pending' : x.rivalUid ? ' data-i18n-player' : '';
+  return `<div class="turn-duel-profile-row turn-duel-row-${safe(x.grupo)}"><button class="turn-duel-entry${x.pendiente ? ' is-pending' : ''}" data-action="${x.grupo === 'retado' ? 'preview-quick-invite' : 'open-quick-duel'}" data-quick-code="${safe(x.code)}"${names} aria-label="${safe(`${x.rival}, ${section}, ${x.deck}. ${x.estado}. ${x.detalle}. ${x.marcador}`)}"><span class="turn-duel-entry-avatar">${avatar}</span><span class="turn-duel-entry-copy"><b${player}>${safe(x.rival)}</b><small>${section} · ${safe(x.deck)}</small><span class="turn-duel-entry-state">${safe(x.estado)} <em>· ${safe(x.detalle)}</em></span>${x.marcador ? `<span class="turn-duel-entry-score"${names}>${safe(x.marcador)}</span>` : ''}</span><i aria-hidden="true">→</i></button><div class="turn-duel-row-actions">${acts}</div></div>`;
 }
 function profileMarkup(games, extras = []) {
   const visible = games.filter(g => !archivedIds.has(g.id));
@@ -681,7 +697,8 @@ function profileMarkup(games, extras = []) {
   const history = groups.map(([title, filter], i) => { const entries = visible.filter(filter), quick = extras.filter(x => !archivedIds.has(x.code) && x.grupo === keys[i]), n = entries.length + quick.length; return !n ? '' : i === 4 ? `<details><summary>${title} (${n})</summary>${rows(entries, quick)}</details>` : `<h3>${title} (${n})</h3>${rows(entries, quick)}`; }).join('');
   const rivalRows = rivals(games, extras).map(r => {
     const stats = headToHead(r.uid, games), qs = quickHeadToHead(r.uid, extras);
-    return `<div class="turn-duel-rival"><span class="turn-duel-rival-avatar">${CT.Avatares?.forUser(r.alias, r.uid, { size: 40 }) || ''}</span><span><b>${safe(shownAlias(r.alias))}</b>${Object.entries(stats).filter(([, s]) => r.source || s.wins + s.losses + s.draws > 0).map(([kind, s]) => `<small>${kind === 'orden' ? 'Ordenar' : 'Cifras'}: tú ${s.wins}, rival ${s.losses}${s.draws ? ` · ${s.draws} ${s.draws === 1 ? 'empate' : 'empates'}` : ''}</small>`).join('')}${qs.wins + qs.losses + qs.draws ? `<small>Retos rápidos: tú ${qs.wins}, rival ${qs.losses}${qs.draws ? ` · ${qs.draws} ${qs.draws === 1 ? 'empate' : 'empates'}` : ''}</small>` : ''}</span><div class="turn-duel-row-actions"><button class="btn btn-ghost" data-action="favorite-duel-rival" data-rival-id="${safe(r.uid)}" aria-pressed="${r.favorite}" aria-label="Favorito: ${safe(shownAlias(r.alias))}">${r.favorite ? '★ Favorito' : '☆ Favorito'}</button>${!blockedPlayers.has(r.uid) ? `${r.source ? `<button class="btn btn-secondary" data-action="rematch-turn-duel" data-turn-id="${safe(r.source)}">Retar${r.quickSource ? ' · Colecciones' : ''}</button>` : ''}${r.quickSource ? `<button class="btn btn-secondary" data-action="challenge-quick-rival" data-quick-code="${safe(r.quickSource)}">Retar${r.source ? ' · Retos rápidos' : ''}</button>` : ''}<button class="btn btn-ghost" data-action="block-duel-rival" data-rival-id="${safe(r.uid)}" data-rival-name="${safe(shownAlias(r.alias))}">Bloquear retos</button>` : '<small>Retos bloqueados</small>'}${CT.Moderacion?.botonDenuncia(r.uid, r.alias, 'duelo') || ''}</div></div>`;
+    const fallback = r.unnamed ? unnamed : '';
+    return `<div class="turn-duel-rival"><span class="turn-duel-rival-avatar">${CT.Avatares?.forUser(r.alias, r.uid, { size: 40 }) || ''}</span><span><b${fallback}>${safe(shownAlias(r.alias))}</b>${Object.entries(stats).filter(([, s]) => r.source || s.wins + s.losses + s.draws > 0).map(([kind, s]) => `<small>${kind === 'orden' ? 'Ordenar' : 'Cifras'}: tú ${s.wins}, rival ${s.losses}${s.draws ? ` · ${s.draws} ${s.draws === 1 ? 'empate' : 'empates'}` : ''}</small>`).join('')}${qs.wins + qs.losses + qs.draws ? `<small>Retos rápidos: tú ${qs.wins}, rival ${qs.losses}${qs.draws ? ` · ${qs.draws} ${qs.draws === 1 ? 'empate' : 'empates'}` : ''}</small>` : ''}</span><div class="turn-duel-row-actions"><button class="btn btn-ghost" data-action="favorite-duel-rival" data-rival-id="${safe(r.uid)}" aria-pressed="${r.favorite}"${fallback} aria-label="Favorito: ${safe(shownAlias(r.alias))}">${r.favorite ? '★ Favorito' : '☆ Favorito'}</button>${!blockedPlayers.has(r.uid) ? `${r.source ? `<button class="btn btn-secondary" data-action="rematch-turn-duel" data-turn-id="${safe(r.source)}">Retar${r.quickSource ? ' · Colecciones' : ''}</button>` : ''}${r.quickSource ? `<button class="btn btn-secondary" data-action="challenge-quick-rival" data-quick-code="${safe(r.quickSource)}">Retar${r.source ? ' · Retos rápidos' : ''}</button>` : ''}<button class="btn btn-ghost" data-action="block-duel-rival" data-rival-id="${safe(r.uid)}" data-rival-name="${safe(shownAlias(r.alias))}">Bloquear retos</button>` : '<small>Retos bloqueados</small>'}${CT.Moderacion?.botonDenuncia(r.uid, r.alias, 'duelo') || ''}</div></div>`;
   }).join('');
   const archived = games.filter(g => archivedIds.has(g.id)), archivedQuick = extras.filter(x => archivedIds.has(x.code));
   return `<h2>Tus duelos</h2><h3>Cara a cara con tus amigos</h3>${standingsMarkup(games, extras)}${history || '<p>No tienes duelos abiertos.</p>'}${archived.length + archivedQuick.length ? `<details><summary>Archivados (${archived.length + archivedQuick.length})</summary>${rows(archived, archivedQuick)}</details>` : ''}${rivalRows ? `<details><summary>Rivales: retar, favoritos y bloqueos</summary><p class="hint">Victorias separadas por modalidad. Archivar solo cambia tu lista.</p>${rivalRows}</details>` : ''}${blockedPlayers.size ? `<details><summary>Rivales bloqueados</summary>${[...blockedPlayers].map(([player, name]) => `<p>${safe(name)} <button class="btn btn-ghost" data-action="unblock-duel-rival" data-rival-id="${safe(player)}">Desbloquear</button></p>`).join('')}</details>` : ''}`;
@@ -697,7 +714,10 @@ function rivals(games = cachedGames, quick = []) {
   for (const game of [...games].sort((a,b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0))) {
     if (!game.playersOrder.includes(uid()) || game.playersOrder.length !== 2) continue;
     const player = game.playersOrder.find(p => p !== uid());
-    if (!found.has(player)) found.set(player, { uid: player, alias: game.players?.[player]?.alias || 'Jugador', source: game.id, mode: game.mode, kind: game.kind, favorite: favorites.has(player) });
+    if (!found.has(player)) {
+      const name = game.players?.[player]?.alias;
+      found.set(player, { uid: player, alias: name || 'Jugador', unnamed: !visibleAlias(name), source: game.id, mode: game.mode, kind: game.kind, favorite: favorites.has(player) });
+    }
   }
   // Quien solo ha jugado contigo en Retos rápidos también es un rival; `quickSource` es su último duelo de ahí.
   for (const x of [...quick].sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0))) {

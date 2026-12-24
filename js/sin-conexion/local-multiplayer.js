@@ -15,6 +15,7 @@
   "use strict";
   const CT = window.CONTINUUM;
   const { escapeHtml } = CT;
+  const namesAttr = names => ` data-i18n-names="${escapeHtml(JSON.stringify(names))}"`;
   const appEl = document.getElementById("app");
   const SHARE_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.6" x2="15.4" y2="6.4"/><line x1="8.6" y1="13.4" x2="15.4" y2="17.6"/></svg>';
   const WIFI_ICON = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a11 11 0 0 1 14 0"/><path d="M8.5 16a6 6 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></svg>';
@@ -371,10 +372,10 @@
         roomCode, hostName: name, avatarId: CT.Avatares.ownId(), modeKey, tournament, capacity: CT.ManoInicial?.maximo?.(),
         deckFingerprint: CT.deckFingerprint(modeKey),
         onChange: onRoomChange,
-        onPeerLost: (lostName, playing) => showToast(playing
+        onPeerLost: (lostName, playing) => CT.toast(playing
           ? `${lostName || "Alguien"} se ha desconectado: conserva su plaza y sus turnos se saltan. Invítale otra vez desde el menú ⋯.`
-          : `${lostName || "Alguien"} se ha desconectado y sale de la partida`),
-        onPeerBack: backName => showToast(`${backName || "Alguien"} ha vuelto a su plaza`)
+          : `${lostName || "Alguien"} se ha desconectado y sale de la partida`, undefined, lostName),
+        onPeerBack: backName => CT.toast(`${backName || "Alguien"} ha vuelto a su plaza`, undefined, backName)
       });
     } catch (error) { console.error(error); showToast("No se pudo crear la sala"); return; }
     roomState = hostSession.currentRoom();
@@ -440,7 +441,7 @@
   let nearbyPending = null;
   function nearbyPinMarkup(id) {
     const info = nearbyRooms.find(room => room.id === id);
-    return `<form class="nearby-pin-form" data-nearby-pin data-id="${escapeHtml(id)}"><div class="field"><label for="nearby-pin">Código de la sala de ${escapeHtml(info?.host || "quien la ha creado")}</label><input id="nearby-pin" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></div><p class="hint">Son 4 cifras: las ve quien ha creado la sala en su pantalla.</p><button class="btn btn-primary btn-block" type="submit">Entrar</button><button class="btn btn-ghost btn-block" type="button" data-local-action="nearby-cancel">Elegir otra sala</button></form>`;
+    return `<form class="nearby-pin-form" data-nearby-pin data-id="${escapeHtml(id)}"><div class="field"><label for="nearby-pin"${info?.host ? namesAttr([info.host]) : ""}>Código de la sala de ${escapeHtml(info?.host || "quien la ha creado")}</label><input id="nearby-pin" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></div><p class="hint">Son 4 cifras: las ve quien ha creado la sala en su pantalla.</p><button class="btn btn-primary btn-block" type="submit">Entrar</button><button class="btn btn-ghost btn-block" type="button" data-local-action="nearby-cancel">Elegir otra sala</button></form>`;
   }
   function nearbyListMarkup() {
     if (nearbyPending) return nearbyPinMarkup(nearbyPending);
@@ -448,7 +449,7 @@
     return `<div class="nearby-list">${nearbyRooms.map(room => {
       const known = CT.published(room.mode), sameDeck = !room.fp || !known || room.fp === CT.deckFingerprint(room.mode);
       const usable = known && sameDeck;
-      return `<button type="button" class="btn btn-secondary btn-block" data-local-action="nearby-join" data-id="${escapeHtml(room.id)}"${usable ? "" : " disabled"}><b>${escapeHtml(room.host || "Sala")}</b> · ${escapeHtml(known ? CT.mode(room.mode).name : "Mazo desconocido")}${usable ? "" : ` · ${known ? "otra versión del juego" : "actualiza la app"}`}</button>`;
+      return `<button type="button" class="btn btn-secondary btn-block" data-local-action="nearby-join" data-id="${escapeHtml(room.id)}"${usable ? "" : " disabled"}><b${room.host ? " data-i18n-player" : ""}>${escapeHtml(room.host || "Sala")}</b> · ${escapeHtml(known ? CT.mode(room.mode).name : "Mazo desconocido")}${usable ? "" : ` · ${known ? "otra versión del juego" : "actualiza la app"}`}</button>`;
     }).join("")}</div>`;
   }
 
@@ -504,7 +505,7 @@
         }
       });
       const list = document.getElementById("local-nearby-list");
-      if (list) list.innerHTML = `<div class="status status-waiting"><div class="spinner" aria-hidden="true"></div><span>Conectando con ${escapeHtml(info.host || "la sala")}…</span></div>`;
+      if (list) list.innerHTML = `<div class="status status-waiting"><div class="spinner" aria-hidden="true"></div><span${info.host ? namesAttr([info.host]) : ""}>Conectando con ${escapeHtml(info.host || "la sala")}…</span></div>`;
       await guestSession.connect();
     } catch (error) {
       console.error(error);
@@ -714,7 +715,7 @@ function starterPanelMarkupContent(isHost) {
     }
     if (myPlayerId in draw.guesses) {
       const faltan = roomState.playerOrder.filter(id => !(id in draw.guesses)).map(id => roomState.players[id].name);
-      return `<div class="field starter-field"><span class="field-label">Quién empieza</span>${cardMarkup()}<p class="hint">Ya has respondido. Esperando a ${escapeHtml(faltan.join(", "))}.</p>${repetir}</div>`;
+      return `<div class="field starter-field"><span class="field-label">Quién empieza</span>${cardMarkup()}<p class="hint"${namesAttr(faltan)}>Ya has respondido. Esperando a ${escapeHtml(faltan.join(", "))}.</p>${repetir}</div>`;
     }
     return `<div class="field starter-field"><span class="field-label">Quién empieza</span>${cardMarkup()}
       ${CT.StarterPresentation.answer(modeKey, "starter-guess-input")}
@@ -726,7 +727,7 @@ function starterPanelMarkupContent(isHost) {
   function nextThemeMarkup(isHost) {
     const t = roomState.tournament;
     const first = roomState.players[CT.LocalRoom.rotatedOrder(roomState)[0]];
-    return `${CT.Tournament.journey(t)}<h3>Tema ${t.index + 1} de ${t.queue.length}: ${escapeHtml(CT.mode(roomState.mode).name)}</h3><p>Empieza ${escapeHtml(first?.name || "el siguiente jugador")}.</p>${isHost ? '<button type="button" class="btn btn-primary btn-block" data-local-action="start">Empezar el tema <span>→</span></button>' : '<p class="hint">Esperando a que el anfitrión empiece el tema.</p>'}`;
+    return `${CT.Tournament.journey(t)}<h3>Tema ${t.index + 1} de ${t.queue.length}: ${escapeHtml(CT.mode(roomState.mode).name)}</h3><p${first?.name ? namesAttr([first.name]) : ""}>Empieza ${escapeHtml(first?.name || "el siguiente jugador")}.</p>${isHost ? '<button type="button" class="btn btn-primary btn-block" data-local-action="start">Empezar el tema <span>→</span></button>' : '<p class="hint">Esperando a que el anfitrión empiece el tema.</p>'}`;
   }
 
   function renderLobby() {
@@ -738,7 +739,7 @@ function starterPanelMarkupContent(isHost) {
       const player = roomState.players[uid];
       const pos = SEAT_POSITIONS[index] || SEAT_POSITIONS[SEAT_POSITIONS.length - 1];
       const puedeExpulsar = isHost && uid !== roomState.hostId;
-      return `<div class="table-seat" style="left:${pos.left};top:${pos.top};"><span class="seat-avatar">${CT.Avatares.markup(player.name, { size: 44, seed: 'room:' + uid, id: esMio(uid) ? CT.Avatares.ownId() : player.avatarId })}</span><strong>${escapeHtml(player.name)}${uid === myPlayerId ? " · tú" : ""}</strong><small>${uid === roomState.hostId ? "Anfitrión" : `Plaza ${index + 1}`}</small><i class="ready-seal">Listo</i>${puedeExpulsar ? `<button class="kick-btn" data-local-action="kick" data-uid="${escapeHtml(uid)}" aria-label="Expulsar a ${escapeHtml(player.name)}">×</button>` : ""}</div>`;
+      return `<div class="table-seat" style="left:${pos.left};top:${pos.top};"><span class="seat-avatar">${CT.Avatares.markup(player.name, { size: 44, seed: 'room:' + uid, id: esMio(uid) ? CT.Avatares.ownId() : player.avatarId })}</span><strong${uid === myPlayerId ? "" : " data-i18n-player"}>${escapeHtml(player.name)}${uid === myPlayerId ? " · tú" : ""}</strong><small>${uid === roomState.hostId ? "Anfitrión" : `Plaza ${index + 1}`}</small><i class="ready-seal">Listo</i>${puedeExpulsar ? `<button class="kick-btn" data-local-action="kick" data-uid="${escapeHtml(uid)}" aria-label="Expulsar a ${escapeHtml(player.name)}">×</button>` : ""}</div>`;
     }).join("");
     const settings = isHost
       ? `<div class="section-label">Ajustes</div>
@@ -916,14 +917,14 @@ function starterPanelMarkupContent(isHost) {
     const currentUid = playing ? roomState.playerOrder[roomState.current] : null;
     const currentName = currentUid ? roomState.players[currentUid]?.name : "";
     const others = roomState.playerOrder.filter(uid => uid !== roomState.hostId);
-    const ausentes = others.filter(uid => roomState.players[uid].away);
+    const ausentes = others.filter(uid => roomState.players[uid].away).map(uid => roomState.players[uid].name);
     const saltar = isHost && playing && currentUid !== roomState.hostId && ["turn", "pulse"].includes(roomState.phase) ? `<button class="btn btn-secondary btn-block" data-local-action="skip">Saltar el turno de ${escapeHtml(currentName)}</button>` : "";
     appEl.insertAdjacentHTML("beforeend", `<div class="overlay" data-local-room-overlay><div class="modal room-menu">
       <div class="eyebrow">Sala ${escapeHtml(roomState.roomCode)}</div><h2>Opciones de la partida</h2><p class="hint">La partida continúa mientras consultas este menú.</p>
       <div class="actions actions-columna">
         <button class="btn btn-primary" data-local-action="close-room-menu">Seguir jugando</button>
         <button class="btn btn-secondary" data-local-action="guide">Guía</button>
-        ${isHost && playing ? `<button class="btn btn-secondary" data-local-action="invite">Invitar a alguien${ausentes.length ? ` · para que vuelva ${escapeHtml(ausentes.map(uid => roomState.players[uid].name).join(", "))}` : ""}</button>` : ""}
+        ${isHost && playing ? `<button class="btn btn-secondary" data-local-action="invite"${ausentes.length ? namesAttr(ausentes) : ""}>Invitar a alguien${ausentes.length ? ` · para que vuelva ${escapeHtml(ausentes.join(", "))}` : ""}</button>` : ""}
       </div>
       ${saltar || (isHost && others.length) ? `<div class="manage-players"><div class="section-label">Participantes</div>${saltar}${isHost ? others.map(uid => `<div class="manage-player"><span class="seat-avatar">${CT.Avatares.markup(roomState.players[uid].name, { size: 34, seed: 'room:' + uid, id: roomState.players[uid].avatarId })}</span><span class="manage-player-copy"><strong>${escapeHtml(roomState.players[uid].name)}</strong>${roomState.players[uid].away ? "<small>Desconectado</small>" : ""}</span><button class="kick-btn" data-local-action="kick" data-uid="${escapeHtml(uid)}" aria-label="Expulsar a ${escapeHtml(roomState.players[uid].name)}">Expulsar</button></div>`).join("") : ""}</div>` : ""}
       <div class="actions actions-columna">
@@ -1040,7 +1041,7 @@ function starterPanelMarkupContent(isHost) {
     const era = eraForCard(card);
     const canContinue = myPlayerId === currentUid || role === "host";
     const hint = reveal.correct || reveal.duel ? "" : `<p>${CT.placementHint(modeKey, roomState.timeline.map(id => getCard(id)), card)}</p>`;
-    const seguir = canContinue ? '<button class="btn btn-primary btn-block" data-dialog-focus data-local-action="finish-turn">Siguiente turno <span>→</span></button>' : `<div class="waiting-inline"><i></i> Esperando a ${escapeHtml(reveal.playerName)}…</div>`;
+    const seguir = canContinue ? '<button class="btn btn-primary btn-block" data-dialog-focus data-local-action="finish-turn">Siguiente turno <span>→</span></button>' : `<div class="waiting-inline"${namesAttr([reveal.playerName])}><i></i> Esperando a ${escapeHtml(reveal.playerName)}…</div>`;
     const fichaCarta = `<div class="reveal">${categoryBadge(card)}<div class="reveal-era era-${era.key}"><span>${era.symbol}</span>${era.name}</div>${CT.Art?.button ? CT.Art.button(modeKey, card) : ""}<div class="year">${formatValue(card)}</div><p>${escapeHtml(card.detail)}</p></div>`;
     if (reveal.duel) {
       const implicado = myPlayerId === reveal.playerId || myPlayerId === reveal.targetId;
@@ -1069,9 +1070,11 @@ function starterPanelMarkupContent(isHost) {
         <p class="pulse-outcome">${cierre}</p>${seguir}
       </div></div>`;
     }
-    const quien = reveal.playerId === myPlayerId ? "Tú" : escapeHtml(reveal.playerName || "");
-    const desenlace = `<p>${reveal.correct ? "La carta se queda en la línea." : reveal.returned ? "No quedan cartas que robar, así que vuelve a su mano." : `${quien} ${reveal.playerId === myPlayerId ? "descartas" : "descarta"} la carta y ${reveal.playerId === myPlayerId ? "robas" : "roba"} una nueva.`}</p>`;
-    return `<div class="overlay" data-result-card="${reveal.correct ? card.id : ""}"><div class="modal ${reveal.correct ? "success" : "failure"}"><div class="result-mark" aria-hidden="true">${reveal.correct ? "✓" : "×"}</div><div class="eyebrow" aria-hidden="true">${reveal.correct ? "¡Bien colocado!" : "No encaja ahí"} · ${quien}</div><h2><span class="solo-lectores">${reveal.correct ? "Bien colocado:" : "No encaja ahí:"} </span>${escapeHtml(card.title)}</h2>${fichaCarta}${hint}${desenlace}${seguir}</div></div>`;
+    const mia = reveal.playerId === myPlayerId;
+    const quien = mia ? "Tú" : escapeHtml(reveal.playerName || "");
+    const apodo = mia ? "" : namesAttr([reveal.playerName]);
+    const desenlace = `<p>${reveal.correct ? "La carta se queda en la línea." : reveal.returned ? "No quedan cartas que robar, así que vuelve a su mano." : `${quien} ${mia ? "descartas" : "descarta"} la carta y ${mia ? "robas" : "roba"} una nueva.`}</p>`;
+    return `<div class="overlay" data-result-card="${reveal.correct ? card.id : ""}"><div class="modal ${reveal.correct ? "success" : "failure"}"><div class="result-mark" aria-hidden="true">${reveal.correct ? "✓" : "×"}</div><div class="eyebrow" aria-hidden="true"${apodo}>${reveal.correct ? "¡Bien colocado!" : "No encaja ahí"} · ${quien}</div><h2><span class="solo-lectores">${reveal.correct ? "Bien colocado:" : "No encaja ahí:"} </span>${escapeHtml(card.title)}</h2>${fichaCarta}${hint}${desenlace}${seguir}</div></div>`;
   }
 
   // La final secreta, igual que en la sala online: cada finalista escribe su cifra en su
@@ -1091,10 +1094,11 @@ function starterPanelMarkupContent(isHost) {
       const ranking = CT.Final.rank(final, answers);
       body = `${CT.Final.results(modeKey, final, answers, name)}<button class="btn btn-primary btn-block" data-local-action="final-next">${ranking.winners.length === 1 ? "Ver ganador" : "Otra carta de desempate"}</button>`;
     } else {
-      const faltan = final.players.filter(uid => !(uid in answers)).map(uid => escapeHtml(name(uid))).join(", ");
-      body = `<p>Respuestas guardadas: ${Object.keys(answers).length} de ${final.players.length}.</p>${finalist && !answered ? CT.Final.form(modeKey, "data-local-final") : `<section class="panel"><h2>${answered ? "Tu respuesta está guardada" : "Estás siguiendo la final"}</h2><p>Esperando a ${faltan}. Las cifras se revelan cuando todos hayan respondido.</p></section>`}`;
+      const faltan = final.players.filter(uid => !(uid in answers)).map(name);
+      body = `<p>Respuestas guardadas: ${Object.keys(answers).length} de ${final.players.length}.</p>${finalist && !answered ? CT.Final.form(modeKey, "data-local-final") : `<section class="panel"><h2>${answered ? "Tu respuesta está guardada" : "Estás siguiendo la final"}</h2><p${namesAttr(faltan)}>Esperando a ${escapeHtml(faltan.join(", "))}. Las cifras se revelan cuando todos hayan respondido.</p></section>`}`;
     }
-    paint(`<div class="shell">${header("room-menu", { menu: true })}<h1 data-focus tabindex="-1">Final de desempate</h1><p>Solo juegan ${final.players.map(uid => escapeHtml(name(uid))).join(", ")}: terminaron la misma vuelta sin cartas.</p>${CT.Final.question(modeKey, final)}${body}</div>`, "local-final-secreta");
+    const finalists = final.players.map(name);
+    paint(`<div class="shell">${header("room-menu", { menu: true })}<h1 data-focus tabindex="-1">Final de desempate</h1><p${namesAttr(finalists)}>Solo juegan ${finalists.map(escapeHtml).join(", ")}: terminaron la misma vuelta sin cartas.</p>${CT.Final.question(modeKey, final)}${body}</div>`, "local-final-secreta");
     const form = appEl.querySelector("[data-local-final]");
     if (form && draft?.guess) { form.elements.guess.value = draft.guess; if (form.elements.era && draft.era) form.elements.era.value = draft.era; }
   }
@@ -1291,7 +1295,7 @@ function starterPanelMarkupContent(isHost) {
     else if (action === "close-room") doCloseRoom();
     else if (action === "review-timeline" || action === "review-failed") renderReview(action === "review-failed");
     else if (action === "back-from-review") renderCurrent();
-    else if (action === "kick") { const uid = target.dataset.uid, name = roomState?.players[uid]?.name || "esta persona"; CT.UI.confirmDialog(roomState?.status === "playing" ? "Saldrá de la sala y sus cartas pasarán al descarte." : "Saldrá de la sala.", () => { CT.closeDialog?.(); doRemovePlayer(uid); }, { title: `¿Expulsar a ${name}?`, confirmLabel: "Expulsar", cancelLabel: "Cancelar" }); }
+    else if (action === "kick") { const uid = target.dataset.uid, name = roomState?.players[uid]?.name; CT.UI.confirmDialog(roomState?.status === "playing" ? "Saldrá de la sala y sus cartas pasarán al descarte." : "Saldrá de la sala.", () => { CT.closeDialog?.(); doRemovePlayer(uid); }, { titleName: name, title: `¿Expulsar a ${name || "esta persona"}?`, confirmLabel: "Expulsar", cancelLabel: "Cancelar" }); }
     else if (action === "select") doSelect(target.dataset.id);
     else if (action === "place" || action === "pulse-place") doPlace(Number(target.dataset.index));
     else if (action === "confirm-place") doConfirmPlace();
@@ -1304,7 +1308,7 @@ function starterPanelMarkupContent(isHost) {
     else if (action === "pulse-target") {
       CT.closeDialog(); selectedCardId = null; pendingIndex = null;
       const targetId = target.dataset.target, me = roomState.players[myPlayerId];
-      CT.UI.pulseGiftDialog({ cards: me.hand.map(id => ({ id, title: getCard(id).title })), targetName: roomState.players[targetId]?.name || "tu rival", onPick: giftId => attempt("pulse-start", { targetId, giftId }) });
+      CT.UI.pulseGiftDialog({ cards: me.hand.map(id => ({ id, title: getCard(id).title })), targetName: roomState.players[targetId]?.name, onPick: giftId => attempt("pulse-start", { targetId, giftId }) });
     }
     else if (action === "final-next") attempt("final-next");
   });

@@ -48,6 +48,7 @@
   const pushReady = import('../nube/push.js').catch(() => null);
   const appConfigReady = import('../nube/app-config.js').catch(() => null);
   const { escapeHtml, shuffle, announce, seedFrom, seededRandom, shuffleWith } = CT;
+  const namesAttr = names => ` data-i18n-names="${escapeHtml(JSON.stringify(names))}"`;
   pushReady.then(module => module?.start?.());
   appConfigReady.then(module => module?.start?.());
   window.addEventListener('continuum:duels-list', () => duelsView());
@@ -1344,7 +1345,7 @@
       : `<section><div class="hand-title"><h3>Tus cartas</h3><small>${handCards.length} en mano</small></div><div class="hand">${handCards.map(card => `<button class="hand-card ${pendingIndex === null && selectedCardId === card.id ? "selected" : ""}" data-action="select-card" data-id="${card.id}" aria-pressed="${pendingIndex === null && selectedCardId === card.id}">${categoryBadge(card)}<span class="hidden-date">${currentAxis().hiddenLabel}</span>${cardBack()}<strong>${escapeHtml(card.title)}</strong><span class="card-arrow">→</span></button>`).join("")}</div><p class="hint">${pendingIndex !== null ? "Confirma el hueco elegido o toca otro" : selectedCardId ? "Ahora toca uno de los huecos + de la línea" : "Toca una carta para seleccionarla y después un hueco +, o mantenla pulsada y arrástrala hasta el hueco"}</p>${!game.pulsePower && pulseAvailable(player) ? `<button class="btn btn-secondary btn-block pulse-btn" data-action="pulse-open"><span aria-hidden="true">ϟ</span> Usar mi Pulso <small>una vez por partida</small></button>` : ""}</section>`;
     paint(`<div class="shell">${header()}
       <h1 class="solo-lectores" data-focus tabindex="-1">${defending ? `Defiendes el Pulso de ${escapeHtml(currentPlayer().name)}, ${escapeHtml(player.name)}` : `Turno de ${escapeHtml(player.name)}, vuelta ${game.round}`}</h1>
-      <div class="game-head"><div><div class="turn-label" aria-hidden="true">${defending ? "ϟ Defensa del Pulso" : `${game.tournament ? `Competición · tema ${game.tournament.index + 1} de ${game.tournament.queue.length}` : `Vuelta ${game.round} · Turno ${game.turnsInRound + 1} de ${game.players.length}`}`}</div><div class="turn-name" aria-hidden="true">${escapeHtml(player.name)}</div></div><div class="deck-count"><strong>${game.deck.length}</strong><span>mazo</span></div></div>
+      <div class="game-head"><div><div class="turn-label" aria-hidden="true">${defending ? "ϟ Defensa del Pulso" : `${game.tournament ? `Competición · tema ${game.tournament.index + 1} de ${game.tournament.queue.length}` : `Vuelta ${game.round} · Turno ${game.turnsInRound + 1} de ${game.players.length}`}`}</div><div class="turn-name" data-i18n-player aria-hidden="true">${escapeHtml(player.name)}</div></div><div class="deck-count"><strong>${game.deck.length}</strong><span>mazo</span></div></div>
       <section class="scoreboard-panel" aria-label="Jugadores"><div class="scoreboard-title">Jugadores${game.players.length > 2 ? " · desliza →" : ""}</div><div class="scoreboard"${game.players.length > 2 ? ' aria-label="Jugadores; desliza para ver los demás"' : ""}>${game.players.map((p, i) => `<span class="score ${i === game.current ? "active" : ""}"${i === game.current ? ' aria-current="true"' : ""}><i class="score-avatar">${jugadorAvatar(p, 40)}</i><span class="score-copy"><b>${escapeHtml(p.name)}</b><span class="score-progress" aria-hidden="true"><i style="--player-progress:${playerProgress(p.hand.length, game.players)}%"></i></span></span><em><strong>${p.hand.length}</strong><small>cartas</small></em></span>`).join("")}</div></section>
       ${pulseCard ? `<div class="pulse-banner"><span aria-hidden="true">ϟ</span> Pulso · <b>${escapeHtml(currentPlayer().name)}</b> reta a <b>${escapeHtml(pulseTarget.name)}</b>${defending ? " · te toca defender" : ""}</div>` : ""}
       ${localTimed() ? CT.Tiempo.bar(game.turnSeconds * 1000 - (Date.now() - localTurnStart()), game.turnSeconds * 1000) : ""}
@@ -1770,7 +1771,9 @@
       paint(`<div class="shell">${header()}<h1 data-focus tabindex="-1">Resultado de la final</h1>${CT.Final.question(selectedModeKey, final)}${CT.Final.results(selectedModeKey, final, game.finalAnswers, name)}<button class="btn btn-primary btn-block" data-action="final-next">${ranking.winners.length === 1 ? 'Ver ganador' : 'Otra carta de desempate'}</button></div>`);
       return;
     }
-    paint(`<div class="shell">${header()}<h1 data-focus tabindex="-1">Final de desempate</h1><p>Solo juegan ${final.players.map(uid => escapeHtml(name(uid))).join(', ')}.</p>${revealInput ? `${CT.Final.question(selectedModeKey, final)}<h3>Responde ${escapeHtml(name(next))}</h3>${CT.Final.form(selectedModeKey, 'data-final-local')}` : `<section class="panel pass-card"><h2>Pásale el móvil a ${escapeHtml(name(next))}</h2><p>Los demás no deben mirar. Las cifras se mostrarán cuando todos hayan respondido.</p><button class="btn btn-primary btn-block" data-action="final-ready">Soy ${escapeHtml(name(next))}</button></section>`}</div>`);
+    const finalists = final.players.map(name);
+    const who = escapeHtml(name(next)), nextAttr = namesAttr([name(next)]);
+    paint(`<div class="shell">${header()}<h1 data-focus tabindex="-1">Final de desempate</h1><p${namesAttr(finalists)}>Solo juegan ${finalists.map(escapeHtml).join(', ')}.</p>${revealInput ? `${CT.Final.question(selectedModeKey, final)}<h3${nextAttr}>Responde ${who}</h3>${CT.Final.form(selectedModeKey, 'data-final-local')}` : `<section class="panel pass-card"><h2>Pásale el móvil a ${who}</h2><p>Los demás no deben mirar. Las cifras se mostrarán cuando todos hayan respondido.</p><button class="btn btn-primary btn-block" data-action="final-ready"${nextAttr}>Soy ${who}</button></section>`}</div>`);
   }
 
   app.addEventListener('submit', event => {
@@ -2047,7 +2050,7 @@
     const nombre = CT.Identidad.nombre();
     return `<section class="panel atlas-identidad">
       <button class="atlas-identidad-avatar avatar-picker-trigger" type="button" data-action="identidad-avatar" aria-label="Cambiar avatar">${CT.Avatares.markup(nombre, { size: 72, etiqueta: "Tu avatar", seed: CT.Avatares.ownSeed() })}</button>
-      <div><h2>${escapeHtml(nombre || "Sin nombre")}</h2>
+      <div><h2${nombre ? ' data-i18n-player' : ''}>${escapeHtml(nombre || "Sin nombre")}</h2>
         <div class="atlas-identidad-acciones"><button class="btn btn-secondary" data-action="identidad-nombre">Cambiar nombre</button><button class="btn btn-secondary" data-action="identidad-avatar">Cambiar avatar</button></div>
         <p class="hint">Tu avatar permanece contigo aunque cambies de nombre.</p></div>
     </section>`;
@@ -3409,7 +3412,7 @@
       : `Reto en Continuum · ${modeName}\n${ranking(name => name)}`;
     return {
       icono: gano ? "🏆" : cabeza.length > 1 && cabeza.some(f => f.yo) ? "🤝" : "🎯",
-      eyebrow: gano ? "Has ganado" : cabeza.length > 1 ? "Empate en cabeza" : `Gana ${escapeHtml(cabeza[0].nombre)}`,
+      eyebrow: gano ? "Has ganado" : cabeza.length > 1 ? "Empate en cabeza" : `<span${cabeza[0].nombre === 'Jugador' ? '' : namesAttr([cabeza[0].nombre])}>Gana ${escapeHtml(cabeza[0].nombre)}</span>`,
       titular: `<strong>${mia}</strong> de ${total}.`,
       cuerpo: `${lista}<p class="lead centrado">Ya habéis jugado los ${grupo}.</p>`,
       acciones: `<button class="btn btn-secondary" data-action="share-duel">Compartir el resultado</button>`
@@ -3933,15 +3936,16 @@
   function compDuelIntro() {
     const { temas, porTema, total, rival, ms } = pendingDuel;
     const quien = rival.nombre || "Alguien";
+    const alias = rival.nombre ? namesAttr([rival.nombre]) : "";
     paint(`<div class="shell">${header("back-menu")}
       <section class="pass-screen"><div class="panel">
         <div class="big-icon">🏆</div>
         <div class="eyebrow">Competición</div>
-        <h1 data-focus tabindex="-1" class="titular-marcador">${escapeHtml(quien)} te reta</h1>
-        <p class="lead centrado">${temas.length} ${temas.length === 1 ? "tema" : "temas"} al azar de las Grandes colecciones, ${porTema} ${porTema === 1 ? "carta" : "cartas"} en cada uno: los mismos temas y las mismas cartas que ha jugado ${escapeHtml(quien)}, en el mismo orden.</p>
+        <h1 data-focus tabindex="-1" class="titular-marcador"${alias}>${escapeHtml(quien)} te reta</h1>
+        <p class="lead centrado"${alias}>${temas.length} ${temas.length === 1 ? "tema" : "temas"} al azar de las Grandes colecciones, ${porTema} ${porTema === 1 ? "carta" : "cartas"} en cada uno: los mismos temas y las mismas cartas que ha jugado ${escapeHtml(quien)}, en el mismo orden.</p>
         ${ms > 0
           ? `<p class="solo-intro-rule">${Math.round(ms / 1000)} segundos por carta · El reloj no se para: si sales de la aplicación, la carta se da por fallada.</p>`
-          : `<p class="solo-intro-rule">Sin tiempo: se juega sin plazo, como lo jugó ${escapeHtml(quien)}.</p>`}
+          : `<p class="solo-intro-rule"${alias}>Sin tiempo: se juega sin plazo, como lo jugó ${escapeHtml(quien)}.</p>`}
         <div class="solo-stats" style="grid-template-columns:1fr"><span><b>${rival.hits} de ${total}</b><small>la marca que hay que batir</small></span></div>
         <div class="field" style="margin-top:16px">
           <label for="duel-name">Tu nombre de perfil</label>
@@ -3964,17 +3968,19 @@
     const conReloj = pendingDuel.ms > 0;
     const juego = CT.mode(mode);
     const quien = rival.nombre || "Alguien";
+    const alias = rival.nombre ? namesAttr([rival.nombre]) : "";
+    const previos = (pendingDuel.previos || []).map(([n]) => n);
     paint(`<div class="shell">${header("back-menu")}
       <section class="pass-screen"><div class="panel">
         <div class="big-icon">${esCifras ? "⏱️" : "⚔️"}</div>
         <div class="eyebrow">${esCifras ? "Duelo de cifras" : "Duelo"}</div>
-        <h1 data-focus tabindex="-1" class="titular-marcador">${escapeHtml(quien)} te reta</h1>
-        <p class="lead centrado">${escapeHtml(juego.name)} · ${total} cartas, las mismas que ha jugado ${escapeHtml(quien)}${esCifras ? `. En cada una escribes la cifra` : " y en el mismo orden"}.</p>
+        <h1 data-focus tabindex="-1" class="titular-marcador"${alias}>${escapeHtml(quien)} te reta</h1>
+        <p class="lead centrado"${alias}>${escapeHtml(juego.name)} · ${total} cartas, las mismas que ha jugado ${escapeHtml(quien)}${esCifras ? `. En cada una escribes la cifra` : " y en el mismo orden"}.</p>
         ${conReloj
           ? `<p class="solo-intro-rule">${Math.round(pendingDuel.ms / 1000)} segundos por carta · El reloj no se para: si sales de la aplicación, la carta se ${esCifras ? "cierra" : "da por fallada"}.</p>`
-          : `<p class="solo-intro-rule">Sin tiempo: se juega sin plazo, como lo jugó ${escapeHtml(quien)}.</p>`}
+          : `<p class="solo-intro-rule"${alias}>Sin tiempo: se juega sin plazo, como lo jugó ${escapeHtml(quien)}.</p>`}
         <div class="solo-stats" style="grid-template-columns:1fr"><span><b>${esCifras ? `${rival.aciertos} de ${total}` : `${rival.hits} de ${total}`}</b><small>la marca que hay que batir</small></span></div>
-        ${pendingDuel.grupo > 2 ? `<p class="hint">Reto de grupo: sois ${pendingDuel.grupo}. ${[...(pendingDuel.previos || []).map(([n]) => n), quien].length === 1 ? "Ya ha jugado" : "Ya han jugado"} ${escapeHtml([...(pendingDuel.previos || []).map(([n]) => n), quien].join(", "))}.</p>` : ""}
+        ${pendingDuel.grupo > 2 ? `<p class="hint"${namesAttr([...previos, rival.nombre])}>Reto de grupo: sois ${pendingDuel.grupo}. ${previos.length ? "Ya han jugado" : "Ya ha jugado"} ${escapeHtml([...previos, quien].join(", "))}.</p>` : ""}
         <div class="field" style="margin-top:16px">
           <label for="duel-name">Tu nombre de perfil</label>
           <input id="duel-name" type="text" readonly aria-readonly="true" value="${escapeHtml(duelName())}">

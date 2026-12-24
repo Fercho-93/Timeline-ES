@@ -361,7 +361,7 @@
       if (!campo || campo.disabled) return;
       const signo = boton.hasAttribute("data-cifra-signo");
       const unit = boton.dataset.cifraUnidad;
-      const label = window.ContinuumLanguage?.current === 'en' ? window.ContinuumLanguage.numbers.englishUnit(unit) : unit;
+      const label = window.ContinuumLanguage?.current === 'en' ? window.ContinuumLanguage.numbers.fieldUnit(campo, unit) : unit;
       campo.value = aplicaOpcion(campo.value, signo ? "signo" : "unidad", label);
       campo.focus({ preventScroll: true });
       if (campo.value.startsWith(" ")) campo.setSelectionRange?.(0, 0);

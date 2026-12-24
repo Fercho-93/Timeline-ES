@@ -597,10 +597,13 @@
   // y alarga su tiempo, en vez de que el reloj de otro módulo lo esconda antes de hora.
   // Suena `notice` salvo si ese mismo texto ya está a la vista.
   let toastTimer = null;
-  function toast(message, ms = 2500) {
+  function toast(message, ms = 2500, playerName) {
     const el = document.getElementById("toast");
     if (!el) return;
     if (!el.classList.contains("show") || sourceText(el) !== message) window.CONTINUUM.Effects?.transition?.("notice");
+    // El mismo aviso se reutiliza. No heredar el apodo del aviso anterior.
+    if (playerName) el.dataset.i18nNames = JSON.stringify([playerName]);
+    else delete el.dataset.i18nNames;
     el.textContent = message;
     el.classList.add("show");
     clearTimeout(toastTimer);

@@ -35,6 +35,7 @@ const appEl = document.getElementById("app");
 // cuando este módulo se descarga: se pide al entrar en el modo de varios móviles.
 const CT = window.CONTINUUM;
 const { escapeHtml, shuffle, announce } = CT;
+const namesAttr = names => ` data-i18n-names="${escapeHtml(JSON.stringify(names))}"`;
 // Nombre de otra persona tal como se enseña: uno ofensivo o que se haga pasar por el juego se ve neutro (moderacion.js).
 const shownName = name => CT.Moderacion?.visible?.(name) ?? name;
 // Igual que en el juego local: pintar conserva el foco del teclado, y las capas se abren
@@ -258,8 +259,9 @@ function renderPresence() {
   if (!box) { box = document.createElement("aside"); box.id = "room-connection"; box.className = "room-connection"; shell.querySelector("header")?.after(box); }
   const current = roomState.playerOrder[roomState.current];
   const task = roomState.phase === "pulse" ? (roomState.pulseTurn?.stage === "defensa" ? roomState.pulseTurn.targetUid : current) : current;
-  const instruction = roomState.status === "playing" ? (roomState.phase === "reveal" ? "Resultado listo: podéis continuar." : task === user.uid ? (roomState.phase === "pulse" ? "Te toca colocar la carta del Pulso." : "Te toca elegir una carta y colocarla.") : "Esperando a " + (roomState.players[task]?.name || "otro participante") + ".") : "";
-  box.innerHTML = '<p role="status">' + escapeHtml(navigator.onLine ? connectionMessage : "Sin conexión. La sala se recuperará al volver la red.") + ' ' + escapeHtml(instruction) + '</p><details><summary>Conexión de participantes</summary><ul>'
+  const waitingFor = roomState.status === "playing" && roomState.phase !== "reveal" && task !== user.uid && roomState.players[task]?.name;
+  const instruction = roomState.status === "playing" ? (roomState.phase === "reveal" ? "Resultado listo: podéis continuar." : task === user.uid ? (roomState.phase === "pulse" ? "Te toca colocar la carta del Pulso." : "Te toca elegir una carta y colocarla.") : "Esperando a " + (waitingFor || "otro participante") + ".") : "";
+  box.innerHTML = `<p role="status"${waitingFor ? namesAttr([waitingFor]) : ""}>` + escapeHtml(navigator.onLine ? connectionMessage : "Sin conexión. La sala se recuperará al volver la red.") + ' ' + escapeHtml(instruction) + '</p><details><summary>Conexión de participantes</summary><ul>'
     + roomState.playerOrder.map(uid => '<li>' + escapeHtml(shownName(roomState.players[uid].name)) + ': ' + escapeHtml(CT.Session.presence(presenceRecords.get(uid))) + '</li>').join("") + '</ul></details>'
     + (canClaimHost() ? '<button class="btn btn-secondary" data-online-action="claim-host">Tomar relevo del anfitrión</button>' : '');
 }
@@ -352,9 +354,10 @@ function maybeClearSeats() {
     : roomState.status === "playing" && roomState.phase === "turn" ? others.find(uid => uid === roomState.playerOrder[roomState.current] && seatGone(uid)) : null;
   if (!target) return;
   clearingSeat = target;
-  const name = shownName(roomState.players[target]?.name || "Alguien");
+  const playerName = roomState.players[target]?.name;
+  const name = shownName(playerName || "Alguien");
   removePlayer(target, { silent: true })
-    .then(done => { if (done) showToast(`${name} ha dejado de responder y ya no está en la mesa`); })
+    .then(done => { if (done) CT.toast(`${name} ha dejado de responder y ya no está en la mesa`, 3000, playerName && name); })
     .finally(() => { setTimeout(() => { clearingSeat = null; }, 10000); });
 }
 
@@ -802,7 +805,7 @@ function starterPanelMarkup(isHost) { return `<div class="starter-presentation s
 function starterPanelMarkupContent(isHost) {
   if ((roomState.tournament?.index || 0) > 0) {
     const next = roomState.players[roomState.playerOrder[roomState.tournament.index % roomState.playerOrder.length]];
-    const aviso = `<p>Empieza <b>${escapeHtml(next?.name || "")}</b>: el orden del primer tema se mantiene y el turno de empezar rota en cada tema.</p>`;
+    const aviso = `<p>Empieza <b data-i18n-player>${escapeHtml(next?.name || "")}</b>: el orden del primer tema se mantiene y el turno de empezar rota en cada tema.</p>`;
     return isHost ? `${aviso}<button class="btn btn-primary btn-block" data-online-action="start">Empezar <span>→</span></button>` : `${aviso}<p class="hint">Esperando al anfitrión para empezar.</p>`;
   }
   const cardId = starterCardId();
@@ -821,7 +824,7 @@ function starterPanelMarkupContent(isHost) {
   if (!everyone) {
     if (answered) {
       const faltan = roomState.playerOrder.filter(uid => { const r = starterRecords.get(uid); return !(r && r.cardId === cardId && r.value !== null); }).map(uid => roomState.players[uid].name);
-      return `${cardMarkup()}<p class="hint">Ya has respondido. Esperando a ${escapeHtml(faltan.join(", "))}.</p>${repetir}`;
+      return `${cardMarkup()}<p class="hint"${namesAttr(faltan)}>Ya has respondido. Esperando a ${escapeHtml(faltan.join(", "))}.</p>${repetir}`;
     }
     return `${cardMarkup()}
       ${CT.StarterPresentation.answer(modeKey(), "starter-guess-input")}
@@ -1277,7 +1280,7 @@ function revealOverlay(currentUid) {
   // El título de la carta que cambia de mano solo lo ven las dos personas implicadas: el
   // resto de la sala se entera de que hubo trasvase, pero no de cuál era la carta.
   const implicado = reveal.pulse && (user.uid === reveal.playerUid || user.uid === reveal.targetUid);
-  const seguir = canContinue ? '<button class="btn btn-primary btn-block" data-dialog-focus data-online-action="finish-turn">Siguiente turno <span>→</span></button>' : `<div class="waiting-inline"><i></i> Esperando a ${escapeHtml(reveal.playerName)}…</div>`;
+  const seguir = canContinue ? '<button class="btn btn-primary btn-block" data-dialog-focus data-online-action="finish-turn">Siguiente turno <span>→</span></button>' : `<div class="waiting-inline"${namesAttr([reveal.playerName])}><i></i> Esperando a ${escapeHtml(reveal.playerName)}…</div>`;
   const fichaCarta = `<div class="reveal">${categoryBadge(card)}<div class="reveal-era era-${era.key}"><span>${era.symbol}</span>${era.name}</div>${CT.Art.button(modeKey(), card)}<div class="year">${formatValue(card)}</div><p>${escapeHtml(card.detail)}</p></div>`;
   // Un duelo no lo gana ni lo pierde una sola persona, así que no lleva la marca grande de
   // acierto: cada jugada trae la suya y debajo se cuenta el desenlace.
@@ -1647,8 +1650,9 @@ async function renderOnlineFinal() {
   const submitted = final.submitted.includes(user.uid);
   const finalist = final.players.includes(user.uid);
   const name = uid => roomState.players[uid].name;
+  const missing = final.players.filter(uid => !final.submitted.includes(uid)).map(name);
   const shell = body => `<div class="shell">${header(roomState.hostUid === user.uid ? '<button class="icon-btn" data-online-action="close-room">Cerrar sala</button>' : '')}<h1 data-focus tabindex="-1">Final de desempate</h1>${CT.Final.question(modeKey(), final)}${body}</div>`;
-  paint(shell(complete ? '<p role="status">Revelando las respuestas…</p>' : `<p>Respuestas guardadas: ${final.submitted.length} de ${final.players.length}.</p>${finalist && !submitted ? CT.Final.form(modeKey(), `data-final-online data-round="${final.round}"`) : `<section class="panel"><h2>${submitted ? 'Tu respuesta está guardada' : 'Estás siguiendo la final'}</h2><p>Esperando a ${final.players.filter(uid => !final.submitted.includes(uid)).map(uid => escapeHtml(name(uid))).join(', ')}. Las cifras se revelan cuando todos hayan respondido.</p></section>`}`), 'online-final');
+  paint(shell(complete ? '<p role="status">Revelando las respuestas…</p>' : `<p>Respuestas guardadas: ${final.submitted.length} de ${final.players.length}.</p>${finalist && !submitted ? CT.Final.form(modeKey(), `data-final-online data-round="${final.round}"`) : `<section class="panel"><h2>${submitted ? 'Tu respuesta está guardada' : 'Estás siguiendo la final'}</h2><p${namesAttr(missing)}>Esperando a ${escapeHtml(missing.join(', '))}. Las cifras se revelan cuando todos hayan respondido.</p></section>`}`), 'online-final');
   const form = appEl.querySelector('[data-final-online]'), draft = finalDrafts.get(draftKey);
   if (form && draft) { form.elements.guess.value = draft.guess; if (form.elements.era) form.elements.era.value = draft.era || 'ad'; }
   if (!complete) return;
@@ -2143,8 +2147,8 @@ document.addEventListener("click", event => {
   else if (action === "close-room-menu") CT.closeDialog();
   else if (action === "skip") { CT.closeDialog(); skipTurn(); }
   else if (action === "kick") {
-    const uid = target.dataset.uid, name = roomState?.players[uid]?.name || "esta persona";
-    CT.UI.confirmDialog(roomState?.status === "playing" ? "Saldrá de la sala y sus cartas pasarán al descarte." : "Saldrá de la sala.", () => { CT.closeDialog(); removePlayer(uid); }, { title: `¿Expulsar a ${name}?`, confirmLabel: "Expulsar", cancelLabel: "Cancelar" });
+    const uid = target.dataset.uid, name = roomState?.players[uid]?.name;
+    CT.UI.confirmDialog(roomState?.status === "playing" ? "Saldrá de la sala y sus cartas pasarán al descarte." : "Saldrá de la sala.", () => { CT.closeDialog(); removePlayer(uid); }, { titleName: name, title: `¿Expulsar a ${name || "esta persona"}?`, confirmLabel: "Expulsar", cancelLabel: "Cancelar" });
   } else if (action === "leave-public") void leavePublicLobby();
   else if (action === "public-again") { detachOnline(); CT.launchPublicMatch?.(); }
   else if (action === "leave-room") requestLeaveRoom();

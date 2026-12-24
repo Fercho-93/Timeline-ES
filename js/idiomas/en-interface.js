@@ -60,11 +60,10 @@ window.ContinuumEnglish.messages.push(
   ['tu rival', 'your opponent'],
   ['Pulso', 'Showdown'],
   ['¿Qué carta podrías pasar?', 'Which card would you give your opponent?'],
-  [/^Si aciertas tú y falla Jugador (\d+), se la pasas\. La eliges ahora, antes de colocar, y no se cambia\.$/, 'If you get it right and Player $1 gets it wrong, you give them this card. Choose now, before you play. You can’t change your mind later.'],
-  [/^Si aciertas tú y falla (.+), se la pasas\. La eliges ahora, antes de colocar, y no se cambia\.$/, (_, name) => {
-    const rival = /^[Tt]u rival$/.test(name) ? 'your opponent' : window.ContinuumLanguage.playerName(name);
+  [/^Si aciertas tú y falla (.+), se la pasas\. La eliges ahora, antes de colocar, y no se cambia\.$/, (aliases, _, name) => {
+    const rival = !aliases && name === 'tu rival' ? 'your opponent' : window.ContinuumLanguage.playerName(aliases?.[0] ?? name);
     return 'If you get it right and ' + rival + ' gets it wrong, you give them this card. Choose now, before you play. You can’t change your mind later.';
-  }],
+  }, 'names'],
   ['Mejor no', 'No thanks'],
   ['Un reto distinto cada día', 'A different challenge every day'],
   ['A tu ritmo y a tu nivel', 'At your own pace and level'],

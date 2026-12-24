@@ -155,9 +155,10 @@ async function setBlocked(target, alias, block) {
   document.dispatchEvent(new CustomEvent('continuum:bloqueos'));
 }
 const notBlocked = list => list.filter(v => !blocked.has(v.id));
+const namesAttr = name => name ? ` data-i18n-names="${esc(JSON.stringify([name]))}"` : '';
 function blockedListMarkup() {
   return blocked.size
-    ? [...blocked].map(([target, name]) => `<p class="blocked-row" data-blocked-row="${esc(target)}"><span>${esc(name)}</span> <button type="button" class="btn btn-ghost" data-unblock-uid="${esc(target)}" aria-label="Desbloquear a ${esc(name)}">Desbloquear</button></p>`).join('')
+    ? [...blocked].map(([target, name]) => `<p class="blocked-row" data-blocked-row="${esc(target)}"><span>${esc(name)}</span> <button type="button" class="btn btn-ghost" data-unblock-uid="${esc(target)}"${namesAttr(name)} aria-label="Desbloquear a ${esc(name)}">Desbloquear</button></p>`).join('')
     : '<p class="hint">No has bloqueado a nadie.</p>';
 }
 // El menú que abre el botón junto a cada nombre ajeno: denunciar o bloquear (o desbloquear).
@@ -166,12 +167,12 @@ function personDialog({ uid, alias, context }) {
   const target = String(uid), name = String(alias || 'esta persona').slice(0, 24);
   const already = () => blocked.has(target);
   accountDialog(`<div class="overlay" data-overlay="person"><section class="modal report-modal" role="dialog" aria-modal="true" aria-labelledby="person-title">
-    <h2 id="person-title" tabindex="-1" data-dialog-focus>${esc(name)}</h2>
+    <h2 id="person-title" tabindex="-1" data-dialog-focus${namesAttr(alias && name)}>${esc(name)}</h2>
     <p id="person-text">${already() ? 'Has bloqueado a esta persona.' : 'Si su nombre es ofensivo o se hace pasar por otra persona, denúnciala. Si no quieres coincidir con ella, bloquéala: es privado y ella no lo sabrá.'}</p>
     <p id="person-message" class="hint" role="status"></p>
     <div class="actions actions-columna"><button type="button" class="btn btn-secondary" id="person-report">Denunciar</button><button type="button" class="btn btn-secondary" id="person-block">${already() ? 'Desbloquear' : 'Bloquear'}</button><button type="button" class="btn btn-ghost" id="person-cancel" data-account-action="close">Cancelar</button></div>
   </section></div>`);
-  document.getElementById('person-report').onclick = () => { CT.closeDialog(true); reportDialog({ uid: target, alias: name, context }); };
+  document.getElementById('person-report').onclick = () => { CT.closeDialog(true); reportDialog({ uid: target, alias, context }); };
   document.getElementById('person-block').onclick = async event => {
     const button = event.currentTarget, message = document.getElementById('person-message'), wasBlocked = already();
     button.disabled = true; message.textContent = wasBlocked ? 'Desbloqueando…' : 'Bloqueando…';
@@ -194,7 +195,7 @@ function reportDialog({ uid, alias, context }) {
   if (!identity || !uid || uid === identity.uid) return;
   const target = String(uid), name = String(alias || 'esta persona').slice(0, 24);
   accountDialog(`<div class="overlay" data-overlay="report"><section class="modal report-modal" role="dialog" aria-modal="true" aria-labelledby="report-title">
-    <h2 id="report-title" tabindex="-1" data-dialog-focus>Denunciar a ${esc(name)}</h2>
+    <h2 id="report-title" tabindex="-1" data-dialog-focus${namesAttr(alias && name)}>Denunciar a ${esc(name)}</h2>
     <p>Cuéntanos qué pasa con este nombre y una persona lo revisará.</p>
     <fieldset class="report-reasons"><legend class="solo-lectores">Motivo</legend>${REPORT_REASONS.map(([value, label], i) => `<label class="opt-row"><span>${label}</span><input type="radio" name="report-reason" value="${value}"${i === 0 ? ' checked' : ''}></label>`).join('')}</fieldset>
     <p id="report-message" class="hint" role="status"></p>
