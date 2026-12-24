@@ -1,16 +1,16 @@
 // Textos compartidos entre pantallas o que también se muestran en diálogos nativos.
 (window.ContinuumEnglish ||= {}).messages ||= [];
 window.ContinuumEnglish.messages.push(
-  ['No se pudo abrir Apple.', 'Couldn’t open Sign in with Apple.'],
+  ['No se pudo abrir Apple.', 'Couldn’t open the Apple sign-in window.'],
   ['Ya hay un acceso en curso.', 'Sign-in is already in progress.'],
   ['No se pudo preparar el acceso.', 'Couldn’t start sign-in.'],
   ['Apple no devolvió una identidad válida.', 'Apple didn’t return a valid identity.'],
   ['Acceso cancelado.', 'Sign-in cancelled.'],
   ['No se pudo acceder con Apple.', 'Couldn’t sign in with Apple.'],
   ['¿Cancelar esta invitación? No contará como derrota.', 'Cancel this invitation? It won’t count as a loss.'],
-  ['¿Rechazar este reto? Se cerrará el duelo y a quien te retó le saldrá cancelado.', 'Decline this challenge? The duel will close and the challenger will see it as cancelled.'],
+  ['¿Rechazar este reto? Se cerrará el duelo y a quien te retó le saldrá cancelado.', 'Decline this challenge? The duel will close and will appear as cancelled for the challenger.'],
   ['¿Rendirte? Tu rival ganará esta partida. Se conservará en el historial.', 'Resign? Your opponent will win this game. It will stay in your history.'],
-  ['¿Bloquear los retos de este rival? No cancela las partidas en curso. Puedes deshacerlo desde «Tus duelos».', 'Block challenges from this opponent? Your current games will continue. You can undo this in “Your duels”.'],
+  ['¿Bloquear los retos de este rival? No cancela las partidas en curso. Puedes deshacerlo desde «Tus duelos».', 'Block challenges from this opponent? Games in progress will continue. You can unblock this player in “Your duels”.'],
   ['¿Rendirte? Tu rival ganará este duelo y se quedará en el historial.', 'Resign? Your opponent will win this duel. It will stay in your history.'],
   ['¿Cancelar este duelo? Nadie más podrá entrar con el enlace.', 'Cancel this duel? No one else will be able to join using the link.'],
   ['Reto diario', 'Daily Challenge'], ['Retos rápidos', 'Quick Challenges'], ['Grandes colecciones', 'Collections'],

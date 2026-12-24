@@ -22,12 +22,12 @@
     document.title = en ? 'Your invitation · Continuum' : 'Tu invitación · Continuum';
     document.querySelector('h1').textContent = en ? 'You’re invited to play' : 'Te han invitado a jugar';
     document.querySelector('main > p').textContent = en
-      ? 'Open the duel or room in Continuum to play with your account and keep your progress.'
+      ? 'Open the duel or room in Continuum to play using your own account and keep your progress.'
       : 'Abre el duelo o la sala en Continuum para jugar con tu usuario y conservar tu progreso.';
     button.textContent = en ? 'Open in Continuum' : 'Abrir en Continuum';
     document.getElementById('get-app').textContent = en ? 'Download on the App Store' : 'Descargar en la App Store';
     document.getElementById('install-help').textContent = en
-      ? 'You need the latest version of Continuum. If you don’t have it, download it from the App Store on your iPhone, then open this link again.'
+      ? 'You need the latest version of Continuum installed. If you don’t have it, download it from the App Store on your iPhone, then open this link again.'
       : 'Necesitas tener Continuum instalado y actualizado. Si no lo tienes, descárgalo en la App Store (iPhone) y, después, vuelve a abrir este enlace.';
   }
   if (!target) {

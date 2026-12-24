@@ -3392,7 +3392,7 @@
     if (faltan) {
       const sender = duelName(), link = CT.Duelo.enlace(payload);
       lastDuelShare = () => window.ContinuumLanguage?.current === "en"
-        ? `${sender} has passed you a Continuum challenge · ${window.ContinuumLanguage.t(modeName)}\nThere are ${grupo} players. Play the same cards, then pass the challenge on to the next player.\n${link}`
+        ? `${sender} has passed a Continuum challenge on to you · ${window.ContinuumLanguage.t(modeName)}\nThere are ${grupo} players. Play the same cards, then pass the challenge on to the next player.\n${link}`
         : `${sender} te pasa el reto en Continuum · ${modeName}\nSois ${grupo}: juega las mismas cartas y pásaselo al siguiente.\n${link}`;
       return {
         icono: "🎯", eyebrow: previos.length ? "Pasa el reto" : "Reto listo",
@@ -4032,7 +4032,7 @@
     const grid = sequence.map(ok => (ok ? "🟩" : "⬜")).join("");
     const fecha = dia.split("-").reverse().join("/");
     if (window.ContinuumLanguage?.current === "en") {
-      const name = modeName === "Reto rápido" ? "Quick Challenge" : window.ContinuumLanguage.t(modeName);
+      const name = modeName === "Reto rápido" ? "Quick Challenges" : window.ContinuumLanguage.t(modeName);
       const run = streak > 1 ? `\n🔥 ${streak}-day streak` : "";
       return `Continuum · ${name} · Daily Challenge ${fecha}\n📊 ${hits}/${total}${run}\n${grid}`;
     }

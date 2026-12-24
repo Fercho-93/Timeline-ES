@@ -672,7 +672,7 @@
       const score = scoreEn(`Continuum Numbers duel · ${window.ContinuumLanguage.t(modeName)}`, rival.nombre, mio.aciertos, rival.aciertos,
         rejillaCifras(mode, seed, total, rival.jugadas, ms), rejillaCifras(mode, seed, total, mio.jugadas, ms), resultado);
       return salidas[0] + salidas[1]
-        ? `${score}\n⬛ Cards closed after leaving the app: ${rival.nombre || "Challenger"} ${salidas[0]}, me ${salidas[1]}`
+        ? `${score}\n⬛ Cards closed when a player left the app: ${rival.nombre || "Challenger"} ${salidas[0]}, me ${salidas[1]}`
         : score;
     }
     const aviso = salidas[0] + salidas[1]

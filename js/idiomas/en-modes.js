@@ -1,5 +1,13 @@
 // Colecciones, reglas y textos compartidos del motor de juego.
 (window.ContinuumEnglish ||= {}).messages ||= [];
+{
+// Sólo los nombres que el juego genera. Un alias como «Francia» se conserva.
+const player = name => name.replace(/^Jugador (\d+)(?= \(tú\)$|$)/, 'Player $1')
+  .replace(/^Tu rival$/, 'Your opponent').replace(/ \(tú\)$/, ' (you)');
+const finalists = (names, separator) => {
+  const list = names.split(separator).map(player);
+  return list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list.at(-1) : list[0];
+};
 window.ContinuumEnglish.messages.push(
   // Historia · colecciones, mazos y épocas.
   ['Historia', 'History'],
@@ -54,7 +62,7 @@ window.ContinuumEnglish.messages.push(
   ['Historia de los videojuegos', 'History of video games'],
   ['Videojuegos', 'Video games'],
   ['juegos', 'games'],
-  ['Recorre la historia del videojuego ordenando sus hitos.', 'Explore the history of video games by putting its milestones in order.'],
+  ['Recorre la historia del videojuego ordenando sus hitos.', 'Put key moments in video game history in chronological order.'],
   ['Pioneros', 'Pioneers'],
   ['Era arcade', 'Arcade era'],
   ['Consolas de 8 y 16 bits', '8-bit and 16-bit consoles'],
@@ -81,14 +89,14 @@ window.ContinuumEnglish.messages.push(
   ['Medicina antigua', 'Ancient medicine'],
   ['Anatomía y observación', 'Anatomy and observation'],
   ['Cirugía y microbios', 'Surgery and microbes'],
-  ['Primeras terapias modernas', 'Early modern treatments'],
+  ['Primeras terapias modernas', 'The first modern treatments'],
   ['Medicina tecnológica', 'Medical technology'],
   ['Medicina molecular', 'Molecular medicine'],
   ['Era genómica', 'Genomic era'],
 
   // Naturaleza · colecciones, mazos y épocas.
   ['Naturaleza', 'Nature'],
-  ['Ordena la vida.', 'Compare the animal kingdom.'],
+  ['Ordena la vida.', 'Put animals in order.'],
   ['Peso de animales', 'Animal weights'],
   ['animales', 'animals'],
   ['Del más ligero al más pesado: encuentra el lugar de cada animal.', 'Find each animal’s place, from lightest to heaviest.'],
@@ -105,9 +113,9 @@ window.ContinuumEnglish.messages.push(
   ['Ordena los países de menor a mayor superficie.', 'Order the countries by area, from smallest to largest.'],
   ['Población de países', 'Countries by population'],
   ['Ordena los países de menos a más habitantes. Proyección ONU de 2026.', 'Order the countries by population, from smallest to largest, using UN projections for 2026.'],
-  ['Idiomas por hablantes nativos', 'Languages by native speakers'],
+  ['Idiomas por hablantes nativos', 'Languages by number of native speakers'],
   ['idiomas', 'languages'],
-  ['Compara cuántas personas tienen cada idioma como lengua materna.', 'Compare how many people speak each language as their first language.'],
+  ['Compara cuántas personas tienen cada idioma como lengua materna.', 'Compare how many native speakers each language has.'],
   ['Distancias entre ciudades', 'Distances between cities'],
   ['pares', 'pairs'],
   ['Ordena distancias en línea recta, de la más corta a la más larga.', 'Order the straight-line distances from shortest to longest.'],
@@ -198,7 +206,7 @@ window.ContinuumEnglish.messages.push(
   ['← Más lento', '← Slower'],
   ['Más rápido →', 'Faster →'],
   ['¿Más lento o más rápido?', 'Slower or faster?'],
-  ['¿A qué velocidad llega?', 'What’s its top speed?'],
+  ['¿A qué velocidad llega?', 'How fast does it move?'],
   ['km/h', 'km/h'],
   ['m/s', 'm/s'],
   ['m/h', 'm/h'],
@@ -256,19 +264,19 @@ window.ContinuumEnglish.messages.push(
   ['Medio', 'Medium'],
 
   // Hablantes · orden, preguntas, unidades y bandas.
-  ['el número de hablantes', 'the number of speakers'],
+  ['el número de hablantes', 'the number of native speakers'],
   ['Hablantes', 'Speakers'],
   ['Hablantes ocultos', 'Speaker count hidden'],
-  ['De menos a más hablado', 'Least to most widely spoken'],
+  ['De menos a más hablado', 'Fewest to most native speakers'],
   ['Menos hablantes', 'Fewer speakers'],
   ['Más hablantes', 'More speakers'],
   ['← Menos hablantes', '← Fewer speakers'],
   ['Más hablantes →', 'More speakers →'],
-  ['¿Menos o más hablantes?', 'Fewer or more speakers?'],
-  ['¿Cuántos hablantes tiene?', 'How many people speak it?'],
+  ['¿Menos o más hablantes?', 'Fewer or more native speakers?'],
+  ['¿Cuántos hablantes tiene?', 'How many native speakers does it have?'],
   ['hablantes', 'speakers'],
   ['93 millones', '93 million'],
-  ['Sin unidad se entiende en hablantes. Toca «mil» o «millones»: «93 millones»', 'Enter the number of speakers or tap ‘thousand’ or ‘million’, as in ‘93 million’'],
+  ['Sin unidad se entiende en hablantes. Toca «mil» o «millones»: «93 millones»', 'Enter the number of native speakers or tap ‘thousand’ or ‘million’, as in ‘93 million’'],
   ['Minoritario', 'Minority language'],
   ['Muy grande', 'Extra large'],
 
@@ -335,28 +343,28 @@ window.ContinuumEnglish.messages.push(
   ['Cifras a la vista', 'Values visible'],
   ['Cifras ocultas a veces', 'Values sometimes hidden'],
   ['Cifras siempre ocultas', 'Values always hidden'],
-  ['Cada acierto añade 1 carta a la línea', 'Each correct answer adds 1 card to the line'],
-  ['Cada acierto añade 2 cartas a la línea', 'Each correct answer adds 2 cards to the line'],
+  ['Cada acierto añade 1 carta a la línea', 'Each correct answer adds 1 extra card to the line'],
+  ['Cada acierto añade 2 cartas a la línea', 'Each correct answer adds 2 extra cards to the line'],
   ['Valor oculto', 'Hidden value'],
-  ['Valor y explicación ocultos durante esta jugada.', 'The value and explanation are hidden for this turn.'],
+  ['Valor y explicación ocultos durante esta jugada.', 'The value and explanation are hidden for this move.'],
   ['Un jugador', 'A player'],
   ['Un jugador ha activado Fantasma', 'A player has activated Ghost'],
   ['Valores ocultos', 'Hidden values'],
   ['turno restante', 'turn left'],
   ['turnos restantes', 'turns left'],
   ['Carta Fantasma', 'Ghost card'],
-  ['Disponible con 5 cartas en el tablero', 'Available with 5 cards on the board'],
+  ['Disponible con 5 cartas en el tablero', 'Available with at least 5 cards on the line'],
   ['Ya hay un Fantasma activo', 'Ghost is already active'],
   ['Espera una vuelta con valores visibles', 'Wait one round with values visible'],
   ['Oculta los valores durante una vuelta', 'Hide values for one round'],
-  ['No cuenta para ganar · un uso', 'Doesn’t count towards winning · single use'],
+  ['No cuenta para ganar · un uso', 'You can win without using it · single use'],
   ['Carta Pulso', 'Showdown card'],
-  ['Necesitas dos cartas normales para lanzarlo', 'You need two regular cards to use this power'],
-  ['Reta a otro: los dos colocáis la misma carta del mazo', 'Challenge another player to place the same card from the deck'],
-  [/^(.+) ha activado Fantasma$/, '$1 has activated Ghost'],
+  ['Necesitas dos cartas normales para lanzarlo', 'You need at least two regular cards to use this power'],
+  ['Reta a otro: los dos colocáis la misma carta del mazo', 'Challenge another player. You both place the same card from the deck'],
+  [/^(.+) ha activado Fantasma$/, (_, name) => player(name) + ' has activated Ghost'],
   ['Valores ocultos · 1 turno restante', 'Hidden values · 1 turn left'],
   [/^Valores ocultos · (\d+) turnos restantes$/, 'Hidden values · $1 turns left'],
-  ['Los dos colocáis la misma carta a ciegas. Si acertáis los dos, no cambia ninguna mano. Si solo acierta quien reta, pasa una carta suya al defensor. Si solo acierta quien defiende, quien reta roba una carta. Si falláis los dos, la carta se descarta y quien reta roba una. Si no quedan cartas en el mazo ni en el descarte, no hay robo. Una vez por persona.', 'Both of you place the same card in secret. If you both get it right, neither hand changes. If only the challenger gets it right, they give one of their cards to the defender. If only the defender gets it right, the challenger draws a card. If you both get it wrong, discard the card and the challenger draws one. Skip the draw if the deck and discard pile are both empty. Once per player.'],
+  ['Los dos colocáis la misma carta a ciegas. Si acertáis los dos, no cambia ninguna mano. Si solo acierta quien reta, pasa una carta suya al defensor. Si solo acierta quien defiende, quien reta roba una carta. Si falláis los dos, la carta se descarta y quien reta roba una. Si no quedan cartas en el mazo ni en el descarte, no hay robo. Una vez por persona.', 'Both of you place the same card in secret. If you both get it right, neither hand changes. If only the challenger gets it right, they give one of their cards to the defender. If only the defender gets it right, the challenger draws a card. If you both get it wrong, the card is discarded and the challenger draws a card. Skip the draw if the deck and discard pile are both empty. Once per player.'],
 
   // Reloj, preparación de la partida y presencia en la sala.
   ['Tiempo por carta', 'Time per card'],
@@ -402,8 +410,8 @@ window.ContinuumEnglish.messages.push(
   [/^Tema (\d+) de (\d+)$/, 'Topic $1 of $2'],
   [/^(\d+) cartas por persona$/, '$1 cards per player'],
   [/^(-?\d+) puntos$/, '$1 points'],
-  [/^(.+) gana la competición\.$/, '$1 wins the tournament.'],
-  [/^(.+ y .+) empatan en la competición\.$/, (_, names) => names.replaceAll(' y ', ' and ') + ' tie for first place in the tournament.'],
+  [/^(.+) gana la competición\.$/, (_, name) => player(name) + ' wins the tournament.'],
+  [/^(.+ y .+) empatan en la competición\.$/, (_, names) => finalists(names, ' y ') + ' tie for first place in the tournament.'],
 
   // Final de desempate. Cada pregunta utiliza la unidad del mazo.
   ['Escribe el año. Para los anteriores a Cristo, toca «a. C.».', 'Enter the year. For dates before Christ, tap ‘BC’.'],
@@ -427,7 +435,7 @@ window.ContinuumEnglish.messages.push(
   ['Tu cifra secreta (años)', 'Your secret guess (years)'],
   ['¿Cuál es su cifra en habitantes?', 'How many people live there?'],
   ['Tu cifra secreta (habitantes)', 'Your secret guess (people)'],
-  ['¿Cuál es su cifra en hablantes?', 'How many speakers are there?'],
+  ['¿Cuál es su cifra en hablantes?', 'How many native speakers does it have?'],
   ['Tu cifra secreta (hablantes)', 'Your secret guess (speakers)'],
   ['¿Cuál es su cifra en km²?', 'What’s the area in km²?'],
   ['Tu cifra secreta (km²)', 'Your secret guess (km²)'],
@@ -438,9 +446,14 @@ window.ContinuumEnglish.messages.push(
   ['¿Cuál es su cifra en km?', 'What’s the distance in km?'],
   ['Tu cifra secreta (km)', 'Your secret guess (km)'],
   [/^Carta neutral · Final (\d+)$/, 'Neutral card · Final $1'],
+  ['1 años', '1 year'],
+  ['-1 años', '-1 year'],
+  ['1 habitantes', '1 person'],
+  ['1 hablantes', '1 speaker'],
+  ['Valor real: 1 años', 'Actual value: 1 year'],
   [/^Valor real: (-?\d+(?:[.,]\d+)* (?:años|habitantes|hablantes|km²|kg|km\/h|km))$/, (_, value) => 'Actual value: ' + window.ContinuumLanguage.numbers.display(value)],
-  [/^(.+) gana la final\.$/, '$1 wins the final.'],
-  [/^Empate: (.+) pasan a otra carta\.$/, 'It’s a tie. $1 play another card.'],
+  [/^(.+) gana la final\.$/, (_, name) => player(name) + ' wins the final.'],
+  [/^Empate: (.+) pasan a otra carta\.$/, (_, names) => 'It’s a tie. ' + finalists(names, ', ') + ', try again with a new card.'],
 
   // Guía. Cada entrada corresponde a un nodo de texto, incluidos los que rodean una etiqueta en negrita.
   ['Cómo se juega', 'How to play'],
@@ -457,7 +470,7 @@ window.ContinuumEnglish.messages.push(
   ['Aciertos, fallos y cómo se gana', 'Right answers, mistakes and how to win'],
   ['Qué pasa al colocar una carta y quién gana', 'What happens when you place a card and who wins'],
   ['Si aciertas', 'If you get it right'],
-  ['La carta enseña su valor y se queda en la línea, así que ya te sirve de pista para las siguientes. Jugando solo, sumas un acierto. En grupo con Grandes colecciones, te quitas una carta de la mano.', 'The card reveals its value and stays on the line as a clue for your next moves. In solo play, you score a correct answer. In a group game with Collections, you have one fewer card in your hand.'],
+  ['La carta enseña su valor y se queda en la línea, así que ya te sirve de pista para las siguientes. Jugando solo, sumas un acierto. En grupo con Grandes colecciones, te quitas una carta de la mano.', 'The card reveals its value and stays on the line as a clue for your next moves. In solo play, your score goes up by one. In a group game with Collections, you have one fewer card in your hand.'],
   ['Si fallas jugando solo', 'If you make a mistake playing solo'],
   ['La línea te enseña con «Aquí» dónde iba la carta. Pulsa «Siguiente carta» y la carta se coloca en su sitio, de modo que también te sirve de pista. En las rondas, la maratón y la competición en solitario pierdes una de tus tres vidas. El reto diario no tiene vidas: se juega siempre hasta el final.', 'A ‘Here’ marker on the line shows where the card belongs. Tap ‘Next card’ and it moves into place, giving you another clue. You lose one of your three lives in rounds, marathons and solo tournaments. The Daily Challenge has no lives, so you always play to the end.'],
   ['Si fallas en grupo', 'If you make a mistake in a group game'],
@@ -470,7 +483,7 @@ window.ContinuumEnglish.messages.push(
   ['En grupo con Grandes colecciones, también en los duelos por turnos, gana quien se quede sin cartas en la mano. La vuelta se termina siempre, para que todos hayáis jugado los mismos turnos. Si al acabarla hay varios sin cartas, se juega una final de desempate. Los poderes que no hayas usado no cuentan como cartas.', 'In group games with Collections, including turn-based duels, you win by playing all the cards in your hand. Everyone gets the same number of turns, so you always finish the round. If several players have empty hands at the end of the round, they play a tie-break final. Unused powers don’t count as cards.'],
   ['En Retos rápidos con más gente y en la competición por turnos gana quien más acierte; si acertáis lo mismo, es empate. La competición en grupo se puntúa tema a tema (capítulo 05).', 'In group Quick Challenges and turn-based tournaments, the player with the most correct answers wins. Equal scores mean a draw. In group tournaments, you score points for each topic (chapter 05).'],
   ['La final de desempate', 'The tie-break final'],
-  ['Sale una carta que aún no se ha visto en la partida: no está en la línea ni en el descarte, y no es la del minijuego de quién empieza. Cada finalista escribe en secreto la cifra que cree, igual que en ese minijuego, con los botones de unidad y, si es antes de Cristo, el botón «a. C.». Se enseñan todas a la vez y gana quien más se acerque, tanto si se pasa como si se queda corto. Si dos o más quedan a la misma distancia, solo ellos repiten con otra carta. En la final no hay poderes.', 'A new card appears. You haven’t seen it on the line, in the discard pile or in the mini-game that decided who went first. Just as in that mini-game, each finalist enters a secret guess using the unit buttons and the ‘BC’ button for dates before Christ. All guesses are revealed together. The closest guess wins, whether it’s too high or too low. If two or more players tie for closest, only those players try again with a new card. There are no powers in the final.'],
+  ['Sale una carta que aún no se ha visto en la partida: no está en la línea ni en el descarte, y no es la del minijuego de quién empieza. Cada finalista escribe en secreto la cifra que cree, igual que en ese minijuego, con los botones de unidad y, si es antes de Cristo, el botón «a. C.». Se enseñan todas a la vez y gana quien más se acerque, tanto si se pasa como si se queda corto. Si dos o más quedan a la misma distancia, solo ellos repiten con otra carta. En la final no hay poderes.', 'A new card appears. You haven’t seen it on the line, in the discard pile or in the mini-game that decided who went first. Just as in that mini-game, each finalist enters their guess in secret. For dates before Christ, tap ‘BC’. All guesses are revealed together. The closest guess wins, whether it’s too high or too low. If two or more players tie for closest, only those players try again with a new card. There are no powers in the final.'],
   ['Sale una carta que aún no se ha visto en la partida: no está en la línea ni en el descarte, y no es la del minijuego de quién empieza. Cada finalista escribe en secreto la cifra que cree, igual que en ese minijuego, con los botones de unidad. Se enseñan todas a la vez y gana quien más se acerque, tanto si se pasa como si se queda corto. Si dos o más quedan a la misma distancia, solo ellos repiten con otra carta. En la final no hay poderes.', 'A new card appears. You haven’t seen it on the line, in the discard pile or in the mini-game that decided who went first. Just as in that mini-game, each finalist enters a secret guess using the unit buttons. All guesses are revealed together. The closest guess wins, whether it’s too high or too low. If two or more players tie for closest, only those players try again with a new card. There are no powers in the final.'],
   ['Al acabar la partida, en «Ver lo que se falló» puedes repasar tus errores.', 'At the end of the game, tap ‘Review mistakes’ to see which cards you got wrong.'],
   ['Si dos cartas tienen el mismo valor, vale cualquiera de los dos órdenes. Las fechas antes de Cristo (a. C.) van antes que las de después (d. C.), y entre ellas, cuanto mayor es el número, más antigua es: el 500 a. C. va antes que el 100 a. C.', 'If two cards have the same value, either order is correct. BC dates come before AD dates. The higher the BC number, the earlier the date, so 500 BC comes before 100 BC.'],
@@ -500,11 +513,11 @@ window.ContinuumEnglish.messages.push(
   ['Varios temas seguidos', 'Several topics in a row'],
   ['Está al final de la lista de Grandes colecciones. Te la explicamos en el capítulo 05.', 'Find it at the bottom of the Collections list. Chapter 05 explains how it works.'],
   ['Dificultad (Grandes colecciones y competición en solitario)', 'Difficulty (Collections and solo tournaments)'],
-  ['A partir de Normal, cada vez que aciertas, el juego mete una o dos cartas más en la línea, ya colocadas en su sitio. Los huecos se van estrechando y la siguiente carta cuesta más. Si fallas, no se añade ninguna, y esas cartas extra no cuentan como aciertos tuyos. Cuando la dificultad oculta el valor de las cartas (en los turnos Fantasma de Difícil y siempre en Experto), la ilustración sigue a la vista; el poder Fantasma de las partidas en grupo (capítulo 04) oculta también la ilustración. Tus marcas se guardan por nivel. Los duelos se juegan siempre en Fácil y las partidas en grupo no tienen niveles.', 'On Normal and above, the game places one or two extra cards on the line whenever you get an answer right. The gaps get narrower, making the next card harder to place. You get no extra cards after a mistake. Extra cards don’t count towards your score. When the difficulty hides values (on Ghost turns in Hard and always in Expert), you can still see the artwork. The Ghost power in group games (chapter 04) hides the artwork too. Your best scores are saved separately for each level. Duels are always on Easy. Group games have no difficulty levels.'],
+  ['A partir de Normal, cada vez que aciertas, el juego mete una o dos cartas más en la línea, ya colocadas en su sitio. Los huecos se van estrechando y la siguiente carta cuesta más. Si fallas, no se añade ninguna, y esas cartas extra no cuentan como aciertos tuyos. Cuando la dificultad oculta el valor de las cartas (en los turnos Fantasma de Difícil y siempre en Experto), la ilustración sigue a la vista; el poder Fantasma de las partidas en grupo (capítulo 04) oculta también la ilustración. Tus marcas se guardan por nivel. Los duelos se juegan siempre en Fácil y las partidas en grupo no tienen niveles.', 'On Normal and above, the game places one or two extra cards on the line whenever you get an answer right. The gaps get narrower, making the next card harder to place. You get no extra cards after a mistake. Extra cards don’t count towards your score. On Hard, Ghost turns hide the values. On Expert, the values are always hidden. You can still see the artwork in both cases. The Ghost power in group games (chapter 04) hides the artwork too. Your best scores are saved separately for each level. Duels are always on Easy. Group games have no difficulty levels.'],
   ['Jugar con amigos', 'Play with friends'],
   ['Un solo móvil', 'Pass and play'],
   ['2–10 jugadores', '2–10 players'],
-  ['Escribid los nombres y elegid cuántas cartas tiene cada uno (de 1 a 6), si jugáis con poderes y si hay tiempo por carta. Después, el minijuego decide quién empieza. Pasaos el móvil por turnos y no miréis las cartas de los demás. También sirve para la competición y para Retos rápidos, de 2 a 4 jugadores o equipos.', 'Enter your names and choose how many cards you each get (1 to 6), whether to use powers and whether to set a time limit per card. A mini-game decides who goes first. Take turns passing the phone around and keep your cards to yourself. You can also play tournaments this way, or try Quick Challenges with 2 to 4 players or teams.'],
+  ['Escribid los nombres y elegid cuántas cartas tiene cada uno (de 1 a 6), si jugáis con poderes y si hay tiempo por carta. Después, el minijuego decide quién empieza. Pasaos el móvil por turnos y no miréis las cartas de los demás. También sirve para la competición y para Retos rápidos, de 2 a 4 jugadores o equipos.', 'Enter your names and choose how many cards you each get (1 to 6), whether to use powers and whether to set a time limit per card. A mini-game decides who goes first. Pass the phone round after each turn and don’t look at anyone else’s cards. You can also play tournaments this way, or try Quick Challenges with 2 to 4 players or teams.'],
   ['Cada uno en su móvil', 'Separate phones'],
   ['Elige el ritmo', 'Choose your pace'],
   ['Quien crea la partida elige el mazo (o Retos rápidos, o una competición) y el ritmo: «En directo» o «Por turnos». Los demás entran con «Unirme a una partida», con el código, el enlace o el QR.', 'The host chooses a deck, Quick Challenges or a tournament, then picks ‘Live’ or ‘Turn-based’. Everyone else taps ‘Join a game’ and uses the code, link or QR code.'],
@@ -518,7 +531,7 @@ window.ContinuumEnglish.messages.push(
   ['De 2 a 10 en colecciones · de 2 a 4 en Retos rápidos · cuando cada uno pueda', '2–10 in Collections · 2–4 in Quick Challenges · play when it suits you'],
   ['Es el duelo: cada uno juega desde su móvil y a su ritmo, una carta cada vez, sobre la misma línea. Quien lo crea elige cuántos jugáis y es quien empieza: juega su primera carta y luego manda el enlace por WhatsApp, por correo o como prefiera. Quien lo abre entra directamente en la partida. Si hay tiempo por carta, el reloj arranca cuando abres tu carta. Si te quedas sin conexión, tu jugada se guarda y se envía sola cuando vuelvas.', 'In a duel, you each play on your own phone at your own pace, placing one card at a time on the same line. The player who creates the duel chooses how many people can play and goes first. After playing their first card, they share the link by WhatsApp, email or any other way they like. Opening the link takes you straight into the game. If there’s a time limit per card, the timer starts when you open your card. If you go offline, the game saves your move and sends it automatically when you reconnect.'],
   ['En Grandes colecciones', 'In Collections'],
-  ['se juega como en grupo (capítulo 01): cada uno tiene su mano, con las cartas que eligió quien creó el duelo. Si fallas, robas otra; si se te acaba el tiempo, pierdes el turno. Gana quien se quede sin cartas al cerrar la vuelta, y si son varios hay final de desempate.', 'the usual group rules apply (chapter 01). You each get a hand of the size chosen by the player who created the duel. If you make a mistake, draw another card. If time runs out, you miss your turn. Whoever has an empty hand at the end of the round wins. If several players do, they play a tie-break final.'],
+  ['se juega como en grupo (capítulo 01): cada uno tiene su mano, con las cartas que eligió quien creó el duelo. Si fallas, robas otra; si se te acaba el tiempo, pierdes el turno. Gana quien se quede sin cartas al cerrar la vuelta, y si son varios hay final de desempate.', 'the usual group rules apply (chapter 01). The player who created the duel chooses how many cards you each get. If you make a mistake, draw another card. If time runs out, you miss your turn. Whoever has an empty hand at the end of the round wins. If several players do, they play a tie-break final.'],
   ['En Retos rápidos', 'In Quick Challenges'],
   ['se juegan 1, 3 o 5 mazos, y quien crea el duelo decide qué pasa al fallar (mira «Retos rápidos en grupo»). Gana quien más acierte; con los mismos aciertos, es empate. También hay', 'you play 1, 3 or 5 decks. The player who creates the duel decides what happens after a mistake (see ‘Group Quick Challenges’). The player with the most correct answers wins. Equal scores mean a draw. You can also play a'],
   ['competición por turnos', 'turn-based tournament'],
@@ -526,10 +539,10 @@ window.ContinuumEnglish.messages.push(
   [', entre dos y de 3 o 5 temas: gana quien más acierte en total (capítulo 05). En cualquier duelo por turnos, si pasan 24 horas sin jugar llega un recordatorio a quien le toca, y otro a los 3 días. Si pasan 7 días sin jugar, la competición por turnos caduca. Los demás duelos se borran tras 30 días sin actividad.', ', where two players compete across 3 or 5 topics. The player with the most correct answers overall wins (chapter 05). In all turn-based duels, the player whose turn it is gets a reminder after 24 hours without a move and another after 3 days. A turn-based tournament expires after 7 days without a move. Other duels are deleted after 30 days of inactivity.'],
   ['Retos rápidos en grupo', 'Group Quick Challenges'],
   ['1, 3 o 5 mazos · más en un solo móvil', '1, 3 or 5 decks · more in pass and play'],
-  ['Vale para un solo móvil, en directo y por turnos. Quien crea la partida elige cuántos mazos (en un solo móvil hay también partidas más largas) y qué pasa al fallar. Con «Arriesgar o plantarse», cada acierto es provisional hasta que te plantas; si fallas antes, pierdes los provisionales de ese mazo y te quedas fuera hasta el siguiente. Con «Seguir hasta el final», un fallo simplemente no suma: se juega hasta acabar las cartas del mazo y gana quien más acierte. Cada mazo reparte 10 cartas y la primera abre la línea. En cada mazo empieza una persona distinta.', 'Choose pass and play, live or turn-based play. The host chooses how many decks to play and what happens after a mistake. Longer games are available on one phone. With ‘Risk it or bank’, your correct answers only count once you bank them. Make a mistake first and you lose all unbanked answers for that deck and sit out until the next one. With ‘Play to the end’, a mistake simply earns nothing. Keep going until the deck runs out. The player with the most correct answers wins. Each deck gives you 10 cards. The first card starts the line and a different player goes first with each deck.'],
+  ['Vale para un solo móvil, en directo y por turnos. Quien crea la partida elige cuántos mazos (en un solo móvil hay también partidas más largas) y qué pasa al fallar. Con «Arriesgar o plantarse», cada acierto es provisional hasta que te plantas; si fallas antes, pierdes los provisionales de ese mazo y te quedas fuera hasta el siguiente. Con «Seguir hasta el final», un fallo simplemente no suma: se juega hasta acabar las cartas del mazo y gana quien más acierte. Cada mazo reparte 10 cartas y la primera abre la línea. En cada mazo empieza una persona distinta.', 'You can play on one phone or use separate phones for live or turn-based games. The host chooses how many decks to play and what happens after a mistake. Longer games are available on one phone. With ‘Risk it or bank’, your score for the deck is provisional until you bank it. If you make a mistake before then, you lose your unbanked points and sit out until the next deck. With ‘Play to the end’, a mistake simply earns nothing. Keep going until the deck runs out. The player with the most correct answers wins. Each deck has 10 cards to share. The first card starts the line. A different player goes first with each deck.'],
   ['Tus duelos', 'Your duels'],
   ['Los que tienes pendientes', 'Duels in progress'],
-  ['Lo abres desde «Cada uno en su móvil», desde el Atlas o, si tienes alguno pendiente, desde el aviso de Inicio. Ahí están tus duelos por turnos, de Grandes colecciones y de Retos rápidos: a quién le toca, las invitaciones que has recibido y enviado, y el historial. Puedes aceptar o rechazar una invitación (si la rechazas, se cancela), rendirte, reenviar o cancelar una invitación tuya, pedir la revancha o volver a retar a alguien. En el Atlas ves además tu marcador de duelos.', 'Open this from ‘Separate phones’, the Atlas or the reminder on the Home screen when you have duels waiting. You’ll find all your turn-based duels in Collections and Quick Challenges, whose turn it is, invitations you’ve sent and received, and your history. You can accept an invitation or decline it to cancel the duel. You can also concede, resend or cancel an invitation, ask for a rematch or challenge someone again. The Atlas also shows your duel record.'],
+  ['Lo abres desde «Cada uno en su móvil», desde el Atlas o, si tienes alguno pendiente, desde el aviso de Inicio. Ahí están tus duelos por turnos, de Grandes colecciones y de Retos rápidos: a quién le toca, las invitaciones que has recibido y enviado, y el historial. Puedes aceptar o rechazar una invitación (si la rechazas, se cancela), rendirte, reenviar o cancelar una invitación tuya, pedir la revancha o volver a retar a alguien. En el Atlas ves además tu marcador de duelos.', 'Open this from ‘Separate phones’, the Atlas or the reminder on the Home screen when you have duels waiting. You’ll see whose turn it is in each of your turn-based duels in Collections and Quick Challenges. You can also check your history and the invitations you’ve sent and received. You can accept an invitation or decline it to cancel the duel. You can resign from a duel, resend or cancel your own invitations, ask for a rematch or challenge someone again. The Atlas also shows your duel record.'],
   ['Jugar online', 'Play online'],
   ['Mesas públicas', 'Public tables'],
   ['Con desconocidos · 2–4 jugadores', 'Play with strangers · 2–4 players'],
@@ -540,9 +553,9 @@ window.ContinuumEnglish.messages.push(
       const guesses = {
         'el año': 'the year', 'el peso': 'the weight', 'la longevidad': 'the lifespan',
         'la velocidad': 'the speed', 'la superficie': 'the area', 'la población': 'the population',
-        'el número de hablantes': 'the number of speakers', 'la distancia': 'the distance', 'el valor': 'the value'
+        'el número de hablantes': 'the number of native speakers', 'la distancia': 'the distance', 'el valor': 'the value'
       };
-      return 'In group games with Collections, a card appears before the deal and everyone guesses ' + guesses[noun] + '. The closest guess goes first, followed by the others in order of how close they came. That card won’t appear again in the game. In a tournament, this sets the order for the first topic, then players take turns going first. In Quick Challenges, you play the same mini-game, then a different player goes first for each deck. In turn-based duels, the player who creates the duel goes first. In a two-player rematch, the other player goes first. In a group rematch, whoever sets it up goes first.';
+      return 'In group games with Collections, a card appears before the deal and everyone guesses ' + guesses[noun] + '. The player with the closest guess goes first. The others follow in order of how close their guesses were. That card won’t appear again in the game. In a tournament, this sets the order for the first topic, then players take turns going first. In Quick Challenges, you play the same mini-game, then a different player goes first for each deck. In turn-based duels, the player who creates the duel goes first. In a two-player rematch, whoever went second last time goes first. In a group rematch, whoever sets it up goes first.';
     }],
 
   // 03 · Reto diario.
@@ -561,7 +574,7 @@ window.ContinuumEnglish.messages.push(
   [/^(.+?)(?: \(datos a (.+?)\))?\. Ordena (\d+) cartas, una tras otra: cada carta bien colocada suma un acierto y un fallo no corta el reto\. Al final cuentan tus aciertos\. Un solo intento\.( Hoy ya lo has jugado\.)?$/,
     (_, rule, asOf, count, done) => rule + (asOf ? ' (data as of ' + window.ContinuumLanguage.t(asOf) + ')' : '') +
       '. Place ' + count + ' cards one at a time. Each correct answer counts towards your score. A mistake won’t end the challenge. One attempt only.' +
-      (done ? ' You’ve already played today’s challenge.' : '')],
+      (done ? ' You’ve already played today’s challenge.' : ''), 'catalog'],
 
   // 04 · Poderes y tabla de resultados.
   ['Poderes: Fantasma y Pulso', 'Powers · Ghost and Showdown'],
@@ -585,7 +598,7 @@ window.ContinuumEnglish.messages.push(
   ['La carta entra en la línea y quien reta roba una.', 'The card joins the line and the challenger draws a card.'],
   ['Ninguno', 'Neither player'],
   ['La carta va al descarte y quien reta roba una.', 'The card goes on the discard pile and the challenger draws a card.'],
-  ['Si hay que robar y el mazo se ha acabado, se baraja el descarte; si tampoco hay descarte, no se roba. Quien recibe una carta por un Pulso queda protegido: nadie puede volver a retarle en esa vuelta.', 'If you need to draw a card and the deck is empty, shuffle the discard pile. If that’s empty too, skip the draw. Anyone who receives a card in a Showdown is safe from further challenges for the rest of that round.'],
+  ['Si hay que robar y el mazo se ha acabado, se baraja el descarte; si tampoco hay descarte, no se roba. Quien recibe una carta por un Pulso queda protegido: nadie puede volver a retarle en esa vuelta.', 'If you need to draw a card and the deck is empty, shuffle the discard pile. If that’s empty too, skip the draw. If the challenger gives you a card, nobody can challenge you again that round.'],
 
   // 05 · Competición.
   ['Una competición encadena varios temas. Eliges cuántos («3 temas», «5 temas» o «Todos los temas»; por turnos, solo 3 o 5) y, en grupo, cuántas cartas tiene cada uno en cada tema, de 1 a 6. Cada tema es un mazo al azar que no ha salido antes, y se presenta antes de empezar.', 'A tournament covers several topics in a row. Choose ‘3 topics’, ‘5 topics’ or ‘All topics’. Turn-based tournaments offer 3 or 5. In a group, also choose how many cards each player gets per topic, from 1 to 6. Each topic features a randomly chosen deck you haven’t played yet in this tournament. You’ll see which one just before you start.'],
@@ -595,7 +608,7 @@ window.ContinuumEnglish.messages.push(
   ['En un solo móvil o en una sala. En cada tema se reparte de nuevo. Quien gana el tema se lleva un punto; si varios se quedan sin cartas, lo decide la final de desempate, y quien la pierde se queda en cero. A quien le quedan cartas se le resta una menos de las que tiene: con una carta, 0; con dos, −1; con tres, −2. Al final gana la puntuación más alta, y puede haber empate. No hay vidas ni poderes. Para pasar de tema se pulsa «Siguiente tema»; en una sala lo hace quien la creó.', 'Play on one phone or in a room. Each topic starts with a fresh deal. The winner of the topic earns one point. If several players have empty hands, a tie-break final decides the winner and the other finalists score zero. You lose one point for each card left in your hand after the first. One card scores 0, two score −1 and three score −2. The highest total wins, and a draw is possible. There are no lives or powers. Tap ‘Next topic’ to move on. In a room, the host does this.'],
   ['Entre dos · 3 o 5 temas', 'Two players · 3 or 5 topics'],
   ['Cada uno en su móvil y cuando pueda. Os vais turnando carta a carta sobre la misma línea, y en cada tema cada uno juega las cartas por persona que se eligieron (con 3 temas, como mucho 5; con 5 temas, como mucho 3). Una carta fallada, o que no juegas a tiempo, no entra en la línea ni se repone. Gana quien más acierte en total; si acertáis lo mismo, es empate.', 'Play on separate phones whenever it suits you. Take turns placing one card at a time on the same line. For each topic, you each play the chosen number of cards, up to 5 for a 3-topic tournament or 3 for a 5-topic tournament. If you misplace a card or run out of time, the card stays off the line and you get no replacement. The player with the most correct answers overall wins. Equal scores mean a draw.'],
-  ['La competición no cuenta para el ranking del reto diario, pero sí para tu Atlas: láminas, recorrido y logros.', 'Tournaments count towards your artwork, progress and achievements in the Atlas. They don’t affect the Daily Challenge leaderboard.'],
+  ['La competición no cuenta para el ranking del reto diario, pero sí para tu Atlas: láminas, recorrido y logros.', 'Tournaments count towards your progress in the Atlas and can unlock artwork and achievements. They don’t affect the Daily Challenge leaderboard.'],
 
   // 06 · Gestos, menú y salida.
   ['Moverte por la partida', 'Finding your way around a game'],
@@ -620,12 +633,12 @@ window.ContinuumEnglish.messages.push(
   ['Atlas', 'Atlas'],
   ['Lo abres desde «Atlas», en la barra de abajo. Lleva tu nombre y tu avatar, y tiene seis apartados: las láminas, el reto diario (racha y calendario), tus duelos, tu recorrido (estadísticas e historial de Retos rápidos), los logros, y tu cuenta y tus datos.', 'Tap ‘Atlas’ in the bottom bar. Your Atlas shows your name and avatar and has six sections. You’ll find your artwork, the Daily Challenge (streak and calendar), your duels, your progress (statistics and Quick Challenges history), achievements, and your account and data.'],
   ['Láminas', 'Artwork'],
-  ['La ilustración de una carta de Grandes colecciones se desbloquea la primera vez que la colocas bien, juegues como juegues. En un solo móvil solo cuentan los aciertos de quien juega con tu nombre de perfil. En «Explorar las cartas» tienes la enciclopedia: puedes buscar cartas y filtrarlas por mazo o por láminas descubiertas y por descubrir.', 'You unlock the artwork for a Collections card the first time you place it correctly, however you play. In pass and play, only correct answers by the player using your profile name count. Open ‘Explore cards’ to browse the encyclopaedia. Search for cards, filter by deck or see which artwork you’ve unlocked and what’s still to discover.'],
+  ['La ilustración de una carta de Grandes colecciones se desbloquea la primera vez que la colocas bien, juegues como juegues. En un solo móvil solo cuentan los aciertos de quien juega con tu nombre de perfil. En «Explorar las cartas» tienes la enciclopedia: puedes buscar cartas y filtrarlas por mazo o por láminas descubiertas y por descubrir.', 'You unlock the artwork for a Collections card the first time you place it correctly, however you play. In pass and play, only correct answers by the player using your profile name count. Open ‘Explore the cards’ to browse the encyclopaedia. Search for cards, filter by deck or see which artwork you’ve unlocked and what’s still to discover.'],
   ['Logros', 'Achievements'],
   ['Premian la constancia, la puntería y todo lo que llevas jugado: días seguidos de reto diario, aciertos seguidos, terminar una competición o ganar un duelo o una sala, entre otros. Cuando consigues uno, te avisamos.', 'You earn achievements for consistency, accuracy and milestones as you play. Keep up a Daily Challenge streak, get several answers right in a row, finish a tournament or win a duel or a game in a room. We’ll let you know when you earn one.'],
   ['Ranking', 'Leaderboard'],
   ['Por días · por semanas · cartas', 'Daily · weekly · cards'],
-  ['Lo abres desde Inicio. «Por días» ordena los aciertos del reto diario y, si hay empate, va delante quien tardó menos. «Por semanas» suma los de lunes a domingo; si hay empate, decide el tiempo total, y cada lunes empieza de cero. Con las flechas ‹ › ves días y semanas anteriores. «Cartas» cuenta cuántas cartas distintas has acertado, juegues como juegues, y nunca se reinicia. Salir en el ranking es opcional: te lo preguntamos al elegir tu nombre, y puedes cambiarlo en Ajustes o en el Atlas. Para verlo necesitas conexión.', 'Open the leaderboard from the Home screen. ‘Daily’ ranks players by correct answers in the Daily Challenge. The faster player wins a tie. ‘Weekly’ adds up correct answers from Monday to Sunday, using total time to break ties. It resets every Monday. Use the ‹ › arrows to view past days and weeks. ‘Cards’ counts the different cards you’ve placed correctly across all game modes and never resets. Appearing on the leaderboard is optional. We’ll ask when you choose your name, and you can change your choice in Settings or the Atlas. You need an internet connection to view the leaderboard.'],
+  ['Lo abres desde Inicio. «Por días» ordena los aciertos del reto diario y, si hay empate, va delante quien tardó menos. «Por semanas» suma los de lunes a domingo; si hay empate, decide el tiempo total, y cada lunes empieza de cero. Con las flechas ‹ › ves días y semanas anteriores. «Cartas» cuenta cuántas cartas distintas has acertado, juegues como juegues, y nunca se reinicia. Salir en el ranking es opcional: te lo preguntamos al elegir tu nombre, y puedes cambiarlo en Ajustes o en el Atlas. Para verlo necesitas conexión.', 'Open the leaderboard from the Home screen. ‘Daily’ ranks players by correct answers in the Daily Challenge. If scores are tied, the player with the faster time ranks higher. ‘Weekly’ adds up correct answers from Monday to Sunday, using total time to break ties. It resets every Monday. Use the ‹ › arrows to view past days and weeks. ‘Cards’ counts the different cards you’ve placed correctly across all game modes and never resets. Appearing on the leaderboard is optional. We’ll ask when you choose your name, and you can change your choice in Settings or the Atlas. You need an internet connection to view the leaderboard.'],
   ['Ajustes', 'Settings'],
   ['Tema claro u oscuro y tamaño del texto, que puedes probar antes de aplicar; sonidos y vibración, cada uno por separado (la vibración depende del móvil). Desde aquí también puedes enviarnos comentarios. Si tienes el movimiento reducido activado en el sistema, el juego lo respeta.', 'Preview the light or dark theme and text size before applying them. You can turn sound and vibration on or off separately, if your phone supports vibration. You can also send us feedback here. The game follows your device’s reduced motion setting.'],
   ['Juegas como invitado y no te pedimos correo. Si borras la aplicación o cambias de móvil, lo normal es que pierdas el progreso. En el Atlas, «Tu cuenta y tus datos» te dice dónde se guarda tu progreso y te deja borrarlo.', 'You play as a guest and don’t need an email address. If you delete the app or change phones, you’ll probably lose your progress. In the Atlas, ‘Your account and data’ shows where your progress is stored and lets you delete it.'],
@@ -652,3 +665,4 @@ window.ContinuumEnglish.messages.push(
   ['Lámina', 'Artwork'],
   ['La ilustración de una carta, cuando ya la has desbloqueado en tu Atlas.', 'A card’s illustration once you’ve unlocked it in your Atlas.']
 );
+}

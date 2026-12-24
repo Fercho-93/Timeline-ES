@@ -18,6 +18,7 @@ function comprobarCarta(carta, titulo, detalle, etiqueta) {
   assert.equal(vista.source, carta);
   assert.equal(vista.title, titulo);
   assert.equal(idioma.t(carta.title).trim(), titulo, String(carta.id));
+  assert.equal(idioma.t('Colocar antes de «' + carta.title + '»'), 'Place before ‘' + titulo + '’', String(carta.id));
   assert.equal(vista.detail, detalle);
   assert.notEqual(detalle, carta.detail);
   assert.equal(idioma.t(carta.detail).trim(), detalle, String(carta.id));
@@ -35,13 +36,24 @@ try {
   for (const [modo, tabla] of Object.entries(en.cards)) {
     const cartas = CT.cards(modo);
     claves(tabla, cartas.map(c => c.id), modo);
+    // El Atlas muestra la descripción sin pistas. El mismo texto en español
+    // puede tener una traducción distinta en el Atlas y en la carta revelada.
+    const atlas = w.document.createElement('section');
+    atlas.innerHTML = cartas.map(c => CT.Enciclopedia.cardMarkup(modo, c)).join('');
+    w.document.body.append(atlas);
+    await new Promise(resolve => setImmediate(resolve));
+    const fichas = new Map(Array.from(atlas.querySelectorAll('[data-enc-card]'), el => [el.dataset.encCard, el]));
     for (const carta of cartas) {
       const [titulo, detalle, fecha, oculta] = tabla[carta.id];
       const vista = comprobarCarta(carta, titulo, detalle, fecha);
       textos(carta.id, vista.hidden);
       assert.doesNotMatch(vista.hidden, /\d/, `Cifra visible en el Atlas, carta ${carta.id}`);
       if (oculta != null) assert.equal(vista.hidden, oculta);
+      const ficha = fichas.get(String(carta.id));
+      assert.equal(ficha.querySelector('h3').textContent.trim(), titulo, String(carta.id));
+      assert.equal(ficha.querySelector('.card-content p').textContent.trim(), vista.hidden, String(carta.id));
     }
+    atlas.remove();
   }
   for (const carta of CT.cards('mixed')) {
     assert.equal(idioma.cardView(carta).title, en.cards[carta.sourceMode][carta.id][0]);
@@ -53,12 +65,16 @@ try {
     claves(copia.cards, reto.cards.map(c => c.id), reto.id);
     textos(reto.id, copia.title, copia.rule, copia.context, copia.timelineTitle, ...copia.ends);
     assert.equal(copia.ends.length, 2);
+    for (const campo of ['title', 'rule', 'context', 'asOf']) {
+      if (reto[campo]) assert.equal(idioma.t(reto[campo]), copia[campo], reto.id + ' ' + campo);
+    }
     if (reto.asOf) textos(reto.id, copia.asOf);
     else assert.equal(copia.asOf, null);
     for (const carta of reto.cards) {
       const [titulo, etiqueta, curiosidad, nota] = copia.cards[carta.id];
       textos(carta.id, curiosidad, etiqueta);
       assert.notEqual(curiosidad, carta.curiosity);
+      assert.equal(idioma.t(carta.curiosity).trim(), curiosidad, carta.id);
       const general = carta.curiosity + ' ' + reto.context + (reto.asOf ? ` Datos a ${reto.asOf}.` : '');
       if (carta.detail !== general) textos(carta.id, nota);
       const detalle = curiosidad + ' ' + (nota || copia.context) + (copia.asOf ? ` Data as of ${copia.asOf}.` : '');

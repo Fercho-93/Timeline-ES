@@ -30,7 +30,7 @@ function invitationMessage(game) {
   const alias = game.players?.[game.playersOrder[0]]?.alias;
   return {
     recipient: game.invitedUid, title: 'Nuevo reto en Continuum', body: `${alias || 'Un rival'} te invita a un duelo. Acéptalo desde tu perfil.`,
-    en: { title: 'New challenge in Continuum', body: `${alias || 'Someone'} has invited you to a duel. Accept the invitation from your profile.` }
+    en: { title: 'New challenge in Continuum', body: `${alias || 'Someone'} has invited you to a duel. Go to your profile to accept.` }
   };
 }
 function reminderMessage({ recipient, waiting }) {

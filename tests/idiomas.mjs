@@ -36,6 +36,16 @@ try {
   assert.equal(el('link[rel=manifest]').getAttribute('href'), 'manifest.en.webmanifest');
   assert.equal(w.localStorage.getItem('continuum-language-v1'), 'en');
   assert.equal(el('[data-language=en]').getAttribute('aria-pressed'), 'true');
+  // Los diccionarios comparten rótulos. Una entrada posterior no puede
+  // sustituir silenciosamente una traducción por otra distinta.
+  for (const [source, copy] of w.ContinuumEnglish.messages) {
+    if (typeof source !== 'string' || source === 'Llevas') continue;
+    assert.equal(language.t(source), copy, source);
+  }
+  const elapsed = d.createElement('p');
+  assert.equal(language.t('Llevas', elapsed), 'You have');
+  elapsed.innerHTML = '<b id="public-elapsed">0:15</b>';
+  assert.equal(language.t('Llevas', elapsed), 'You’ve spent');
   click('#splash-play');
   await gate;
   assert.equal(d.querySelector('#app-splash [data-language]'), null);
@@ -78,6 +88,8 @@ try {
     '<p id="starter-dialog-title"><strong>Francia</strong></p>' +
     '<p id="players"><input value="Jugador 2"></p>' +
     '<div class="table-seat empty"><small>Libre</small></div>' +
+    '<article class="ranking-medallion"><strong>1</strong><span>cartas</span></article>' +
+    '<div class="ranking-personal"><span><b>1</b> cartas</span><span><b>2</b> cartas</span></div>' +
     '<p data-bloqueo-desbloquear>Desbloquear</p><button data-unblock>Desbloquear</button>' +
     '<details open><summary>Archivados (2)</summary></details>' +
     '<article class="timeline-card card-flippable animal-timeline-card" data-id="11021">' +
@@ -90,8 +102,29 @@ try {
   assert.equal(el('.score-copy b').textContent, 'Historia');
   assert.equal(el('#starter-dialog-title strong').textContent, 'Francia');
   assert.equal(el('.table-seat.empty small').textContent, 'Available');
+  assert.equal(el('.ranking-medallion span').textContent, 'card');
+  assert.equal(el('.ranking-personal span').textContent, '1 card');
+  assert.equal(el('.ranking-personal span:last-child').textContent, '2 cards');
   assert.equal(language.t('Gana Historia'), 'Historia wins');
   assert.equal(language.t('Turno de Historia, vuelta 1'), 'Historia’s turn, round 1');
+  // Las plantillas más generales (partida local) no deben ocultar las de
+  // Wi-Fi, los retos rápidos ni los duelos. «Francia» aquí es un alias.
+  assert.equal(language.t('Orden de juego: Jugador 2 → Francia'), 'Turn order: Player 2 → Francia');
+  assert.equal(language.t('Ana (tú) y Luis ganan el tema'), 'Ana (you) and Luis win the topic');
+  assert.equal(language.t('Solo juegan Ana, Luis: terminaron la misma vuelta sin cartas.'),
+    'Only Ana and Luis will play. They finished the same round with no cards left.');
+  assert.equal(language.t('¿Expulsar a Francia de la partida?'), 'Remove Francia from the game?');
+  assert.equal(language.t('¿Expulsar a Jugador 2?'), 'Remove Player 2?');
+  assert.equal(language.t('Saltar el turno de Jugador 2'), 'Skip Player 2’s turn');
+  assert.equal(language.t('Jugador 2 ha activado Fantasma'), 'Player 2 has activated Ghost');
+  assert.equal(language.t('Jugador 2 te ha retado'), 'Player 2 has challenged you');
+  assert.equal(language.t('Tú · 5 aciertos.'), 'You · 5 correct answers.');
+  assert.equal(language.t('Francia · 1 acierto.'), 'Francia · 1 correct answer.');
+  assert.equal(language.t('Jugador 2 gana la final.'), 'Player 2 wins the final.');
+  assert.equal(language.t('Jugador 2: 1 · Francia: 2'), 'Player 2: 1 · Francia: 2');
+  assert.equal(language.t('Jugador 2: En la sala'), 'Player 2: In the room');
+  assert.equal(language.t('Carta 2 de 5. Tienes 30 s para colocarla: el tiempo empieza al pulsar «Ver la carta».'),
+    'Card 2 of 5. You have 30 seconds to place it. The timer starts when you tap “Show card”.');
   assert.equal(language.t('Colocar entre «Francia» y «España»'), 'Place between ‘France’ and ‘Spain’');
   assert.equal(language.t('Mesa de Francia · 3 retos · Sin tiempo'), 'Francia’s table · 3 challenges · No time limit');
   assert.equal(el('#players input').value, 'Player 2');

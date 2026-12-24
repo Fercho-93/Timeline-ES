@@ -21,8 +21,8 @@ Los enlaces, las semillas, las huellas de mazo y los guardados siguen en su form
 
 | Comando | Cobertura |
 | --- | --- |
-| `node tests/idiomas.mjs` | Portada, Ajustes, valores, cambio de idioma en directo, ampliación de carta, nombres y campos editables. |
-| `node tests/idiomas-cartas.mjs` | Correspondencia de todas las cartas, Atlas, reparto, guardados y enlaces de duelo. |
+| `node tests/idiomas.mjs` | Coherencia de los textos compartidos, mensajes de sala, duelos, podio, portada, Ajustes, valores, cambio de idioma en directo, ampliación de carta, nombres y campos editables. |
+| `node tests/idiomas-cartas.mjs` | Títulos dentro de instrucciones, fichas del Atlas sin pistas, etiquetas y datos de cada reto, reparto, guardados y enlaces de duelo. |
 | `npm run test:rapido` | Pruebas de juego, incluidas ambas pruebas de idioma. |
 | `npm run test:online-e2e` | Partidas con Firebase local y Chromium, incluidos dos rivales que juegan en idiomas distintos. |
 | `npm run test:reglas` | Contratos de Firestore en el emulador. |

@@ -2,8 +2,8 @@
 (window.ContinuumEnglish ||= {}).messages ||= [];
 window.ContinuumEnglish.messages.push(
   // Historial y guía
-  ['Antes', 'Earlier'],
-  ['Después', 'Later'],
+  ['Antes', 'Before'],
+  ['Después', 'After'],
   ['No se pudo recuperar la partida anterior. Puedes empezar una nueva.', 'Couldn’t restore your previous game. You can start a new one.'],
   ['acierto', 'correct answer'],
   ['aciertos', 'correct'],
@@ -19,24 +19,24 @@ window.ContinuumEnglish.messages.push(
   ['Cerrar', 'Close'],
   ['Todavía no hay partidas terminadas. Tu historial aparecerá aquí.', 'You haven’t finished any games yet. Your history will appear here.'],
   ['Tu mano, una línea', 'Your hand, one shared line'],
-  ['Es un duelo por turnos de Grandes colecciones. Cada uno tiene su propia mano y solo la ve quien la tiene. En tu turno colocas una de tus cartas en la línea común y, al confirmar, se revela su dato. Si aciertas, tienes una carta menos.', 'This is a turn-based Collections duel. Each player has a hand that only they can see. On your turn, place one of your cards on the shared line. Confirm to reveal its value. Get it right and you’ll have one less card in your hand.'],
+  ['Es un duelo por turnos de Grandes colecciones. Cada uno tiene su propia mano y solo la ve quien la tiene. En tu turno colocas una de tus cartas en la línea común y, al confirmar, se revela su dato. Si aciertas, tienes una carta menos.', 'This is a turn-based Collections duel. Each player has a hand that only they can see. On your turn, place one of your cards on the shared line. Confirm to reveal its value. Get it right and you’ll have one fewer card in your hand.'],
   ['Si fallas', 'If you’re wrong'],
   ['La carta no entra en la línea: va al descarte y repones otra del mazo, así que tu mano no baja. Si el mazo se acaba, se baraja el descarte; si tampoco queda descarte, te quedas con la carta que tenías.', 'The card goes into the discard pile and you draw another from the deck, so your hand stays the same size. If the deck runs out, the discard pile is shuffled to make a new deck. If that’s empty too, you keep your original card.'],
   ['Si se acaba el tiempo', 'If time runs out'],
   ['Pierdes el turno: no colocas nada y tu mano no cambia.', 'You miss your turn. You don’t place a card and your hand stays the same.'],
   ['En este duelo, creado con una versión anterior del juego, cuenta como un fallo.', 'This duel was created in an earlier version of the game, so running out of time counts as a wrong answer.'],
   ['Cómo se gana', 'How to win'],
-  ['Gana quien se queda sin cartas. La vuelta se termina siempre, para que todos jueguen los mismos turnos. Si al acabarla hay más de una persona sin cartas, se juega una final: sale una carta y cada finalista escribe en secreto su cifra; gana quien más se acerque. Si empatan, repiten con otra carta.', 'Win by playing all your cards. Everyone gets the same number of turns, so play continues until the end of the round. If more than one player finishes with an empty hand, there’s a tie-break. A card is drawn and each finalist secretly guesses its value. The closest guess wins. If there’s a tie, the finalists try again with another card.'],
+  ['Gana quien se queda sin cartas. La vuelta se termina siempre, para que todos jueguen los mismos turnos. Si al acabarla hay más de una persona sin cartas, se juega una final: sale una carta y cada finalista escribe en secreto su cifra; gana quien más se acerque. Si empatan, repiten con otra carta.', 'The round always finishes so everyone gets the same number of turns. If you’re the only player with an empty hand at the end of the round, you win. If several players have empty hands, there’s a tie-break. A card is drawn and each finalist secretly guesses its value. The closest guess wins. If there’s a tie, the tied players try again with another card.'],
   ['Turnos', 'Turns'],
   ['Empieza quien crea el duelo y después se juega por orden, cada uno desde su móvil y cuando pueda. Si dos cartas tienen el mismo valor, cualquier orden es correcto.', 'The player who creates the duel goes first. Then everyone takes turns in order, playing on their own phone whenever they can. Cards with the same value can go in either order.'],
   ['Un reto, una línea', 'One challenge, one line'],
   ['Cada reto es un mazo corto con su propia regla de orden (por ejemplo, de oeste a este), que ves antes de empezar. La línea empieza con una carta ya descubierta, que no cuenta como acierto. Las cartas del reto están a la vista: eliges una, la colocas en un hueco y, al confirmar, se revela su dato. Si fallas, la carta pasa a su sitio correcto en la línea. Si dos cartas tienen el mismo valor, cualquier orden es correcto.', 'Each challenge uses a small deck with its own rule for ordering the cards, such as west to east. You’ll see the rule before you start. One card starts face up on the line and doesn’t count towards your score. You can see all the cards in the challenge. Pick one, place it in a gap and confirm to reveal its value. If you get it wrong, the card moves to the right place on the line. Cards with the same value can go in either order.'],
   ['Si juegas solo', 'Playing solo'],
-  ['Cada día salen cuatro mazos al azar, los mismos para todo el mundo, y al día siguiente otros. Puedes jugarlos las veces que quieras mientras sean los de hoy. Cada partida son 10 cartas, primero las que aún no tienes en tu colección. Cada carta bien colocada suma un acierto; un fallo no suma, pero sigues hasta el final: no hay vidas. Si eliges tiempo por carta y se acaba, cuenta como fallo.', 'Every day, everyone gets the same four randomly chosen decks. Play them as often as you like until they change the next day. Each game has 10 cards, starting with those missing from your collection. Each card you place correctly adds one to your score. You don’t score for mistakes, but there are no lives to lose, so you play to the end. If you set a time limit per card, running out of time counts as a wrong answer.'],
+  ['Cada día salen cuatro mazos al azar, los mismos para todo el mundo, y al día siguiente otros. Puedes jugarlos las veces que quieras mientras sean los de hoy. Cada partida son 10 cartas, primero las que aún no tienes en tu colección. Cada carta bien colocada suma un acierto; un fallo no suma, pero sigues hasta el final: no hay vidas. Si eliges tiempo por carta y se acaba, cuenta como fallo.', 'Every day, everyone gets the same four randomly chosen decks. Play them as often as you like until they change the next day. You place up to 10 cards per game, starting with the ones missing from your collection. Each card you place correctly adds one to your score. You don’t score for mistakes, but there are no lives to lose, so you play to the end. If you set a time limit per card, running out of time counts as a wrong answer.'],
   ['Tu colección', 'Your collection'],
-  ['Cada carta que colocas bien por primera vez queda en «Ver tu colección», donde ves todos los mazos en tres grupos: Empezados, Nuevos y Completos. Cuentan tus aciertos jugando solo, en el reto diario y en las partidas desde tu móvil (salas, mesas y duelos); en un solo móvil que os pasáis no se sabe quién acertó, así que no cuentan. Un mazo que hoy no sale se juega el día que vuelva a tocar.', 'The first time you place a card correctly, it appears under ‘View your collection’. Decks are grouped into In progress, New and Complete. Correct answers count when you play solo, in the Daily Challenge or on your own phone in rooms, at tables and in duels. In Pass and play, the game can’t tell who got a card right, so those answers don’t count. If a deck isn’t available today, you can play it next time it comes up.'],
+  ['Cada carta que colocas bien por primera vez queda en «Ver tu colección», donde ves todos los mazos en tres grupos: Empezados, Nuevos y Completos. Cuentan tus aciertos jugando solo, en el reto diario y en las partidas desde tu móvil (salas, mesas y duelos); en un solo móvil que os pasáis no se sabe quién acertó, así que no cuentan. Un mazo que hoy no sale se juega el día que vuelva a tocar.', 'The first time you place a card correctly, it appears under ‘View your collection’. Decks are grouped under ‘In progress’, ‘New’ and ‘Complete’. Correct answers count when you play solo, in the Daily Challenge or on your own phone in rooms, at tables and in duels. In Pass and play, the game can’t tell who got a card right, so those answers don’t count. If a deck isn’t available today, you can play it next time it comes up.'],
   ['Si juegas con amigos', 'Playing with friends'],
-  ['De 2 a 4 jugadores: en un solo móvil (también por equipos), en una sala por internet o en la misma Wi-Fi, o por turnos. Quien prepara la partida elige cuántos retos (1, 3 o 5; en un solo móvil, también partidas más largas), el tiempo por carta y qué pasa al fallar:', 'Play with 2 to 4 players. Pass one phone around (teams are welcome), play in a room online or on the same Wi-Fi network, or take turns whenever you’re free. The host chooses how many challenges to play (1, 3 or 5, with longer games available in Pass and play), the time per card and what happens after a mistake.'],
+  ['De 2 a 4 jugadores: en un solo móvil (también por equipos), en una sala por internet o en la misma Wi-Fi, o por turnos. Quien prepara la partida elige cuántos retos (1, 3 o 5; en un solo móvil, también partidas más largas), el tiempo por carta y qué pasa al fallar:', 'For 2 to 4 players. Share one phone (you can also play in teams), play live in an online or Wi-Fi room, or take turns whenever you’re free. The host chooses how many challenges to play (1, 3 or 5, with longer games available in Pass and play), the time per card and what happens after a mistake.'],
   ['«Arriesgar o plantarse»', '‘Risk it or bank’'],
   [': cada acierto es provisional. En tu turno, antes de jugar, puedes plantarte: aseguras los aciertos de ese reto y ya no juegas más en él. Si fallas, pierdes los provisionales de ese reto y quedas fuera hasta el siguiente. Al acabarse las cartas, lo que siga en juego se asegura solo. Lo asegurado en retos anteriores nunca se pierde.', '. Each correct answer is at risk until you bank it. At the start of your turn, you can bank your correct answers and sit out the rest of the challenge. If you get a card wrong, you lose your unbanked answers for this challenge and sit out until the next one. When the cards run out, any remaining answers are banked automatically. You always keep what you banked in earlier challenges.'],
   ['«Seguir hasta el final»', '‘Play to the end’'],
@@ -45,9 +45,9 @@ window.ContinuumEnglish.messages.push(
   ['Retos sorpresa', 'Surprise challenges'],
   ['Con más gente, los retos se sortean: solo sabes de qué va cada uno cuando empieza, y los siguientes siguen ocultos.', 'When you play with others, challenges are drawn at random. You only find out what each one is about when it starts. The rest stay hidden.'],
   ['Turnos justos', 'Fair turns'],
-  ['Se juega por turnos sobre la misma línea. Antes del primer reto, un minijuego decide quién empieza: cada uno escribe la cifra que cree que tiene una carta y empieza quien más se acerque. Después, el primer turno rota en cada reto. En un duelo por turnos empieza quien lo crea.', 'Everyone takes turns on the same line. Before the first challenge, a mini-game decides who goes first. Each player guesses the value of a card and the closest goes first. After that, players take it in turns to start each challenge. In a turn-based duel, the player who creates it goes first.'],
+  ['Se juega por turnos sobre la misma línea. Antes del primer reto, un minijuego decide quién empieza: cada uno escribe la cifra que cree que tiene una carta y empieza quien más se acerque. Después, el primer turno rota en cada reto. En un duelo por turnos empieza quien lo crea.', 'Everyone takes turns on the same line. Before the first challenge, a mini-game decides who goes first. Everyone guesses the value of the same card. Whoever comes closest goes first. After that, players take it in turns to start each challenge. In a turn-based duel, the player who creates it goes first.'],
   ['Mesa pública', 'Public table'],
-  ['La partida rápida son tres retos sorpresa con desconocidos, arriesgando o plantándote. Quien crea una mesa elige cuántos jugadores (de 2 a 4), cuántos retos, qué pasa al fallar y el tiempo por carta. La partida empieza al llenarse la mesa o, con al menos dos personas, cuando pasan 30 segundos sin que entre nadie más.', 'A quick game gives you three surprise challenges against strangers, using ‘Risk it or bank’. If you create a table, you choose the number of players (2 to 4), the number of challenges, what happens after a mistake and the time per card. The game starts when the table fills up or when at least two people are seated and 30 seconds have passed since the last player joined.'],
+  ['La partida rápida son tres retos sorpresa con desconocidos, arriesgando o plantándote. Quien crea una mesa elige cuántos jugadores (de 2 a 4), cuántos retos, qué pasa al fallar y el tiempo por carta. La partida empieza al llenarse la mesa o, con al menos dos personas, cuando pasan 30 segundos sin que entre nadie más.', 'A quick match pits you against strangers in three surprise challenges with the ‘Risk it or bank’ rule. If you create a table, you choose the number of players (2 to 4), the number of challenges, what happens after a mistake and the time per card. The game starts when the table fills up or when at least two people are seated and 30 seconds have passed since the last player joined.'],
   ['Si alguien no juega', 'If someone stops playing'],
   ['Quien crea una sala puede echar a alguien mientras esperan, con la «×» de su plaza. Ya en partida, puede saltar el turno de quien no juega o expulsarlo: conserva lo que tenía asegurado y deja de jugar. En una mesa pública lo hace el juego solo con quien deja de responder.', 'While everyone’s waiting, the host can remove a player by tapping the × on their seat. During the game, the host can skip an inactive player’s turn or remove them. A player who’s removed keeps what they’ve banked and takes no more turns. At a public table, the game handles inactive players automatically.'],
   ['Cerrar guía', 'Close guide'],
@@ -111,13 +111,13 @@ window.ContinuumEnglish.messages.push(
   ['Jugador', 'Player'],
   ['Sin internet no se puede crear un duelo por turnos. Podéis jugar en directo, también por la Wi-Fi.', 'You need an internet connection to set up a turn-based duel. You can still play live over Wi-Fi.'],
   ['Retos rápidos con amigos', 'Quick Challenges with friends'],
-  ['Cada uno en su móvil, con los mismos retos sorpresa. Gana quien acierte más.', 'Play the same surprise challenges on separate phones. Whoever gets the most right wins.'],
+  ['Cada uno en su móvil, con los mismos retos sorpresa. Gana quien acierte más.', 'Play the same surprise challenges on separate phones. The highest score wins.'],
   ['Cómo jugáis', 'How to play'],
   ['Ritmo', 'Pace'],
   ['Jugadores', 'Players'],
   ['En directo', 'Live'],
-  ['Todos a la vez, en una sala', 'Everyone plays at once in one room'],
-  ['Por turnos', 'Take turns'],
+  ['Todos a la vez, en una sala', 'Play together in one room'],
+  ['Por turnos', 'Turn-based'],
   ['Cada uno cuando pueda', 'Play when you can'],
   ['Conexión', 'Connection'],
   ['Máximo de jugadores', 'Maximum players'],
@@ -208,7 +208,7 @@ window.ContinuumEnglish.messages.push(
   ['Te estás uniendo con el enlace que te han mandado. Verás la última jugada y seguirás tú.', 'You’re joining via the link you received. You’ll see the last move, then it’s your turn.'],
   ['Entrar en la partida', 'Join the game'],
   ['Duelo en marcha', 'Duel in progress'],
-  ['La partida ya está en juego y se guarda: la verás en «Tus duelos», con a quién le toca.', 'Your game is under way and saved. You can see it in ‘Your duels’, along with whose turn it is.'],
+  ['La partida ya está en juego y se guarda: la verás en «Tus duelos», con a quién le toca.', 'Your game is under way and saves automatically. Check ‘Your duels’ to see whose turn it is.'],
   ['Duelo con amigos', 'Duel with friends'],
   ['Duelo con un amigo', 'Duel with a friend'],
   ['Ya has hecho tu jugada.', 'You’ve made your move.'],
@@ -255,7 +255,7 @@ window.ContinuumEnglish.messages.push(
   ['La partida cambió y tu jugada pendiente no se puede aplicar.', 'The game has changed and your pending move can’t be applied.'],
   ['Este contenido es demasiado largo para un código QR. Usa «Compartir».', 'This is too long for a QR code. Use ‘Share’.'],
   ['Este navegador no permite usar la cámara aquí.', 'This browser doesn’t allow camera access here.'],
-  ['¿Rechazar este reto? Se cerrará el duelo y a quien te retó le saldrá cancelado.', 'Decline this challenge? The duel will close and the challenger will see it as cancelled.'],
+  ['¿Rechazar este reto? Se cerrará el duelo y a quien te retó le saldrá cancelado.', 'Decline this challenge? The duel will close and will appear as cancelled for the challenger.'],
   ['Sala de Retos rápidos', 'Quick Challenges room'],
   ['Escanea para entrar', 'Scan to join'],
   ['Abre la cámara del otro móvil y apunta al código.', 'Open the camera on the other phone and point it at the code.'],
@@ -290,9 +290,9 @@ window.ContinuumEnglish.messages.push(
   ['Empieza quien gane el minijuego; el primer turno rota en cada reto.', 'The mini-game winner goes first. After that, players take it in turns to start each challenge.'],
   ['Continuar partida guardada', 'Resume saved game'],
   ['Cada carta bien colocada suma un acierto.', 'Each card you place correctly adds one to your score.'],
-  ['Un fallo cuenta como fallo, pero sigues jugando hasta agotar las cartas del reto.', 'A mistake counts as a wrong answer, but you keep playing until the challenge runs out of cards.'],
-  ['Acertar suma un acierto y pasa el turno.', 'Get a card right to score one and pass the turn to the next player.'],
-  ['Con «Arriesgar o plantarse», el acierto es provisional: en tu siguiente turno puedes plantarte para asegurarlo, y fallar pierde los de este reto y te retira. Los de retos anteriores se conservan.', 'In ‘Risk it or bank’, you can bank your correct answers on your next turn. A mistake costs you this challenge’s unbanked answers and puts you out of the challenge. You keep what you earned in earlier challenges.'],
+  ['Un fallo cuenta como fallo, pero sigues jugando hasta agotar las cartas del reto.', 'You don’t score for mistakes, but you keep playing until the cards run out.'],
+  ['Acertar suma un acierto y pasa el turno.', 'Each correct answer adds one to your score. Then it’s the next player’s turn.'],
+  ['Con «Arriesgar o plantarse», el acierto es provisional: en tu siguiente turno puedes plantarte para asegurarlo, y fallar pierde los de este reto y te retira. Los de retos anteriores se conservan.', 'In ‘Risk it or bank’, your correct answers are at risk. You can bank them on your next turn. If you get a card wrong, you lose your unbanked answers and sit out the rest of the challenge. You keep what you earned in earlier challenges.'],
   ['Con «Seguir hasta el final», un fallo no suma pero sigues jugando.', 'In ‘Play to the end’, you don’t score for mistakes, but you keep playing.'],
   ['Al agotarse las cartas, los aciertos pendientes se aseguran. El reto también termina si nadie sigue activo.', 'When the cards run out, any remaining correct answers are banked. The challenge also ends if no one is still playing.'],
   ['Si queda una sola persona, puede seguir arriesgando.', 'If only one player is left, they can keep taking risks.'],
@@ -305,8 +305,8 @@ window.ContinuumEnglish.messages.push(
   ['Sigue jugando', 'Still playing'],
   ['Menos jugadores', 'Fewer players'],
   ['Más jugadores', 'More players'],
-  ['Menos alcohol', 'Less alcohol'],
-  ['Más alcohol', 'More alcohol'],
+  ['Menos alcohol', 'Lower ABV'],
+  ['Más alcohol', 'Higher ABV'],
   ['Primera fecha', 'Earliest date'],
   ['Última fecha', 'Latest date'],
   ['Más antigua', 'Earliest'],
@@ -357,7 +357,7 @@ window.ContinuumEnglish.messages.push(
   ['Fuente de la curiosidad', 'Source for the fun fact'],
   ['Consultar fuente', 'View source'],
   ['Ampliar', 'Enlarge'],
-  ['Aquí iba la carta que acabas de fallar', 'This is where the card you just missed belonged'],
+  ['Aquí iba la carta que acabas de fallar', 'This is where the card you just misplaced belongs'],
   ['Aquí', 'Here'],
 
   // Resultados y desempates
@@ -379,12 +379,12 @@ window.ContinuumEnglish.messages.push(
   ['Guardar y volver al inicio', 'Save and return home'],
   ['Ver el orden completo y las fuentes', 'See the full order and sources'],
   ['Enlace del reto', 'Challenge link'],
-  ['Falta 1 persona', '1 player left'],
+  ['Falta 1 persona', '1 player still to play'],
   ['Pasar el reto', 'Pass on the challenge'],
   ['Retar a tus amigos', 'Challenge your friends'],
   ['Salir sin guardar', 'Exit without saving'],
   ['Final de desempate', 'Tie-break final'],
-  ['Empate: otra carta', 'Still tied! Draw another card'],
+  ['Empate: otra carta', 'Still tied! Here’s another card'],
   ['Varios se han quedado sin cartas', 'Several players have played all their cards'],
   ['Todos han respondido.', 'Everyone has answered.'],
   ['Salir de la sala', 'Leave room'],
@@ -438,7 +438,7 @@ window.ContinuumEnglish.messages.push(
   ['Cambiar', 'Change'],
   ['Cartas comunes', 'Shared cards'],
   ['Tus cartas', 'Your cards'],
-  ['Toca un hueco y confirma, o arrastra la carta hasta su lugar.', 'Tap a gap and confirm, or drag the card into place.'],
+  ['Toca un hueco y confirma, o arrastra la carta hasta su lugar.', 'Tap a gap or drag the card into place, then confirm.'],
   ['Toca una carta o mantenla pulsada para arrastrarla hasta un hueco.', 'Tap a card or press and hold to drag it into a gap.'],
   ['Se acabó el tiempo: pierdes el turno y tu mano sigue igual.', 'Time’s up! You miss your turn and your hand stays the same.'],
   ['Carta elegida. Elige un hueco.', 'Card selected. Choose a gap.'],
@@ -457,7 +457,7 @@ window.ContinuumEnglish.messages.push(
   ['Aún no ha abierto el enlace', 'Hasn’t opened the link yet'],
   ['Opciones de la partida', 'Game options'],
   ['Ajustes', 'Settings'],
-  ['Si fallas, la carta va al descarte y repones otra del mazo.', 'If you get it wrong, discard the card and draw another from the deck.'],
+  ['Si fallas, la carta va al descarte y repones otra del mazo.', 'If you get it wrong, the card is discarded and you draw another from the deck.'],
   ['Un fallo no suma, pero sigues hasta el final.', 'You don’t score for mistakes, but you play to the end.'],
   ['Cada acierto es provisional: plantarte lo asegura.', 'Each correct answer is at risk until you bank it.'],
   ['Salir del duelo', 'Leave duel'],
@@ -545,8 +545,8 @@ window.ContinuumEnglish.messages.push(
   ['La carta fallada queda corregida en la línea. Los empates de valor admiten cualquier orden equivalente. Gana quien asegura más aciertos; un empate final se comparte.', 'A misplaced card moves to the right place on the line. Cards with the same value can go in either order. Whoever banks the most correct answers wins. Tied players share the win.'],
   ['La carta fallada queda corregida en la línea. Si queda una sola persona, puede seguir arriesgando. Los empates de valor admiten cualquier orden equivalente. Gana quien asegura más aciertos; un empate final se comparte.', 'A misplaced card moves to the right place on the line. The last player left can keep taking risks. Cards with the same value can go in either order. Whoever banks the most correct answers wins. Tied players share the win.'],
   ['Retos rápidos. Ordena. Arriesga. Asegura.', 'Quick Challenges. Sort. Risk it. Bank.'],
-  ['¡Bien colocado!:', 'Correctly placed.'],
-  ['No encaja ahí:', 'Incorrectly placed.'],
+  ['¡Bien colocado!:', 'Correctly placed:'],
+  ['No encaja ahí:', 'Incorrectly placed:'],
   ['Duelo con un amigo · Grandes colecciones', 'Duel with a friend · Collections'],
   ['Duelo con un amigo · Retos rápidos', 'Duel with a friend · Quick Challenges'],
   ['Duelo con amigos · Grandes colecciones', 'Duel with friends · Collections'],
@@ -564,10 +564,10 @@ window.ContinuumEnglish.messages.push(
   ['De menos habitantes a más habitantes', 'From smallest to largest population'],
   ['De menos hablantes a más hablantes', 'From fewest to most speakers'],
   ['De más pequeño a más grande', 'From smallest to largest'],
-  ['De más ligero a más pesado', 'Lightest to heaviest'],
+  ['De más ligero a más pesado', 'From lightest to heaviest'],
   ['De vida más corta a vida más larga', 'From shortest to longest lifespan'],
-  ['De más lento a más rápido', 'Slowest to fastest'],
-  ['De más cerca a más lejos', 'Nearest to farthest'],
+  ['De más lento a más rápido', 'From slowest to fastest'],
+  ['De más cerca a más lejos', 'From nearest to furthest'],
 );
 
 // Los nombres de perfil se conservan. Las plazas vacías y los nombres que
@@ -576,10 +576,13 @@ window.ContinuumEnglish.messages.push(
   const defaults = new Map([
     ['Tú', 'You'], ['Tu rival', 'Your opponent'], ['tu rival', 'your opponent'], ['Rival por invitar', 'Opponent to invite'],
     ['Tu amigo', 'Your friend'], ['tu amigo', 'your friend'], ['tus amigos', 'your friends'],
-    ['Explorador', 'Explorer'], ['esta persona', 'this player'], ['quien retaba', 'The challenger']
+    ['Jugador', 'Player'], ['Explorador', 'Explorer'], ['esta persona', 'this player'], ['quien retaba', 'The challenger']
   ]);
   const player = s => defaults.get(s) || s.replace(/^Jugador (\d+)$/, 'Player $1');
-  const list = (s, sep) => s.split(sep).map(player).join(sep === ' y ' ? ' and ' : sep);
+  const list = (s, sep) => {
+    const names = s.split(sep).map(player);
+    return sep === ' y ' && names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names.join(sep);
+  };
   const cards = n => n + (n === '1' ? ' card' : ' cards');
   const hits = n => n + (n === '1' ? ' correct answer' : ' correct answers');
   const decks = n => n + (n === '1' ? ' deck' : ' decks');
@@ -612,7 +615,7 @@ window.ContinuumEnglish.messages.push(
     [/^(\d+) de (\d+) cartas jugadas$/, '$1 of $2 cards played'],
     [/^Jugar (.+)\. (.+)\. (\d+) de (\d+) cartas descubiertas$/, 'Play $1. $2. $3 of $4 cards discovered', 'catalog'],
     [/^(.+) · (\d+) cartas$/, (_, order, n) => nested(order) + ' · ' + cards(n)],
-    [/^(\d+) cartas en cada reto: un fallo no te echa\.$/, '$1 cards per challenge. A mistake won’t knock you out.'],
+    [/^(\d+) cartas en cada reto: un fallo no te echa\.$/, 'Up to $1 cards per challenge. A mistake won’t knock you out.'],
     [/^Tu colección: (\d+) de (\d+) cartas · (\d+) de (\d+) mazos completos\.$/, 'Your collection · $1 of $2 cards · $3 of $4 decks complete.'],
     [/^Elige uno de los (\d+)$/, 'Choose one of the $1 decks'],
     [/^Cambian cada día \(dentro de (\d+) h\)\. Cada carta que aciertes queda en tu colección; salen primero las que aún te faltan\.$/, 'Decks change daily (next change in $1 h). Each card you get right goes into your collection. You’ll see the ones you’re missing first.'],
@@ -629,13 +632,13 @@ window.ContinuumEnglish.messages.push(
     [/^Puede entrar alguien más \((\d+) de (\d+)\)\. Si entra, la cuenta vuelve a 30 s\.$/, 'There’s still room ($1 of $2). The countdown resets to 30 seconds if someone joins.'],
     [/^Mesa pública · hasta (\d+) jugadores$/, 'Public table · up to $1 players'],
     [/^Tres retos con las mismas cartas para toda la mesa\. Arriesga para sumar aciertos o plántate para asegurarlos\. (?:Sin límite de tiempo|(\d+) s por carta)\.$/, (_, seconds) =>
-      'Three challenges with the same cards for everyone at the table. Take a risk to score more or bank your correct answers. ' + (seconds ? seconds + ' s per card.' : 'No time limit.')],
+      'Everyone plays the same cards. A standard game has three challenges. In “Risk it or bank”, keep playing to score more or stop to bank your points. ' + (seconds ? seconds + ' s per card.' : 'No time limit.')],
     [/^(\d+) s por carta\.$/, '$1 s per card.'],
     [/^Plaza (\d+)$/, 'Seat $1'],
     [/^Plaza (\d+) libre$/, 'Seat $1 available'],
     [/^(.+) · tú$/, (_, name) => player(name) + ' · you'],
     [/^(\d+) retos? con las mismas cartas para toda la sala\. El primer turno rota en cada reto\.$/, (_, n) =>
-      n + (n === '1' ? ' challenge' : ' challenges') + ' with the same cards for everyone in the room. Players take it in turns to start each challenge.'],
+      n + (n === '1' ? ' challenge' : ' challenges') + ' with the same cards for everyone in the room.' + (n === '1' ? '' : ' Players take it in turns to start each challenge.')],
 
     // Lista de duelos, retos recibidos e invitaciones
     [/^(.+) te ha retado$/, (_, name) => player(name) + ' has challenged you'],
@@ -652,13 +655,13 @@ window.ContinuumEnglish.messages.push(
     [/^Esperando a (?!que )(.+?)(\.?)$/, (_, name, stop) => 'Waiting for ' + player(name) + stop],
     [/^(.+) ya ha hecho su jugada: al aceptar verás cuál fue y seguirás tú\.$/, (_, name) => player(name) + ' has already made a move. Accept to see it and take your turn.'],
     [/^Duelo por turnos de (.+): cada uno con su mano; si fallas, repones del mazo, y gana quien se queda sin cartas\.(?: (Quien falla no suma esa carta, pero se juega todo el mazo\.|Quien falla pierde lo provisional y no juega más ese reto\.))?$/, (_, deck, text) =>
-      'Turn-based duel with ' + deck + '. Each player has their own hand. Draw a replacement if you get a card wrong. The first to empty their hand wins.' + (text ? ' ' + rule(text) : ''), 'catalog'],
+      'Turn-based duel · ' + deck + '. ' + (text?.startsWith('Quien falla pierde') ? rule(text) : 'Each player has their own hand. If you get a card wrong, you draw a replacement and keep playing. If you’re the only player with an empty hand at the end of the round, you win. If several players have empty hands, there’s a tie-break.'), 'catalog'],
     [/^Duelo por turnos de Retos rápidos: (\d+) mazos?\.(?: (Quien falla no suma esa carta, pero se juega todo el mazo\.|Quien falla pierde lo provisional y no juega más ese reto\.))?$/, (_, n, text) =>
       'Turn-based Quick Challenges duel · ' + decks(n) + '.' + (text ? ' ' + rule(text) : '')],
     [/^Le toca a (.+)$/, (_, name) => turn(name)],
     [/^(Ya has hecho tu jugada\. )?Comparte el enlace: quien lo abra ocupa la siguiente plaza \(sois (\d+) de (\d+)\) y juega desde ahí\.$/, (_, moved, count, total) =>
       (moved ? 'You’ve made your move. ' : '') + 'Share the link. Whoever opens it takes the next seat (' + count + ' of ' + total + ' taken) and joins the game from there.'],
-    [/^Mándale el enlace\. En cuanto lo abra, empieza el duelo: cada uno con su mano de (\d+) cartas, una carta por turno desde su móvil\.$/, 'Send your friend the link. The duel starts as soon as they open it. You each have a hand of $1 cards and play one card per turn on your own phone.'],
+    [/^Mándale el enlace\. En cuanto lo abra, empieza el duelo: cada uno con su mano de (\d+) cartas, una carta por turno desde su móvil\.$/, 'Send your friend the link. The duel starts as soon as they open it. You each start with a $1-card hand and play one card per turn on your own phone.'],
     [/^Mándale el enlace\. En cuanto lo abra, empieza el duelo: (\d+) mazos?, un turno cada uno desde su móvil\. (Quien falla no suma esa carta, pero se juega todo el mazo\.|Quien falla pierde lo provisional y no juega más ese reto\.)$/, (_, n, text) =>
       'Send your friend the link. The duel starts as soon as they open it. Take turns playing through ' + decks(n) + ' on your own phones. ' + rule(text)],
     [/^El duelo empieza en cuanto (.+) lo abra en su móvil\.$/, (_, name) => 'The duel starts as soon as ' + player(name) + ' opens it on their phone.'],
@@ -712,7 +715,7 @@ window.ContinuumEnglish.messages.push(
     [/^Gana (.{1,24}(?: y .+)?)$/, (_, names) => list(names, ' y ') + (names.includes(' y ') ? ' win' : ' wins')],
     [/^(.{1,24}) gana$/, (_, name) => player(name) + ' wins'],
     [/^· (\d+) aciertos?$/, (_, n) => '· ' + hits(n)],
-    [/^Faltan (\d+) personas$/, '$1 players left'],
+    [/^Faltan (\d+) personas$/, '$1 players still to play'],
     [/^(?:Falta|Faltan) (\d+) personas? de (\d+): pásale el reto a la siguiente\. Jugará las mismas cartas y verá esta clasificación\.$/, '$1 of $2 still to play. Pass the challenge on to the next player. They’ll play the same cards and see these standings.'],
     [/^Ya habéis jugado los (\d+)\.$/, 'All $1 of you have played.'],
     [/^Finalistas: (.+)\. Cada uno escribe su cifra en secreto y gana quien más se acerque\.$/, (_, names) => 'The finalists are ' + list(names, ' y ') + '. Each makes a secret guess. The closest wins.'],
@@ -738,7 +741,7 @@ window.ContinuumEnglish.messages.push(
     [/^¿Expulsar a (.+)\?$/, (_, name) => 'Remove ' + player(name) + '?'],
     [/^(.+?)\.(?: Datos a (.+?)\.)? (Si fallas, la carta va al descarte y repones otra del mazo\.|Un fallo no suma, pero sigues hasta el final\.|Cada acierto es provisional: plantarte lo asegura\.)$/, (_, order, when, message) =>
       nested(order) + '. ' + (when ? 'Data as of ' + nested(when) + '. ' : '') + ({
-        'Si fallas, la carta va al descarte y repones otra del mazo.': 'If you get it wrong, discard the card and draw another from the deck.',
+        'Si fallas, la carta va al descarte y repones otra del mazo.': 'If you get it wrong, the card is discarded and you draw another from the deck.',
         'Un fallo no suma, pero sigues hasta el final.': 'You don’t score for mistakes, but you play to the end.',
         'Cada acierto es provisional: plantarte lo asegura.': 'Each correct answer is at risk until you bank it.'
       })[message]]

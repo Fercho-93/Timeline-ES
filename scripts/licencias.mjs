@@ -24,7 +24,7 @@ for (const lang of ['es', 'en']) {
 <body><main class="shell rules">${t('<a href="licencias.en.html" lang="en" hreflang="en" rel="alternate">English</a>', '<a href="licencias.html" lang="es" hreflang="es" rel="alternate">Español</a>')}
 <h1>${t('Licencias de terceros', 'Third-party licences')}</h1>
 <p>${t('Continuum incluye piezas de software de otros autores. Sus licencias permiten usarlas y distribuirlas siempre que se acompañe este aviso. El resto del juego (código, diseño y arte) pertenece a su autor y no se ofrece bajo estas licencias.',
-    'Continuum includes software by other authors. Its licences allow us to use and distribute it as long as we include this notice. The rest of the game (code, design and artwork) belongs to its creator and is not offered under these licences.')}</p>
+    'Continuum includes software components by other authors. The licences for these components allow them to be used and distributed as long as this notice accompanies them. The rest of the game (code, design and artwork) belongs to its creator and is not offered under these licences.')}</p>
 <h2>${t('Componentes', 'Components')}</h2>
 <ul>
 <li><strong>jsQR 1.4.0</strong> — ${t('lector de códigos QR con la cámara', 'reads QR codes using the camera')}. © Cosmo Wolfe. <a href="https://github.com/cozmo/jsqr" rel="noopener noreferrer">github.com/cozmo/jsqr</a>. ${apacheTitle}.</li>

@@ -14,7 +14,9 @@
     if (!es || !en) return;
     const source = clean(es);
     phrases.set(source, en);
-    if (embed && source !== en && source.length >= 3) fragments.set(source, en);
+    // También se conservan los títulos idénticos: «Juan Carlos I» tiene
+    // prioridad sobre «Carlos I» al traducir una instrucción de colocación.
+    if (embed && source.length >= 3) fragments.set(source, en);
   }
 
   function indexCard(card, title, detail, label, hidden) {
@@ -111,7 +113,9 @@
         // «Francia» puede ser una carta o el nombre de quien juega. Buscar títulos
         // o fechas sólo en las plantillas que los contienen. Si hay también un
         // nombre, la propia plantilla traduce sólo la parte del catálogo.
-        if (context === 'catalog') return embedded(dateText(translated));
+        // Una fecha puede formar parte del título (la canción «20 de abril»
+        // o «Levantamiento del 2 de mayo»). Se traduce el título completo.
+        if (context === 'catalog') return embedded(translated);
         if (context === 'date') return dateText(translated);
         return translated;
       }
@@ -137,7 +141,11 @@
         if (s === 'Menos') translated = 'Fewer';
         if (s === 'Más aciertos') translated = 'More correct answers';
       }
-      if (s === 'cartas' && element.matches('.score em small') && element.parentElement.querySelector('strong')?.textContent === '1') translated = 'card';
+      if (s === 'cartas' && (
+        (element.matches('.score em small') && element.parentElement.querySelector('strong')?.textContent === '1') ||
+        (element.matches('.ranking-medallion > strong + span') && element.previousElementSibling.textContent === '1') ||
+        (element.matches('.ranking-personal span') && element.querySelector('b')?.textContent === '1')
+      )) translated = 'card';
       if (/^vueltas$/i.test(s) && element.matches('.final-stat small') && element.parentElement.querySelector('b')?.textContent === '1') translated = s === 'Vueltas' ? 'Round' : 'round';
       if (element.parentElement?.classList.contains('cal-weekdays')) {
         translated = { D:'S', L:'M', M:'T', X:'W', J:'T', V:'F', S:'S' }[s];
