@@ -11,6 +11,7 @@ const claves = (tabla, ids, nombre) =>
   assert.deepEqual(Object.keys(tabla).sort(), Array.from(ids, String).sort(), nombre);
 const textos = (id, ...valores) =>
   assert.ok(valores.every(s => typeof s === 'string' && s.trim()), `Falta texto en ${id}`);
+const tituloConPunto = titulo => /[.!?…]$/.test(titulo) ? titulo : titulo + '.';
 
 function comprobarCarta(carta, titulo, detalle, etiqueta) {
   const vista = idioma.cardView(carta);
@@ -19,6 +20,8 @@ function comprobarCarta(carta, titulo, detalle, etiqueta) {
   assert.equal(vista.title, titulo);
   assert.equal(idioma.t(carta.title).trim(), titulo, String(carta.id));
   assert.equal(idioma.t('Colocar antes de «' + carta.title + '»'), 'Place before ‘' + titulo + '’', String(carta.id));
+  assert.equal(idioma.t(carta.title + '. Toca para ver la explicación.'),
+    tituloConPunto(titulo) + ' Tap to see the explanation.', String(carta.id));
   assert.equal(vista.detail, detalle);
   assert.notEqual(detalle, carta.detail);
   assert.equal(idioma.t(carta.detail).trim(), detalle, String(carta.id));
@@ -46,8 +49,14 @@ try {
     for (const carta of cartas) {
       const [titulo, detalle, fecha, oculta] = tabla[carta.id];
       const vista = comprobarCarta(carta, titulo, detalle, fecha);
+      const pregunta = CT.axis(modo).cifra.pregunta;
+      assert.equal(idioma.t('Carta 1 de 3. ' + pregunta + ' ' + carta.title + '.'),
+        'Card 1 of 3. ' + tituloConPunto(titulo) + ' ' + idioma.t(pregunta), String(carta.id));
       textos(carta.id, vista.hidden);
       assert.doesNotMatch(vista.hidden, /\d/, `Cifra visible en el Atlas, carta ${carta.id}`);
+      // Ocultar un número dentro de una sigla (MP3, U2, HER2) o un modelo
+      // (F-14) no debe dejar un nombre a medias en la pista en inglés.
+      assert.doesNotMatch(vista.hidden, /\b[A-Z]+…|…[A-Z]|…-bit\b/, `Nombre cortado en el Atlas, carta ${carta.id}`);
       if (oculta != null) assert.equal(vista.hidden, oculta);
       const ficha = fichas.get(String(carta.id));
       assert.equal(ficha.querySelector('h3').textContent.trim(), titulo, String(carta.id));

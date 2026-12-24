@@ -1,5 +1,6 @@
 // Cambio en vivo en la interfaz real, incluidos los datos que la interfaz devuelve al juego.
 import assert from 'node:assert/strict';
+import { runInNewContext } from 'node:vm';
 import { arrancarJuego } from './lib/dom.mjs';
 import { read } from './lib/comun.mjs';
 
@@ -86,6 +87,8 @@ try {
   view.innerHTML = cifras.campo('lifespan', 'example') +
     '<p class="turn-name">0 aciertos</p><p class="score-copy"><b>Historia</b></p>' +
     '<p id="starter-dialog-title"><strong>Francia</strong></p>' +
+    '<span class="turn-duel-entry-copy"><b>Jugador 2, Francia, Jugador 3</b><b>tus amigos</b></span>' +
+    '<span class="seat-name">Explorador</span>' +
     '<p id="players"><input value="Jugador 2"></p>' +
     '<div class="table-seat empty"><small>Libre</small></div>' +
     '<article class="ranking-medallion"><strong>1</strong><span>cartas</span></article>' +
@@ -101,6 +104,10 @@ try {
   await next();
   assert.equal(el('.score-copy b').textContent, 'Historia');
   assert.equal(el('#starter-dialog-title strong').textContent, 'Francia');
+  assert.equal(el('.turn-duel-entry-copy b').textContent, 'Player 2, Francia, Player 3');
+  assert.equal(el('.turn-duel-entry-copy b:last-child').textContent, 'your friends');
+  assert.equal(el('.seat-name').textContent, 'Explorer');
+  assert.equal(language.t('Turno de Explorador, vuelta 1'), 'Explorer’s turn, round 1');
   assert.equal(el('.table-seat.empty small').textContent, 'Available');
   assert.equal(el('.ranking-medallion span').textContent, 'card');
   assert.equal(el('.ranking-personal span').textContent, '1 card');
@@ -157,6 +164,40 @@ try {
   assert.deepEqual([input.selectionStart, input.selectionEnd], [1, 3]);
   assert.equal(cifras.leer('lifespan', input.value), before);
   assert.equal(el('.card-content .year').textContent, '1,869 km');
+  // El texto compartido nombra primero al ganador. La cuadrícula de cada
+  // persona conserva sus jugadas y un alias que coincida con una carta.
+  const score = hits => ({ hits, sequence: [true, hits === 2] });
+  const match = { modeName: 'Historia', rival: { nombre: 'Francia', ...score(2) }, mio: score(1) };
+  assert.equal(CT.Duelo.marcador(match), 'Continuum duel · History\nFrancia won 2–1\nFrancia 🟩🟩\nMe 🟩⬜');
+  assert.match(CT.Duelo.Competicion.marcador({ ...match, temas: 1, porTema: 2 }), /Francia won 2–1/);
+  assert.match(CT.Duelo.marcador({ ...match, mio: score(2) }), /We drew 2–2/);
+  assert.match(CT.Duelo.marcador({ ...match, rival: score(1), mio: score(2) }), /I won 2–1/);
+  const tied = { aciertos: 1, jugadas: [{ respuesta: 1492, ms: 1000 }] };
+  assert.match(cifras.marcador({ mode: 'history', modeName: 'Historia', seed: 'test', total: 1,
+    rival: { ...tied, tiempo: 1000, nombre: 'Ana' }, mio: { ...tied, tiempo: 2000 } }),
+  /Ana won with the faster time \(1–1\)/);
+
+  // La página de descarga usa la preferencia del dispositivo, sin desviar
+  // invitaciones, la app nativa ni los accesos con parámetros de prueba.
+  const landing = (saved, params = {}, native = false) => {
+    let target;
+    const context = {
+      localStorage: { getItem: () => saved }, document: { documentElement: {} },
+      window: { Capacitor: { isNativePlatform: () => native } },
+      location: { hostname: 'continuumjuego.es', hash: '', search: '', ...params, replace: path => { target = path; } }
+    };
+    for (const [, file] of read('index.html').matchAll(/<script src="(js\/(?:idiomas\/language|arranque\/solo-app)\.js)"/g)) {
+      runInNewContext(read(file), context);
+    }
+    return target;
+  };
+  assert.equal(landing('en'), 'descargar.en.html');
+  assert.equal(landing('es'), 'descargar.html');
+  assert.equal(landing(null), 'descargar.html');
+  assert.equal(landing('en', { hash: '#room=ABCDEFGH' }), undefined);
+  assert.equal(landing('en', { search: '?v=123' }), undefined);
+  assert.equal(landing('en', {}, true), undefined);
+
   // El manifiesto de instalación sólo cambia de idioma y descripción.
   const manifest = JSON.parse(read('manifest.webmanifest'));
   const english = JSON.parse(read('manifest.en.webmanifest'));

@@ -7,6 +7,7 @@ window.ContinuumEnglish.messages.push(
   ['Apple no devolvió una identidad válida.', 'Apple didn’t return a valid identity.'],
   ['Acceso cancelado.', 'Sign-in cancelled.'],
   ['No se pudo acceder con Apple.', 'Couldn’t sign in with Apple.'],
+  ['Sin conexión con Apple.', 'Couldn’t connect to Apple.'],
   ['¿Cancelar esta invitación? No contará como derrota.', 'Cancel this invitation? It won’t count as a loss.'],
   ['¿Rechazar este reto? Se cerrará el duelo y a quien te retó le saldrá cancelado.', 'Decline this challenge? The duel will close and will appear as cancelled for the challenger.'],
   ['¿Rendirte? Tu rival ganará esta partida. Se conservará en el historial.', 'Resign? Your opponent will win this game. It will stay in your history.'],

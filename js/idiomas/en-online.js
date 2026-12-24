@@ -5,22 +5,28 @@
   const cards = n => n + (n === '1' ? ' card' : ' cards');
   const drawCount = n => n ? ' · ' + n + (n === '1' ? ' draw' : ' draws') : '';
   const number = n => window.ContinuumLanguage?.numbers?.number(n) ?? n;
-  const tournament = deck => deck.replace(/^Competición · (\d+) temas$/, 'Tournament · $1 topics');
+  const topics = (n, random = false) => n + (random ? ' random' : '') + (n === '1' ? ' topic' : ' topics');
+  const tournament = deck => deck.replace(/^Competición · (\d+) temas$/, (_, n) => 'Tournament · ' + topics(n));
 
   // Mantener los alias intactos, salvo las etiquetas que añade el juego.
   const player = name => {
     const seat = name.match(/^Jugador (\d+)$/);
     if (seat) return 'Player ' + seat[1];
-    if (/^(Tú|Alguien|Jugador|Tu rival|tu rival|tu amigo|tus amigos|Rival pendiente|otro participante|el siguiente jugador|esta persona|quien retaba)$/.test(name)) return part(name);
+    if (/^(Tú|Alguien|Jugador|Explorador|Tu rival|tu rival|tu amigo|tus amigos|Rival pendiente|otro participante|el siguiente jugador|esta persona|quien retaba)$/.test(name)) return part(name);
     return name.replace(/ \(tú\)(?=, |$)/g, ' (you)');
   };
+  const players = names => names.split(', ').map(player).join(', ').replace(/, ([^,]+)$/, ' and $1');
+  const friend = name => name === 'tu amigo' || name === 'Tu amigo';
   const seats = names => names.split(' · ').map(row =>
     row.replace(/^(.+) (\d+)( cartas?)?$/, (_, name, score, unit) => player(name) + ': ' + score + (unit || ''))
   ).join(' · ');
 
   const duelLabel = label => {
     const quick = label.match(/^(.+), (Grandes colecciones|Retos rápidos), (.+)$/);
-    if (quick) return player(quick[1]) + ', ' + part(quick[2]) + ', ' + window.ContinuumLanguage.t(quick[3]);
+    if (quick) {
+      const rivals = friend(quick[1]) ? 'Your friend' : quick[1] === 'tus amigos' ? 'Your friends' : players(quick[1]);
+      return rivals + ', ' + part(quick[2]) + ', ' + window.ContinuumLanguage.t(quick[3]);
+    }
     return label.replace(/^(.+?), (.+)$/, (_, name, deck) => player(name) + ', ' + window.ContinuumLanguage.t(deck));
   };
 
@@ -179,7 +185,7 @@
     [/^(\d+) s por carta\.$/, '$1 s per card.'],
     [/^(\d+) por persona \(lo elegiste al crear la partida\)\.$/, '$1 per player (your choice when you set up the game).'],
     [/^(sin tiempo|\d+ s por carta|Pulso y Fantasma|Pulso|Fantasma|sin poderes) \(lo elegiste al crear la partida\)\.$/, (_, setting) => part(setting) + ' (your choice when you set up the game).'],
-    [/^Ya has respondido\. Esperando a (.+)\.$/, (_, name) => 'You’ve already answered. Waiting for ' + player(name) + '.'],
+    [/^Ya has respondido\. Esperando a (.+)\.$/, (_, names) => 'You’ve already answered. Waiting for ' + players(names) + '.'],
     [/^(.+) se ha acercado más y empieza\.$/, (_, name) => player(name) + ' came closest and goes first.'],
 
     // Public tables and tournaments
@@ -222,12 +228,12 @@
     [/^Mesa pública · hasta (\d+) jugadores$/, 'Public table · up to $1 players'],
     [/^Partida con conexión: cada uno juega desde su móvil, con (\d+) cartas? inicial(?:es)? y (?:con (\d+) s por turno|sin límite de tiempo por turno)\.$/, (_, count, time) => 'Play online on separate phones. Each player starts with ' + cards(count) + (time ? ' and has ' + time + ' seconds per turn.' : '. There’s no time limit per turn.')],
     [/^con (\d+) s por turno$/, 'with $1 s per turn'],
-    [/^(\d+) temas al azar de las Grandes colecciones, (\d+) cartas por persona\. (Ganar un tema suma un punto\..+)$/, (_, topics, count, scoring) => topics + ' random topics from Collections, ' + cards(count) + ' per player. ' + part(scoring)],
+    [/^(\d+) temas al azar de las Grandes colecciones, (\d+) cartas por persona\. (Ganar un tema suma un punto\..+)$/, (_, n, count, scoring) => topics(n, true) + ' from Collections, ' + cards(count) + ' per player. ' + part(scoring)],
     [/^(\d+) cartas por persona en cada tema\. (Ganar un tema suma un punto\..+)$/, (_, count, scoring) => cards(count) + ' per player in each topic. ' + part(scoring)],
     [/^(\d+) cartas? por persona\. (Ganar un tema suma un punto\..+)$/, (_, count, scoring) => cards(count) + ' per player. ' + part(scoring)],
-    [/^(\d+) temas? al azar(,?)$/, (_, n, comma) => n + (n === '1' ? ' random topic' : ' random topics') + comma],
-    [/^Competición: (\d+) temas · (\d+) cartas? por persona\.$/, (_, topics, count) => 'Tournament · ' + topics + ' topics · ' + cards(count) + ' per player.'],
-    [/^Competición · (\d+) temas$/, 'Tournament · $1 topics'],
+    [/^(\d+) temas? al azar(,?)$/, (_, n, comma) => topics(n, true) + comma],
+    [/^Competición: (\d+) temas · (\d+) cartas? por persona\.$/, (_, n, count) => 'Tournament · ' + topics(n) + ' · ' + cards(count) + ' per player.'],
+    [/^Competición · (\d+) temas$/, tournament],
     [/^Competición · tema (\d+) de (\d+) · Vuelta (\d+) · Turno (\d+) de (\d+)$/, 'Tournament · topic $1 of $2 · Round $3 · Turn $4 of $5'],
     [/^Competición · tema (\d+) de (\d+)$/, 'Tournament · topic $1 of $2'],
     [/^Competición · tema (\d+)$/, 'Tournament · topic $1'],
@@ -281,11 +287,8 @@
     [/^Vuelta (\d+) · Turno (\d+) de (\d+)$/, 'Round $1 · Turn $2 of $3'],
     [/^(\d+) en mano$/, '$1 in hand'],
     [/^(\d+) cartas?$/, (_, n) => cards(n)],
-    [/^(.+)\. Toca para ver la lámina y los datos\.$/, '$1. Tap to see the artwork and facts.', 'catalog'],
-    [/^(.+)\. Toca para ver la explicación\.$/, '$1. Tap to see the explanation.', 'catalog'],
     [/^(.+) está pensando dónde colocar su carta…$/, (_, name) => player(name) + ' is deciding where to place their card…'],
     [/^Hueco (\d+) de (\d+) elegido\. Confirma o elige otro\.$/, 'Space $1 of $2 selected. Confirm or choose another.'],
-    [/^Elegida la carta (.+)\. Ahora elige un hueco\.$/, 'Card selected: $1. Now choose a space.', 'catalog'],
     [/^Se acabó el tiempo de (.+)$/, (_, name) => player(name) + ' ran out of time'],
     [/^(.+) descarta la carta y roba una nueva\.$/, (_, name) => player(name) + ' discards the card and draws a new one.'],
     [/^(¡Bien colocado!|No encaja ahí) · (.+)$/, (_, label, name) => part(label) + ' · ' + player(name)],
@@ -311,9 +314,9 @@
     ['una carta', 'a card'],
     ['Empate: los dos la habéis colocado bien, así que no cambia ninguna mano. La carta se queda en la línea.', 'It’s a draw! Both players placed the card correctly, so neither hand changes. The card stays on the line.'],
     ['Solo acierta', 'The only player to get it right was'],
-    ['se lleva', 'takes'],
-    ['. La carta se queda en la línea.', '. The card stays on the line.'],
-    ['se lleva una carta. La carta se queda en la línea.', 'takes a card. The card stays on the line.'],
+    ['se lleva', 'receives the challenger’s card'],
+    ['. La carta se queda en la línea.', '. The Showdown card stays on the line.'],
+    ['se lleva una carta. La carta se queda en la línea.', 'receives a card from the challenger. The Showdown card stays on the line.'],
     ['se defiende y coloca la carta en la línea.', 'defends successfully and places the card on the line.'],
     ['no roba: el mazo y el descarte están agotados', 'doesn’t draw a card because the deck and discard pile are both empty'],
     ['roba una por fallar el reto', 'draws a card for losing the challenge'],
@@ -380,7 +383,7 @@
     [/^Quedan? (\d+) cartas? por repartir\. La partida continúa cuando termine el reparto\.$/, (_, count) => cards(count) + ' left to deal. The game will resume once all the cards have been dealt.'],
     [/^Respuestas guardadas: (\d+) de (\d+)\.$/, 'Answers saved: $1 of $2.'],
     [/^Esperando a (.+)\. Las cifras se revelan cuando todos hayan respondido\.$/, (_, names) =>
-      'Waiting for ' + names.split(', ').map(player).join(', ') + '. The guesses will be revealed when everyone has answered.'],
+      'Waiting for ' + players(names) + '. The guesses will be revealed when everyone has answered.'],
     [/^Solo juegan (.+): terminaron la misma vuelta sin cartas\.$/, (_, names) => 'Only ' + names.replace(/, ([^,]+)$/, ' and $1') + ' will play. They finished the same round with no cards left.'],
     [/^(.+) y (.+) ganan( el tema)?$/, (_, others, last, topic) => player(others) + ' and ' + player(last) + (topic ? ' win the topic' : ' win')],
     [/^(.+) gana( el tema)?$/, (_, name, topic) => player(name) + (topic ? ' wins the topic' : ' wins')],
@@ -473,6 +476,7 @@
     ['Antes de empezar, todos tienen que responder al minijuego de quién empieza', 'Before the game starts, everyone must make a guess to decide who goes first'],
     ['Esa plaza ya está ocupada por alguien conectado', 'A connected player is already in that seat'],
     ['Este navegador no admite conexiones directas entre móviles', 'This browser doesn’t support direct connections between phones'],
+    ['WEBRTC_UNAVAILABLE', 'This browser doesn’t support direct connections between phones.'],
     ['No se ha entendido la acción', 'Action not recognised'],
     ['Pega primero el código que te han compartido', 'First paste the code you were sent'],
     ['Ese código no es válido. Pídelo otra vez.', 'That code is invalid. Ask for it again.'],
@@ -515,9 +519,9 @@
     ['Escribe tu nombre antes de buscar', 'Enter your name before searching'],
     ['Escribe tu nombre antes de escanear', 'Enter your name before scanning'],
     [/^Si escaneas una invitación de la sala ([A-Z0-9]{8}), volverás a tu plaza con tus cartas\.$/, 'Scan an invitation to room $1 to return to your seat with your cards.'],
-    [/^Código de la sala de (.+)$/, (_, host) => host === 'quien la ha creado' ? 'Host’s room code' : 'Room code for ' + host],
+    [/^Código de la sala de (.+)$/, (_, host) => host === 'quien la ha creado' ? 'Host’s room code' : 'Room code for ' + player(host)],
     [/^· (.+) · otra versión del juego$/, '· $1 · different game version', 'catalog'],
-    [/^Conectando con (.+)…$/, 'Connecting to $1…'],
+    [/^Conectando con (.+)…$/, (_, host) => 'Connecting to ' + player(host) + '…'],
 
     // Offline codes, camera and reconnection
     ['Enséñalo al otro móvil, en código QR', 'QR code for the other phone to scan'],
@@ -574,7 +578,7 @@
     [/^(.+) se ha desconectado: conserva su plaza y sus turnos se saltan\. Invítale otra vez desde el menú ⋯\.$/, (_, name) => player(name) + ' has disconnected. They’ll keep their seat but their turns will be skipped. Invite them again from the ⋯ menu.'],
     [/^(.+) se ha desconectado y sale de la partida$/, (_, name) => player(name) + ' has disconnected and left the game'],
     [/^(.+) ha vuelto a su plaza$/, (_, name) => player(name) + ' has returned to their seat'],
-    [/^Invitar a alguien · para que vuelva (.+)$/, (_, name) => 'Invite someone · Let ' + player(name) + ' rejoin'],
+    [/^Invitar a alguien · para que vuelva (.+)$/, (_, names) => 'Invite someone · Let ' + players(names) + ' rejoin'],
 
     // Numbers and duel moves
     ['Fuera', 'Wide of the mark'],
@@ -596,7 +600,7 @@
     ['aciertos', 'correct'],
     ['Vista previa · sin confirmar', 'Preview · unconfirmed'],
     ['La carta está en la línea como vista previa.', 'You’re previewing the card on the line.'],
-    ['Mesa de cartas, desplaza para ver más', 'Card table, scroll to see more'],
+    ['Mesa de cartas, desplaza para ver más', 'Card table. Scroll to see more.'],
     ['Enviar cifra', 'Submit number'],
     ['Escribir la cifra', 'Enter the number'],
     ['Duelo por turnos', 'Turn-based duel'],
@@ -779,8 +783,9 @@
     ['Rechazaste el reto', 'You declined the challenge'],
     ['Cancelado: rechazó tu reto', 'Cancelled because your challenge was declined'],
     ['Esperando a que tu amigo abra el enlace', 'Waiting for your friend to open the link'],
+    [/^(Tu turno|Te han retado|Esperando al rival|Invitaciones enviadas|Historial) \((\d+)\)$/, (_, title, count) => part(title) + ' (' + count + ')'],
     [/^Archivados \((\d+)\)$/, 'Archived ($1)'],
-    [/^Favorito: (.+)$/, 'Favourite: $1'],
+    [/^Favorito: (.+)$/, (_, name) => 'Favourite: ' + player(name)],
     [/^Tú (\d+) victorias, (.+) (\d+)$/, (_, wins, name, losses) => 'You have ' + wins + (wins === '1' ? ' win. ' : ' wins. ') + player(name) + ' has ' + losses + (losses === '1' ? ' win.' : ' wins.')],
     // Los resultados con «acierto(s)» se traducen en en-challenges.
     [/^Tú · (?!\d+ aciertos?\.$)(.+)$/, (_, name) => 'You · ' + player(name)],
@@ -823,7 +828,7 @@
     ['habitantes', 'people'],
     ['hablantes', 'speakers'],
     [/^a (\d+) segundos por carta$/, '$1 seconds per card'],
-    [/^Turno de ([^·]{1,56})$/, (_, name) => player(name) + '’s turn'],
+    [/^Turno de ([^·]{1,56})$/, (_, name) => name === 'Tú' ? 'Your turn' : (friend(name) ? 'Your friend' : player(name)) + '’s turn'],
     [/^Esperando a (?!que )(.{1,32})([.…])$/, (_, name, end) => 'Waiting for ' + player(name) + end],
     [/^(.+) · tú · desconectado$/, (_, name) => player(name) + ' · you · disconnected'],
     [/^(.+) · tú$/, (_, name) => player(name) + ' · you'],

@@ -8,10 +8,11 @@
   const originals = new WeakMap();
   const labels = ['aria-label', 'aria-description', 'aria-valuetext', 'title', 'alt', 'placeholder', 'label'];
   const skip = 'script,style,noscript,code,pre,[translate="no"],[contenteditable="true"]';
+  const defaultName = /^(?:Jugador \d+|Explorador|Rival por invitar|Rival pendiente|Tu rival|Tú|Sin nombre|tu amigo|tus amigos)$/;
   const player = [
     '.ranking-name', '.ranking-medallion > b', '.starter-winner-banner h2',
     '#starter-dialog-title strong', '.recent-player-name', '.pulse-target b', '.pulse-banner b',
-    '.seat-name', '.manage-player b', '.manage-player-copy strong', '.turn-duel-entry-copy > b',
+    '.seat-name', '.manage-player b', '.manage-player-copy strong',
     '.turn-duel-rival b', '.final-results tbody th', '.player-name', '.account-alias', '.blocked-row > span',
     '.tournament-score > li > strong', '[data-local-action="nearby-join"] b', '#person-title',
     '.pulse-duel-row b', '#local-name-host + p.hint b', '.quick-group-ranking li > b', '.atlas-identidad h2',
@@ -82,9 +83,13 @@
       if (last?.shown === value) return;
       if (attribute === 'href') {
         if (legal.test(original)) shown = original.replace('.html', '.en.html');
+      } else if (!attribute && element.tagName === 'B' && element.parentElement?.classList.contains('turn-duel-entry-copy')) {
+        // Una lista puede mezclar plazas automáticas y apodos como «Francia».
+        // No pasar la lista completa por el traductor de títulos de carta.
+        shown = original.split(', ').map(name => defaultName.test(name.trim()) ? language.t(name) : name).join(', ');
       } else {
         if (!original.trim()) return;
-        if (!attribute && !/^(Jugador \d+|Rival por invitar|Rival pendiente|Tu rival|Tú|Sin nombre)$/.test(original) && (
+        if (!attribute && !defaultName.test(original.trim()) && (
             element.matches(player) || element.matches('.quick-score-copy > b') ||
             (element.matches('.turn-name') && !/^(?:Tu turno|Turno de .+|\d+ aciertos?)$/.test(original)) ||
             (element.matches('.score-copy > b,.starter-order-name') && !/ · (?:tú|desconectado)$/.test(original)) ||

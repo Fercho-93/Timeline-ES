@@ -6,7 +6,7 @@
   const translate = text => window.ContinuumLanguage?.t?.(text) ?? text;
   const playerName = name => {
     const alias = name.replace(/ \(tú\)$/, '');
-    const shown = /^(?:Jugador(?: \d+)?|Tu rival|tu rival)$/.test(alias) ? translate(alias) : alias;
+    const shown = /^(?:Jugador(?: \d+)?|Explorador|Tu rival|tu rival|tu amigo|tus amigos)$/.test(alias) ? translate(alias) : alias;
     return alias === name ? shown : shown + ' (you)';
   };
   const playerList = (names, separator = ', ') => names.split(separator).map(playerName).join(separator);
@@ -20,8 +20,10 @@
   const lifeCount = n => n + (n === '1' ? ' life' : ' lives');
   const remaining = (lives, hint) =>
     (lives ? ' You have ' + lifeCount(lives) + ' left.' : '') +
-    (hint ? ' When you continue, the card moves to the right place as a guide.' : '');
-  const numberPrompt = text => text.replace(/^(¿[^?]+\?) (.+)$/, (_, question, title) => translate(question) + ' ' + title);
+    (hint ? ' When you continue, the card will move to the right place for reference.' : '');
+  // El catálogo inserta el título después. Su puntuación puede cambiar al traducirlo.
+  const endTitle = title => /[.!?…]$/.test(translate(title)) ? title : title + '.';
+  const numberPrompt = text => text.replace(/^(¿[^?]+\?) (.+)$/, (_, question, title) => endTitle(title) + ' ' + translate(question));
   const directions = {
     'antes a después': 'From earliest to latest.',
     'más antiguo a más reciente': 'From oldest to most recent.',
@@ -191,7 +193,7 @@
     [/^Orden de juego: (.+)$/, (_, names) => 'Turn order: ' + playerList(names, ' → ')],
     ['Se necesitan al menos 2 jugadores', 'You need at least 2 players'],
     ['Adivinar', 'Guess'],
-    ['Quien más se acerque abre la partida', 'The closest guess goes first'],
+    ['Quien más se acerque abre la partida', 'The player with the closest guess goes first'],
     ['Escribe una cifra válida', 'Enter a valid number'],
     [/^(.+) se ha acercado más y empieza la partida\. Orden de juego: (.+)\.$/, (_, name, names) => playerName(name) + ' came closest and goes first. Turn order: ' + playerList(names) + '.'],
     ['Empezar la partida', 'Start game'],
@@ -235,11 +237,12 @@
     ['Pulso ·', 'Showdown ·'],
     ['reta a', 'challenges'],
     ['· te toca defender', '· your turn to defend'],
-    [/^Elegida la carta (.+)\. Ahora elige un hueco\.$/, 'You selected $1. Now choose a space.', 'catalog'],
+    [/^Elegida la carta (.+)\. Ahora elige un hueco\.$/, (_, title) => 'You selected ' + endTitle(title) + ' Now choose a space.', 'catalog'],
     ['Valor y explicación ocultos durante esta jugada.', 'The value and explanation are hidden for this move.'],
     ['Valor oculto', 'Hidden value'],
-    [/^(.+)\. Valor oculto\.$/, '$1. Hidden value.', 'catalog'],
-    [/^(.+)\. Toca para ver la lámina y los datos\.$/, '$1. Tap to see the artwork and details.', 'catalog'],
+    [/^(.+)\. Valor oculto\.$/, (_, title) => endTitle(title) + ' Hidden value.', 'catalog'],
+    [/^(.+)\. Toca para ver la lámina y los datos\.$/, (_, title) => endTitle(title) + ' Tap to see the artwork and details.', 'catalog'],
+    [/^(.+)\. Toca para ver la explicación\.$/, (_, title) => endTitle(title) + ' Tap to see the explanation.', 'catalog'],
     ['Aquí iba la carta que acabas de fallar', 'This is where the card you just misplaced belongs'],
     ['Aquí', 'Here'],
     ['Vista previa · sin confirmar', 'Preview · unconfirmed'],
@@ -282,8 +285,8 @@
     ['Empate: los dos la habéis colocado bien, así que no cambia ninguna mano. La carta se queda en la línea.',
       'It’s a draw! Both players placed the card correctly, so neither hand changes. The card stays on the line.'],
     ['Solo acierta', 'The only player to get it right was'],
-    ['se lleva su', 'takes their'],
-    ['. La carta se queda en la línea.', '. The card stays on the line.'],
+    ['se lleva su', 'receives the challenger’s card'],
+    ['. La carta se queda en la línea.', '. The Showdown card stays on the line.'],
     ['se defiende y coloca la carta en la línea.', 'defends successfully and places the card on the line.'],
     ['no roba: el mazo y el descarte están agotados.', 'doesn’t draw a card because the deck and discard pile are both empty.'],
     ['roba una por fallar el reto.', 'draws a card for losing the challenge.'],
@@ -593,9 +596,9 @@
     ['Toca el hueco donde quieres colocar la carta, o mantén pulsada la carta y arrástrala hasta él',
       'Tap the space where you want the card to go, or press and hold the card and drag it there'],
     [/^Por tu acierto, el tablero se complica: entra 1 carta bien colocada \((.+)\)\. No suma aciertos\.$/,
-      'You got it right, so the board gets harder. One extra card ($1) goes in the right place. It doesn’t count towards your score.', 'catalog'],
+      'You got it right! To make the next move harder, the game has placed an extra card ($1) on the line. It doesn’t count towards your score.', 'catalog'],
     [/^Por tu acierto, el tablero se complica: entran (\d+) cartas bien colocadas \((.+)\)\. No suman aciertos\.$/,
-      'You got it right, so the board gets harder. $1 extra cards ($2) go in the right places. They don’t count towards your score.', 'catalog'],
+      'You got it right! To make the next move harder, the game has placed $1 extra cards ($2) on the line. They don’t count towards your score.', 'catalog'],
     ['¡Bien colocado!:', 'Correctly placed:'],
     ['Carta cerrada', 'Card closed'],
     ['Carta cerrada:', 'Card closed:'],
@@ -606,7 +609,7 @@
       (_, lives, hint) => 'Time ran out before you placed the card, so it doesn’t count.' + remaining(lives, hint)],
     ['Fallo: esa carta no suma.', 'Incorrect. This card doesn’t count.'],
     ['Fallo: esa carta no suma. Al continuar, la carta pasa a su lugar correcto como referencia.',
-      'Incorrect. This card doesn’t count. When you continue, the card moves to the right place as a guide.'],
+      'Incorrect. This card doesn’t count. When you continue, the card will move to the right place for reference.'],
     [/^Fallo: te quedan (\d+) vidas?\.( Al continuar, la carta pasa a su lugar correcto como referencia\.)?$/,
       (_, lives, hint) => 'Incorrect.' + remaining(lives, hint)],
     ['Al continuar, la carta pasa a su lugar correcto como referencia.', 'When you continue, the card will move to the right place for reference.'],
@@ -666,11 +669,11 @@
 
     // Duelo de cifras.
     ['Tiempo restante para esta carta', 'Time left for this card'],
-    [/^aciertos de (.+)$/, (_, name) => 'correct answers by ' + rivalName(name)],
+    [/^aciertos de (.+)$/, (_, name) => rivalName(name) + '’s score'],
     ['quien te reta', 'your challenger'],
     [/^Carta (\d+) de (\d+)\. (¿.+)\. Tienes (\d+) segundos\.$/,
-      (_, index, total, prompt, seconds) => 'Card ' + index + ' of ' + total + '. ' + numberPrompt(prompt) + '. You have ' + seconds + ' seconds.', 'catalog'],
-    [/^Carta (\d+) de (\d+)\. (¿.+)\.$/, (_, index, total, prompt) => 'Card ' + index + ' of ' + total + '. ' + numberPrompt(prompt) + '.', 'catalog'],
+      (_, index, total, prompt, seconds) => 'Card ' + index + ' of ' + total + '. ' + numberPrompt(prompt) + ' You have ' + seconds + ' seconds.', 'catalog'],
+    [/^Carta (\d+) de (\d+)\. (¿.+)\.$/, (_, index, total, prompt) => 'Card ' + index + ' of ' + total + '. ' + numberPrompt(prompt), 'catalog'],
     ['Duelo de cifras', 'Numbers duel'],
     ['por responder', 'left to answer'],
     ['Responder', 'Answer'],
@@ -711,7 +714,7 @@
     [/^(.{1,40}): aciertos en (\d+) de (\d+)$/, (_, name, hits, total) => rivalName(name, true) + ': ' + hits + ' of ' + total + ' correct'],
 
     // Duelos y torneos por enlace.
-    [/^(\d+) cartas de (.+): os turnáis, (\d+) para cada uno\.$/, '$1 cards from $2. Take turns playing $3 cards each.', 'catalog'],
+    [/^(\d+) cartas de (.+): os turnáis, (\d+) para cada uno\.$/, '$1 cards from $2. You each get $3 cards. Take turns playing one card at a time.', 'catalog'],
     [/^(\d+) cartas de (.+), una detrás de otra\.$/, '$1 cards from $2, one after another.', 'catalog'],
     ['En cada una escribes el número.', 'Enter a number for each card.'],
     [/^En cada una escribes el número\. (.+)$/, (_, question) => 'Enter a number for each card. ' + translate(question)],
@@ -963,7 +966,7 @@
     [/^(.+) · Ronda · (Fácil|Normal|Difícil|Experto)$/, (_, deck, level) => deck + ' · Round · ' + translate(level), 'catalog'],
     [/^(.+) · Maratón · (Fácil|Normal|Difícil|Experto)$/, (_, deck, level) => deck + ' · Marathon · ' + translate(level), 'catalog'],
     ['la marca de quien te reta', 'your challenger’s score'],
-    ['aciertos de quien te reta', 'correct answers by your challenger'],
+    ['aciertos de quien te reta', 'your challenger’s score'],
     ['Alguien te reta', 'Someone challenges you'],
     ['Duelo · contra quien te reta', 'Duel · against your challenger'],
     ['contra quien te reta', 'against your challenger']

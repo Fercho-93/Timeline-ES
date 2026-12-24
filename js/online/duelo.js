@@ -609,9 +609,13 @@
     return `${who} in Continuum · ${title}\n${score}\n${enlace(payload)}`;
   }
   function scoreEn(title, name, mine, theirs, theirGrid, myGrid, result = mine - theirs) {
-    const outcome = result > 0 ? "I won" : result < 0 ? `${name || "The challenger"} won` : "It’s a draw";
-    const tieBreak = result && mine === theirs ? " (faster time)" : "";
-    return `${title}\n${outcome}${tieBreak}: ${mine}–${theirs}\n${name || "Challenger"} ${theirGrid}\nMe ${myGrid}`;
+    // En «Alex won 2–1» va primero la puntuación de quien ganó.
+    const winner = result > 0 ? "I" : name || "The challenger";
+    const score = result < 0 ? `${theirs}–${mine}` : `${mine}–${theirs}`;
+    const outcome = !result ? `We drew ${score}` : mine === theirs
+      ? `${winner} won with the faster time (${score})`
+      : `${winner} won ${score}`;
+    return `${title}\n${outcome}\n${name || "Challenger"} ${theirGrid}\nMe ${myGrid}`;
   }
   function invitacion({ modeName, nombre, hits, total, payload, ms = MS }) {
     if (shareInEnglish()) return invitationEn(nombre, window.ContinuumLanguage.t(modeName), hits, total, ms, payload);
