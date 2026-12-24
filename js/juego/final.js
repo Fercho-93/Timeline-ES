@@ -77,7 +77,10 @@
   }
   function results(mode, final, answers, name) {
     const ranked = rank(final, answers);
-    return `<section class="panel final-results"${CT.mode(mode).axis === 'time' ? ' data-final-year' : ''}><h2>Valor real: ${value(mode, final.target)}</h2><table><thead><tr><th>Finalista</th><th>Respuesta</th><th>Diferencia</th></tr></thead><tbody>${ranked.rows.map(row => `<tr${ranked.winners.includes(row.uid) ? ' class="final-best"' : ''}><th>${CT.escapeHtml(name(row.uid))}</th><td>${value(mode, row.answer)}</td><td>${value(mode, row.distance)}</td></tr>`).join('')}</tbody></table><p>${ranked.winners.length === 1 ? `${CT.escapeHtml(name(ranked.winners[0]))} gana la final.` : `Empate: ${ranked.winners.map(uid => CT.escapeHtml(name(uid))).join(', ')} pasan a otra carta.`}</p></section>`;
+    const winners = ranked.winners.map(uid => name(uid));
+    const namesAttr = winners.length > 1 && winners.some(alias => /,\s/.test(alias))
+      ? ` data-i18n-names="${CT.escapeHtml(JSON.stringify(winners))}"` : '';
+    return `<section class="panel final-results"${CT.mode(mode).axis === 'time' ? ' data-final-year' : ''}><h2>Valor real: ${value(mode, final.target)}</h2><table><thead><tr><th>Finalista</th><th>Respuesta</th><th>Diferencia</th></tr></thead><tbody>${ranked.rows.map(row => `<tr${ranked.winners.includes(row.uid) ? ' class="final-best"' : ''}><th>${CT.escapeHtml(name(row.uid))}</th><td>${value(mode, row.answer)}</td><td>${value(mode, row.distance)}</td></tr>`).join('')}</tbody></table><p${namesAttr}>${winners.length === 1 ? `${CT.escapeHtml(winners[0])} gana la final.` : `Empate: ${winners.map(CT.escapeHtml).join(', ')} pasan a otra carta.`}</p></section>`;
   }
   // La frase bajo «X gana» al terminar, igual en un solo móvil, en la sala online y por Wi-Fi.
   // `quedan` es cuánta gente sigue en la mesa: si los demás se marcharon, no ganó por cartas.

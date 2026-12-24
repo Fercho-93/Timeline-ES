@@ -11,17 +11,19 @@
   const defaultName = /^(?:Jugador(?: \d+)?|Explorador|Rival por invitar|Rival pendiente|Tu rival|Tú|Sin nombre|tu amigo|tus amigos)$/;
   // En estos rótulos siempre se muestra el apodo. Si coincide con «Tú»
   // sigue siendo un nombre, no una referencia a quien usa el móvil.
-  const profileName = '.ranking-name,.ranking-medallion > b,#person-title,.blocked-row > span,.pulse-gift > b:first-of-type';
-  const player = [
+  const profileName = [
+    '.ranking-name', '.ranking-medallion > b', '#person-title', '.blocked-row > span', '.pulse-gift > b:first-of-type',
     '.starter-winner-banner h2',
     '#starter-dialog-title strong', '.recent-player-name', '.pulse-target b', '.pulse-banner b',
-    '.seat-name', '.manage-player b', '.manage-player-copy strong',
-    '.turn-duel-rival b', '.final-results tbody th', '.player-name', '.account-alias',
-    '.tournament-score > li > strong', '[data-local-action="nearby-join"] b',
-    '.pulse-duel-row b', '#local-name-host + p.hint b', '.quick-group-ranking li > b', '.atlas-identidad h2',
-    '.duel-group-ranking li > b', '.duel-standings-who > b', '.starter-result strong', '.turn-change-card p strong',
-    '.duel-grid > div > b',
-    '.public-seat:not(.is-empty) .public-seat-copy > b', '.pulse-outcome b:nth-of-type(-n+2)'
+    '.seat-name', '.manage-player b', '.manage-player-copy strong:not([data-i18n-pending])',
+    '.turn-duel-rival b', '.final-results tbody th', '.player-name', '.tournament-score > li > strong',
+    '.pulse-duel-row b', '#local-name-host + p.hint b', '.duel-standings-who > b',
+    '.starter-result strong', '.turn-change-card p strong', '.table-seat.occupied:not(.is-you) > strong',
+    'ul.quick-group-ranking li > b', '.pulse-outcome b:nth-of-type(-n+2)'
+  ].join(',');
+  const player = [
+    '.account-alias', '[data-local-action="nearby-join"] b', '.atlas-identidad h2',
+    '.duel-grid > div > b', '.public-seat:not(.is-empty) .public-seat-copy > b'
   ].join(',');
   const legal = /^(?:(?:https:\/\/continuumjuego\.es\/)|\.\/)?(privacidad|terminos|aviso-legal|soporte|borrar-cuenta|licencias)\.html(?=[#?]|$)/;
 
@@ -90,8 +92,11 @@
       } else if (!attribute && element.tagName === 'B' && element.parentElement?.classList.contains('turn-duel-entry-copy')) {
         // Una lista puede mezclar plazas automáticas y apodos como «Francia».
         // No pasar la lista completa por el traductor de títulos de carta.
-        shown = element.closest('.turn-duel-row-retado') ? language.playerName(original)
-          : original.split(', ').map(name => name !== 'Tú' && defaultName.test(name.trim()) ? language.t(name) : name).join(', ');
+        const score = originalText(element.parentElement.querySelector('.turn-duel-entry-score'));
+        const named = element.closest('.turn-duel-row-retado,.turn-duel-row-su-turno');
+        shown = original.split(', ').map(name => named || score?.includes(' · ' + name + ' ')
+          ? language.playerName(name)
+          : name !== 'Tú' && defaultName.test(name.trim()) ? language.t(name) : name).join(', ');
       } else {
         if (!original.trim()) return;
         if (!attribute && element.matches('.duel-grid > div:first-child > b')) {
@@ -99,13 +104,17 @@
         } else if (!attribute && element.tagName === 'P' && element.querySelector('[data-action="unblock-duel-rival"]')) {
           shown = original.replace(original.trim(), () => language.playerName(original.trim()));
         } else if (!attribute && element.id === 'person-title' && original === 'esta persona') shown = 'This player';
-        else if (!attribute && element.matches(profileName)) shown = language.playerName(original);
-        else if (!attribute && original === 'Tú' && element.matches('.quick-scores[data-n]:not([data-n="1"]) .quick-score-copy > b,.atlas-identidad h2')) shown = original;
+        else if (!attribute && element.matches('.duel-group-ranking li:not(.is-you) > b,ol.quick-group-ranking li:not(.is-you) > b')) shown = language.groupName(original);
+        else if (!attribute && (element.matches(profileName) ||
+            (element.matches('.score-copy > b,.starter-order-name') && !/ · (?:tú|desconectado)$/.test(original)) ||
+            (element.matches('.pass-card h2') && node.previousSibling?.nodeName === 'BR') ||
+            (element.matches('.public-answered > b') && !element.previousSibling && !original.endsWith(' (tú)')))) {
+          shown = language.playerName(original);
+        }
+        else if (!attribute && original === 'Tú' && element.matches('.quick-scores[data-n]:not([data-n="1"]) .quick-score-copy > b,.atlas-identidad h2,.turn-name,.public-seat-copy > b')) shown = original;
         else if (!attribute && !defaultName.test(original.trim()) && (
             element.matches(player) || element.matches('.quick-score-copy > b') ||
-            (element.matches('.turn-name') && !/^(?:Tu turno|Turno de .+|\d+ aciertos?)$/.test(original)) ||
-            (element.matches('.score-copy > b,.starter-order-name') && !/ · (?:tú|desconectado)$/.test(original)) ||
-            (element.matches('.pass-card h2') && node.previousSibling?.nodeName === 'BR'))) return;
+            (element.matches('.turn-name') && !/^(?:Tu turno|Turno de .+|\d+ aciertos?)$/.test(original)))) return;
         else shown = language.t(original, element);
       }
     }

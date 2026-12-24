@@ -138,9 +138,31 @@ try {
   assert.equal(el('.quick-scores[data-n="1"] b').textContent, 'You');
   assert.match(language.t('«Francia» ya lo usa otra persona: en el ranking apareces como Jugador 1234. Cámbialo en el Atlas.'),
     /“Francia”.*as Player 1234/);
-  for (const alias of ['Tú', 'Jugador', 'tus amigos', 'Rival pendiente', 'Francia']) {
+  for (const alias of ['Tú', 'Jugador', 'tu amigo', 'tus amigos', 'Tu rival', 'Rival pendiente', 'Francia']) {
     assert.equal(language.t(alias + ' te ha retado'), alias + ' has challenged you');
+    assert.equal(language.t(alias + ' te reta'), alias + ' challenges you');
+    assert.equal(language.t('la marca de ' + alias), alias + '’s score');
+    assert.equal(language.t('Turno de ' + alias), alias + '’s turn');
+    for (const [status, translated] of [['Te toca', 'Your turn'], ['Turno de ' + alias, alias + '’s turn']]) {
+      assert.equal(language.t(`${alias}, Historia de España. ${status}. Carta 3 de 10. Tú 0 · ${alias} 1 aciertos`),
+        `${alias}, History of Spain. ${translated}. Card 3 of 10. Correct answers · You: 0 · ${alias}: 1`);
+    }
   }
+  assert.equal(language.t('Le toca a tu amigo'), 'Your friend’s turn');
+  assert.equal(language.t('Rival pendiente, Historia de España. Te toca. Carta 1 de 10 · empiezas tú.'),
+    'Waiting for an opponent, History of Spain. Your turn. Card 1 of 10 · you go first.');
+  assert.equal(language.t('Tu turno · Sala por internet'), 'Your turn · Online room');
+  assert.equal(language.t('Turno de Tú · Sala por internet'), 'Tú’s turn · Online room');
+  assert.equal(language.t('Turno de Tú · Misma Wi-Fi'), 'Tú’s turn · Same Wi-Fi network');
+  assert.equal(language.t('Historia · Turno de Tú'), 'History · Tú’s turn');
+  assert.equal(language.t('Le toca a Tú'), 'Tú’s turn');
+  assert.equal(language.t('Tú ha activado Fantasma'), 'Tú has activated Ghost');
+  assert.equal(language.t('Tú gana la final.'), 'Tú wins the final.');
+  assert.equal(language.t('Gana Sol y Mar'), 'Sol y Mar wins');
+  assert.equal(language.t('Gana Jugador'), 'Player wins');
+  assert.equal(language.t('Empate: Jugador y Eva'), 'Tie between Player and Eva');
+  assert.equal(language.t('15 cartas de Historia, una detrás de otra.'), '15 cards from History, one after another.');
+  assert.equal(language.t('1 carta de Historia.'), '1 card from History.');
   assert.equal(language.t('Turno de Explorador, vuelta 1'), 'Explorer’s turn, round 1');
   assert.equal(el('.table-seat.empty small').textContent, 'Available');
   assert.equal(el('.ranking-medallion span').textContent, 'card');
@@ -242,6 +264,54 @@ try {
   language.set('es');
   assert.equal(years.textContent, original);
   years.remove();
+  language.set('en');
+
+  // El contexto distingue un apodo de una etiqueta del juego. Comprobar
+  // el sorteo, el paso del móvil, la sala, el marcador y los empates.
+  const people = d.createElement('section');
+  const turns = read('js/online/duelo-turnos.js').replace(/^import .*;\r?\n/gm, '').split('function timelineCardMarkup')[0];
+  const moves = w.eval("const auth = { currentUser: { uid: 'ana' } };\n" + turns + "\n({lastMove, rivalMove})");
+  const game = {
+    id: 'alias', mode: 'history', status: 'playing', playersOrder: ['host', 'ana'],
+    players: { host: { alias: 'Tú' }, ana: { alias: 'Ana' } }, scores: { host: 1, ana: 0 },
+    plays: [{ uid: 'host', cardId: 'sin-carta', correct: true }]
+  };
+  const players = ['Tú', 'Sol y Mar', 'Di, Ana'].map((name, id) => ({ id, name, hand: [] }));
+  people.innerHTML = CT.StarterPresentation.heading('Tú', 0, 2) +
+    CT.StarterPresentation.order([{ name: 'Tú', value: '1' }]) +
+    '<div class="pass-card"><h2>El turno es de<br>Tú</h2></div>' +
+    '<div class="table-seat occupied"><strong>Francia</strong></div>' +
+    '<div class="table-seat occupied is-you"><strong>Ana · tú</strong></div>' +
+    '<span class="manage-player-copy"><strong data-i18n-pending>Rival por invitar</strong><strong>Rival por invitar</strong></span>' +
+    '<p class="public-answered"><b>Francia</b> acertó más cerca y empieza. La partida arranca en unos segundos.</p>' +
+    '<p class="public-answered">Tu respuesta: <b>1.800 km</b></p>' +
+    '<div class="score-copy"><b>Tú</b></div><div class="turn-name">Tú</div>' +
+    '<ol class="duel-group-ranking"><li><b>Tú</b></li><li class="is-you"><b>Tú</b></li><li><b>Jugador</b></li></ol>' +
+    '<p data-i18n-names="[&quot;Tú&quot;]">Tú · 4 aciertos.</p>' +
+    '<p data-i18n-names="[&quot;Sol y Mar&quot;,&quot;Tú&quot;]">Gana Sol y Mar y Tú</p>' +
+    CT.Tournament.board({queue: ['history'], history: [], index: 0, handSize: 1}, players, [0, 1, 2]) +
+    CT.Final.results('history', final, { a: 1664, b: 1666 }, id => id === 'a' ? 'Di, Ana' : 'Tú') +
+    moves.lastMove(game) + moves.rivalMove(game) + moves.rivalMove({...game, playersOrder: ['ana', 'host']});
+  const peopleES = people.textContent;
+  d.body.append(people);
+  await next();
+  const fields = selector => [...people.querySelectorAll(selector)].map(e => e.textContent);
+  assert.deepEqual(fields('#starter-dialog-title strong,.starter-order-name,.score-copy b,.turn-name'), Array(4).fill('Tú'));
+  assert.equal(people.querySelector('.pass-card h2').lastChild.data, 'Tú');
+  assert.deepEqual(fields('.table-seat strong'), ['Francia', 'Ana · you']);
+  assert.deepEqual(fields('.manage-player-copy strong'), ['Opponent yet to join', 'Rival por invitar']);
+  assert.deepEqual(fields('.public-answered b'), ['Francia', '1,800 km']);
+  assert.deepEqual(fields('.duel-group-ranking b'), ['Tú', 'You', 'Player']);
+  assert.deepEqual(fields(':scope > [data-i18n-names]'), ['Tú · 4 correct answers.', 'Sol y Mar and Tú win']);
+  assert.deepEqual(fields('.tournament-score strong'), players.map(p => p.name));
+  assert.deepEqual(fields('.tournament-verdict strong'), ['Tú, Sol y Mar and Di, Ana tie for first place in the tournament.']);
+  assert.deepEqual(fields('.final-results tbody th'), ['Di, Ana', 'Tú']);
+  assert.deepEqual(fields('.final-results p'), ['It’s a tie. Di, Ana and Tú will guess the value of a new card.']);
+  assert.deepEqual(fields('.turn-duel-last small'), ['Tú: 1 · Ana: 0']);
+  assert.deepEqual(fields('.turn-duel-rival-score'), ['Tú: 1 · You: 0', 'You: 0 · Tú: 1']);
+  language.set('es');
+  assert.equal(people.textContent, peopleES);
+  people.remove();
   language.set('en');
 
   // La página de descarga usa la preferencia del dispositivo, sin desviar

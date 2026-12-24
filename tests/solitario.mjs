@@ -372,6 +372,7 @@ console.log("\nEl reto diario no se puede descartar");
   ok("hay progreso a medio reto", estadoDiario(w).hits > 0);
   click(w, '[data-action="solo-options"]');
   ok("el menú no ofrece salir sin guardar", !existe(w, '[data-action="abandon-solo"]'));
+  ok("el reto diario no anuncia vidas que no se gastan", !/Cada fallo cuesta una vida/.test(texto(w)));
   ok("pero sí guardar y salir", existe(w, '[data-action="solo-menu"]'));
   click(w, '[data-action="close-menu"]');
 }

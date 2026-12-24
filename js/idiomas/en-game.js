@@ -11,11 +11,11 @@
   };
   const playerList = (names, separator = ', ') => names.split(separator).map(playerName).join(separator);
   const rivalName = (name, initial = false) => {
-    if (name === 'quien te reta' || name === 'quien te retaba' || name === 'Quien te reta') {
+    if (name === 'quien te reta' || name === 'quien te retaba' || name === 'Quien te reta' || name === 'quien retaba') {
       return initial ? 'Your challenger' : 'your challenger';
     }
     if (name === 'Alguien') return initial ? 'Someone' : 'someone';
-    return playerName(name);
+    return window.ContinuumLanguage.playerName(name);
   };
   const lifeCount = n => n + (n === '1' ? ' life' : ' lives');
   const remaining = (lives, hint) =>
@@ -650,7 +650,9 @@
     ['Retar a tus amigos', 'Challenge your friends'],
     ['Has ganado', 'You won'],
     ['Empate en cabeza', 'Tied for first'],
-    [/^Gana (.{1,40})$/, (_, name) => name.includes(' y ') ? name.split(' y ').map(playerName).join(' and ') + ' win' : rivalName(name, true) + ' wins'],
+    [/^Gana (.{1,40}(?: y .+)?)$/, (aliases, _, name) => aliases?.length > 1
+      ? window.ContinuumLanguage.playerList(aliases) + ' win'
+      : (name === 'Jugador' ? 'Player' : rivalName(name, true)) + ' wins', 'names'],
     [/^Ya habéis jugado los (\d+)\.$/, 'All $1 of you have played.'],
     ['Compartir el resultado', 'Share result'],
     ['Jugador', 'Player'],
@@ -718,6 +720,7 @@
     // Duelos y torneos por enlace.
     [/^(\d+) cartas de (.+): os turnáis, (\d+) para cada uno\.$/, '$1 cards from $2. You each get $3 cards. Take turns playing one card at a time.', 'catalog'],
     [/^(\d+) cartas de (.+), una detrás de otra\.$/, '$1 cards from $2, one after another.', 'catalog'],
+    [/^1 carta de (.+)\.$/, '1 card from $1.', 'catalog'],
     ['En cada una escribes el número.', 'Enter a number for each card.'],
     [/^En cada una escribes el número\. (.+)$/, (_, question) => 'Enter a number for each card. ' + translate(question)],
     ['Cada uno responde desde su propio móvil: recibirás un aviso cuando el rival juegue.',

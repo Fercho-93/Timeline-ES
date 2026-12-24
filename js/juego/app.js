@@ -3405,7 +3405,7 @@
     const ownName = duelName();
     const ranking = display => filas.map((f, i) => `${i + 1}. ${display(f.yo ? ownName : f.nombre)} · ${f.marca}/${total}`).join("\n");
     lastDuelShare = () => window.ContinuumLanguage?.current === "en"
-      ? `Continuum challenge · ${window.ContinuumLanguage.t(modeName)}\n${ranking(window.ContinuumLanguage.playerName)}`
+      ? `Continuum challenge · ${window.ContinuumLanguage.t(modeName)}\n${ranking(window.ContinuumLanguage.groupName)}`
       : `Reto en Continuum · ${modeName}\n${ranking(name => name)}`;
     return {
       icono: gano ? "🏆" : cabeza.length > 1 && cabeza.some(f => f.yo) ? "🤝" : "🎯",
@@ -3831,11 +3831,14 @@
     // El aviso al móvil solo se promete con las notificaciones nativas encendidas
     // (`nativePush` en js/nube/deployment.js); hasta entonces, la jugada del rival se ve en «Tus duelos».
     const avisoRival = CT.Deployment?.pushDisponible?.() === true ? "recibirás un aviso cuando el rival juegue" : "cuando el rival juegue, lo verás en «Tus duelos»";
+    // Los enlaces antiguos pueden incluir otra cantidad de cartas.
+    const total = duel?.total ?? (cifrasEsta ? Cifras.CARTAS : CT.Duelo.CARTAS);
+    const cantidad = total === 1 ? `1 carta de ${escapeHtml(currentMode().name)}.` : `${total} cartas de ${escapeHtml(currentMode().name)}, una detrás de otra.`;
     const reglas = cifrasEsta
-      ? [enTurnos ? `${Cifras.CARTAS} cartas de ${escapeHtml(currentMode().name)}: os turnáis, ${Cifras.CARTAS / 2} para cada uno.` : `${Cifras.CARTAS} cartas de ${escapeHtml(currentMode().name)}, una detrás de otra.`,
+      ? [enTurnos ? `${Cifras.CARTAS} cartas de ${escapeHtml(currentMode().name)}: os turnáis, ${Cifras.CARTAS / 2} para cada uno.` : cantidad,
          `En cada una escribes el número. ${escapeHtml(regla.pregunta || "")}`,
          enTurnos ? `Cada uno responde desde su propio móvil: ${avisoRival}.` : `Es un acierto si te quedas cerca. Gana quien más acierte; si empatáis, quien haya respondido más rápido.`]
-      : [enTurnos ? `${CT.Duelo.CARTAS} cartas de ${escapeHtml(currentMode().name)}: os turnáis, ${CT.Duelo.CARTAS / 2} para cada uno.` : `${CT.Duelo.CARTAS} cartas de ${escapeHtml(currentMode().name)}, una detrás de otra.`,
+      : [enTurnos ? `${CT.Duelo.CARTAS} cartas de ${escapeHtml(currentMode().name)}: os turnáis, ${CT.Duelo.CARTAS / 2} para cada uno.` : cantidad,
          `Colocas cada una en el hueco que le toque de la línea.`,
          enTurnos ? `Cada uno juega desde su propio móvil: ${avisoRival}.` : `Gana quien más acierte. No se gastan vidas: se juegan todas.`];
     paint(`<div class="shell">${header("back-menu")}
@@ -4417,7 +4420,7 @@
   function soloOptions() {
     // En la competición, salir sin guardar borra el progreso de todas las rondas, no solo
     // del intento actual (`abandon-solo` lo pregunta con su propio mensaje).
-    const vidas = solo && solo.kind !== "duel" && Number.isFinite(solo.lives) ? solo.lives : null;
+    const vidas = solo && !sinVidas() && Number.isFinite(solo.lives) ? solo.lives : null;
     menuPartida({
       regla: solo?.kind === "duel" ? "Se juegan todas las cartas: gana quien más acierte." : vidas !== null ? `Cada fallo cuesta una vida: ${vidas === 1 ? "te queda 1" : `te quedan ${vidas}`}.` : "",
       // El reto diario es un solo intento: sin «Salir sin guardar», que dejaría empezarlo de nuevo.

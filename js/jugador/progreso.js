@@ -273,7 +273,7 @@
     { key: "maraton", group: "Recorrido", name: "Quinientas cartas", desc: "Coloca 500 cartas en total.", have: p => p.totals.cards, goal: 500 },
 
     { key: "mesa", group: "Oficio", name: "Mesa llena", desc: "Termina una partida de 5 personas o más en un solo móvil.", have: p => p.marks.bigWins, goal: 1 },
-    { key: "pulso", group: "Oficio", name: "Pulso firme", desc: "Acierta la carta de un Pulso que hayas lanzado tú.", have: p => p.marks.pulseHits, goal: 1 },
+    { key: "pulso", group: "Oficio", name: "Pulso firme", desc: "Acierta la carta de un Pulso que hayas lanzado tú. Si compartís el móvil, también cuenta el acierto de quien defiende.", have: p => p.marks.pulseHits, goal: 1 },
     { key: "fantasma", group: "Oficio", name: "A ciegas", desc: "Acierta una carta con los valores ocultos por el Fantasma.", have: p => p.marks.ghostHits, goal: 1 },
     { key: "experto", group: "Oficio", name: "Nivel experto", desc: "Completa un mazo entero en Maratón y en Experto.", have: p => p.marks.expertClears, goal: 1 },
     { key: "sala", group: "Oficio", name: "Ganar en sala", desc: "Gana una partida en la que cada uno juega en su móvil.", have: p => p.marks.onlineWins, goal: 1 },

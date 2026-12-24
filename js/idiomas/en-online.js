@@ -13,23 +13,28 @@
   const player = name => {
     const seat = name.match(/^Jugador (\d+)$/);
     if (seat) return 'Player ' + seat[1];
-    if (/^(Alguien|Jugador|Explorador|Tu rival|tu rival|tu amigo|tus amigos|Rival pendiente|otro participante|el siguiente jugador|esta persona|quien retaba)$/.test(name)) return part(name);
+    if (/^(Alguien|Jugador|Explorador|Tu rival|tu rival|tu amigo|otro participante|el siguiente jugador|esta persona|quien retaba)$/.test(name)) return part(name);
     return name.replace(/ \(tú\)(?=, |$)/g, ' (you)');
   };
   const players = names => names.split(', ').map(player).join(', ').replace(/, ([^,]+)$/, ' and $1');
   const friend = name => name === 'tu amigo' || name === 'Tu amigo';
+  const alias = name => window.ContinuumLanguage.playerName(name);
   const seats = names => names.split(' · ').map(row =>
-    row.replace(/^(.+) (\d+)( cartas?)?$/, (_, name, score, unit) => player(name) + ': ' + score + (unit || ''))
+    row.replace(/^(.+) (\d+)( cartas?)?$/, (_, name, score, unit) => alias(name) + ': ' + score + (unit || ''))
   ).join(' · ');
 
-  const duelLabel = (label, invited) => {
+  const duelLabel = (label, status, score) => {
+    // «Rival pendiente» y «tus amigos» sólo sustituyen a plazas vacías.
+    // Quien ya ha retado o tiene el turno sí tiene un nombre.
+    const named = name => status === name + ' te ha retado' || status === 'Turno de ' + name || score?.includes(' · ' + name + ' ');
     const quick = label.match(/^(.+), (Grandes colecciones|Retos rápidos), (.+)$/);
     if (quick) {
-      const rivals = invited ? window.ContinuumLanguage.playerName(quick[1])
-        : friend(quick[1]) ? 'Your friend' : quick[1] === 'tus amigos' ? 'Your friends' : players(quick[1]);
+      const rivals = named(quick[1]) ? alias(quick[1])
+        : friend(quick[1]) ? 'Your friend' : quick[1] === 'tus amigos' ? 'Your friends' : window.ContinuumLanguage.playerList(quick[1].split(', '));
       return rivals + ', ' + part(quick[2]) + ', ' + window.ContinuumLanguage.t(quick[3]);
     }
-    return label.replace(/^(.+?), (.+)$/, (_, name, deck) => (invited ? window.ContinuumLanguage.playerName(name) : player(name)) + ', ' + window.ContinuumLanguage.t(deck));
+    return label.replace(/^(.+?), (.+)$/, (_, name, deck) => (named(name) ? alias(name)
+      : name === 'Rival pendiente' ? part(name) : player(name)) + ', ' + window.ContinuumLanguage.t(deck));
   };
 
   // Algunos avisos y etiquetas accesibles reúnen varios textos en un único nodo.
@@ -631,12 +636,10 @@
     [/^(.+) colocó bien su carta: ya está en la línea\.$/, (_, name) => player(name) + ' placed their card correctly. It’s now on the line.'],
     [/^(.+) falló al colocar su carta\.$/, (_, name) => player(name) + ' placed their card incorrectly.'],
     [/^Lo que ha hecho (.+)$/, (_, name) => player(name) + '’s move'],
-    [/^Tú: (\d+) · (.+): (\d+)$/, (_, a, name, b) => 'You: ' + a + ' · ' + player(name) + ': ' + b],
-    [/^(.+): (\d+) · Tú: (\d+)$/, (_, name, a, b) => player(name) + ': ' + a + ' · You: ' + b],
-    [/^Tú: (\d+)$/, 'You: $1'],
-    // Marcador de «Última jugada». Los dos nombres pueden coincidir con cartas.
-    [/^([^·]+): (\d+) · ([^·]+): (\d+)$/, (_, left, a, right, b) => player(left) + ': ' + a + ' · ' + player(right) + ': ' + b],
-    [/^([^·]+): (\d+)$/, (_, name, score) => player(name) + ': ' + score],
+    // En «Última jugada» ambos son apodos. En el resumen del rival, el
+    // pronombre «Tú» va en su propio nodo y aquí sólo llega el apodo.
+    [/^([^·]+): (\d+) · ([^·]+): (\d+)$/, (_, left, a, right, b) => alias(left) + ': ' + a + ' · ' + alias(right) + ': ' + b],
+    [/^([^·]+): (\d+)$/, (_, name, score) => alias(name) + ': ' + score],
 
     // Turn-based invitations and time limits
     ['Duelo caducado tras siete días sin actividad.', 'Duel expired after seven days of inactivity.'],
@@ -805,7 +808,7 @@
     [/^Esperando a que entre (.+)$/, (_, name) => 'Waiting for ' + player(name) + ' to join'],
     // El lector de pantalla recibe toda la fila como una sola etiqueta.
     [/^(.+?, .+?)\. (Te toca|Turno de .+?|.+? te ha retado|Esperando a que .+?|Ganaste(?:: tu rival se rindió)?|Te rendiste|Caducado por inactividad|Invitación cancelada|Perdiste|Empate|Rechazaste el reto|Cancelado: rechazó tu reto)\. (Carta \d+ de \d+(?: · empiezas tú)?|Acéptalo para empezar|Ya has jugado · carta \d+ de \d+|Invitación enviada|Terminado|Cerrado|Pasa a la siguiente ronda|Pasa al siguiente mazo|Vuelta \d+ · te quedan \d+ cartas?|(?:Ronda|Mazo) \d+ de \d+ · carta \d+ de \d+)\.(?: (Tú \d+ .+))?$/,
-      (_, label, status, detail, score) => duelLabel(label, status.endsWith(' te ha retado')) + '. ' + part(status) + '. ' + part('· ' + detail).slice(2) + '.' + (score ? ' ' + part(score) : '')],
+      (_, label, status, detail, score) => duelLabel(label, status, score) + '. ' + part(status) + '. ' + part('· ' + detail).slice(2) + '.' + (score ? ' ' + part(score) : '')],
 
     // Names, turns and waiting messages
     ['tu amigo', 'your friend'],
@@ -831,7 +834,7 @@
     ['habitantes', 'people'],
     ['hablantes', 'speakers'],
     [/^a (\d+) segundos por carta$/, '$1 seconds per card'],
-    [/^Turno de ([^·]{1,56})$/, (_, name) => (friend(name) ? 'Your friend' : player(name)) + '’s turn'],
+    [/^Turno de ([^·]{1,56})$/, (_, name) => alias(name) + '’s turn'],
     [/^Esperando a (?!que )(.{1,32})([.…])$/, (_, name, end) => 'Waiting for ' + player(name) + end],
     [/^(.+) · tú · desconectado$/, (_, name) => player(name) + ' · you · disconnected'],
     [/^(.+) · tú$/, (_, name) => player(name) + ' · you'],

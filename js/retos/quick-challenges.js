@@ -126,9 +126,9 @@
       sec('Turnos','<p>Empieza quien crea el duelo y después se juega por orden, cada uno desde su móvil y cuando pueda. Si dos cartas tienen el mismo valor, cualquier orden es correcto.</p>')
     ] : [
       sec('Un reto, una línea','<p>Cada reto es un mazo corto con su propia regla de orden (por ejemplo, de oeste a este), que ves antes de empezar. La línea empieza con una carta ya descubierta, que no cuenta como acierto. Las cartas del reto están a la vista: eliges una, la colocas en un hueco y, al confirmar, se revela su dato. Si fallas, la carta pasa a su sitio correcto en la línea. Si dos cartas tienen el mismo valor, cualquier orden es correcto.</p>'),
-      sec('Si juegas solo','<p>Cada día salen cuatro mazos al azar, los mismos para todo el mundo, y al día siguiente otros. Puedes jugarlos las veces que quieras mientras sean los de hoy. Cada partida son 10 cartas, primero las que aún no tienes en tu colección. Cada carta bien colocada suma un acierto; un fallo no suma, pero sigues hasta el final: no hay vidas. Si eliges tiempo por carta y se acaba, cuenta como fallo.</p>'),
+      sec('Si juegas solo','<p>Cada día salen cuatro mazos al azar, los mismos para todo el mundo, y al día siguiente otros. Puedes jugarlos las veces que quieras mientras sean los de hoy. Cada partida son 10 cartas, primero las que aún no tienes en tu colección. Cada carta bien colocada suma un acierto; un fallo no suma, pero sigues hasta el final: no hay vidas. Si se acaba el tiempo, el juego coloca una carta por ti. Cuenta como fallo salvo que la carta encaje en todos los huecos.</p>'),
       sec('Tu colección','<p>Cada carta que colocas bien por primera vez queda en «Ver tu colección», donde ves todos los mazos en tres grupos: Empezados, Nuevos y Completos. Cuentan tus aciertos jugando solo, en el reto diario y en las partidas desde tu móvil (salas, mesas y duelos); en un solo móvil que os pasáis no se sabe quién acertó, así que no cuentan. Un mazo que hoy no sale se juega el día que vuelva a tocar.</p>'),
-      sec('Si juegas con amigos','<p>De 2 a 4 jugadores: en un solo móvil (también por equipos), en una sala por internet o en la misma Wi-Fi, o por turnos. Quien prepara la partida elige cuántos retos (1, 3 o 5; en un solo móvil, también partidas más largas), el tiempo por carta y qué pasa al fallar:</p><ul><li><b>«Arriesgar o plantarse»</b>: cada acierto es provisional. En tu turno, antes de jugar, puedes plantarte: aseguras los aciertos de ese reto y ya no juegas más en él. Si fallas, pierdes los provisionales de ese reto y quedas fuera hasta el siguiente. Al acabarse las cartas, lo que siga en juego se asegura solo. Lo asegurado en retos anteriores nunca se pierde.</li><li><b>«Seguir hasta el final»</b>: un fallo no suma, pero sigues jugando hasta que se acaban las cartas del reto.</li></ul><p>Si se acaba el tiempo, cuenta como un fallo. Gana quien más aciertos haya asegurado al terminar todos los retos; un empate se comparte.</p>'),
+      sec('Si juegas con amigos','<p>De 2 a 4 jugadores: en un solo móvil (también por equipos), en una sala por internet o en la misma Wi-Fi, o por turnos. Quien prepara la partida elige cuántos retos (1, 3 o 5; en un solo móvil, también partidas más largas), el tiempo por carta y qué pasa al fallar:</p><ul><li><b>«Arriesgar o plantarse»</b>: cada acierto es provisional. En tu turno, antes de jugar, puedes plantarte: aseguras los aciertos de ese reto y ya no juegas más en él. Si fallas, pierdes los provisionales de ese reto y quedas fuera hasta el siguiente. Al acabarse las cartas, lo que siga en juego se asegura solo. Lo asegurado en retos anteriores nunca se pierde.</li><li><b>«Seguir hasta el final»</b>: un fallo no suma, pero sigues jugando hasta que se acaban las cartas del reto.</li></ul><p>Si se acaba el tiempo, el juego coloca una carta por ti. Cuenta como fallo salvo que la carta encaje en todos los huecos. Gana quien más aciertos haya asegurado al terminar todos los retos; un empate se comparte.</p>'),
       sec('Retos sorpresa','<p>Con más gente, los retos se sortean: solo sabes de qué va cada uno cuando empieza, y los siguientes siguen ocultos.</p>'),
       sec('Turnos justos','<p>Se juega por turnos sobre la misma línea. Antes del primer reto, un minijuego decide quién empieza: cada uno escribe la cifra que cree que tiene una carta y empieza quien más se acerque. Después, el primer turno rota en cada reto. En un duelo por turnos empieza quien lo crea.</p>'),
       sec('Mesa pública','<p>La partida rápida son tres retos sorpresa con desconocidos, arriesgando o plantándote. Quien crea una mesa elige cuántos jugadores (de 2 a 4), cuántos retos, qué pasa al fallar y el tiempo por carta. La partida empieza al llenarse la mesa o, con al menos dos personas, cuando pasan 30 segundos sin que entre nadie más.</p>'),
@@ -1163,13 +1163,16 @@
     return solo ? `No tenías aciertos provisionales que perder, pero quedas fuera de ${R_('este reto hasta el siguiente','esta ronda hasta la siguiente')}. ${fuera}` : `${name} no tenía aciertos provisionales, pero queda fuera de ${R_('este reto hasta el siguiente','esta ronda hasta la siguiente')}. ${fuera}`;
   }
   // Lo último que hizo el rival (o quien sea), para verlo al entrar en el duelo: quién colocó qué carta y si acertó.
+  // La traducción necesita distinguir un solo apodo («Sol y Mar», «Tú»)
+  // de una lista de ganadores o de la etiqueta del jugador en solitario.
+  const namesAttr = names => ` data-i18n-names="${esc(JSON.stringify(names))}"`;
   // «Mismas cartas» en grupo: la clasificación de quienes ya han jugado y, si falta alguien, el enlace para el siguiente.
   function groupResult(heading, best, c) {
     const cfg = record.config, group = groupOf(cfg), rivals = Array.isArray(cfg.rivals) ? cfg.rivals : [];
     const rows = [...rivals.map(([name, score]) => ({name, score})), {name: 'Tú', score: best, me: true}].sort((a, b) => b.score - a.score);
     const faltan = Math.max(0, group - rows.length), top = rows[0].score, ganadores = rows.filter(r => r.score === top);
     const title = faltan ? 'Tu resultado' : ganadores.length > 1 ? (ganadores.some(r => r.me) ? 'Empate en cabeza' : `Empate: ${ganadores.map(r => esc(r.name)).join(' y ')}`) : ganadores[0].me ? '¡Has ganado!' : `Gana ${esc(ganadores[0].name)}`;
-    shell(`${heading}<section class="panel quick-panel"><h2>${title}</h2>
+    shell(`${heading}<section class="panel quick-panel"><h2${title.startsWith('Empate: ') ? namesAttr(ganadores.map(r => r.name)) : ''}>${title}</h2>
       <ol class="quick-group-ranking">${rows.map(r => `<li${r.me ? ' class="is-you"' : ''}><b>${esc(r.name)}</b> · ${r.score} ${r.score === 1 ? 'acierto' : 'aciertos'}</li>`).join('')}</ol>
       ${faltan ? `<p>${faltan === 1 ? 'Falta 1 persona' : `Faltan ${faltan} personas`} de ${group}: pásale el reto a la siguiente. Jugará las mismas cartas y verá esta clasificación.</p>${button('share-duel', rivals.length ? 'Pasar el reto' : 'Retar a tus amigos', 'btn btn-primary btn-block')}<div class="field"><label for="quick-result-link">Enlace del reto</label><input id="quick-result-link" readonly value="${esc(duelLink())}"></div>` : `<p>Ya habéis jugado los ${group}.</p>`}
       ${collectionSummary()}
@@ -1181,19 +1184,19 @@
   // su cifra de una carta neutral y gana quien más se acerca (si empatan, otra carta).
   function colFinalView(heading, c) {
     const f = state.final, mode = c.collection, mine = mySeat(), iPlay = f.players.includes(mine) && !(mine in f.guesses) && state.current === mine;
-    const names = f.players.map(i => esc(playerName(state.players[i], i))).join(' y ');
+    const names = f.players.map(i => playerName(state.players[i], i));
     const raw = c.cards.find(item => item.id === f.cardId)?.raw, plate = raw === undefined ? '' : CT.Final.question(mode, {...f, cardId: raw});
     shell(`${heading}<section class="panel quick-panel"><div class="eyebrow">Final de desempate</div><h2>${f.round > 1 ? 'Empate: otra carta' : 'Varios se han quedado sin cartas'}</h2>
-      <p>Finalistas: ${names}. Cada uno escribe su cifra en secreto y gana quien más se acerque.</p>${plate}
+      <p${namesAttr(names)}>Finalistas: ${names.map(esc).join(' y ')}. Cada uno escribe su cifra en secreto y gana quien más se acerque.</p>${plate}
       ${iPlay ? `${CT.Final.form(mode, 'data-quick-final-form')}<p id="quick-error" role="alert"></p>` : `<p class="hint">${f.players.every(i => i in f.guesses) ? 'Todos han respondido.' : `Esperando a ${esc(playerName(state.players[state.current], state.current))}.`}</p>`}
       ${button('exit', 'Salir de la sala', 'btn btn-ghost btn-block')}</section>`);
   }
   // El final de un duelo de colección: quién ha ganado y cuántas cartas le quedaban a cada uno.
   function colEndView(heading, c) {
-    const winners = state.winners || [], names = winners.map(i => esc(playerName(state.players[i], i))), me = winners.includes(mySeat());
+    const winners = state.winners || [], names = winners.map(i => playerName(state.players[i], i)), me = winners.includes(mySeat());
     const f = state.final, rank = f ? CT.Final.rank({players: f.players, target: f.target}, f.guesses) : null;
     const rows = state.players.map((p, i) => `<li${winners.includes(i) ? ' class="is-you"' : ''}><b>${esc(playerName(p, i))}</b> · ${p.hand.length} ${p.hand.length === 1 ? 'carta' : 'cartas'} · ${p.hits} ${p.hits === 1 ? 'acierto' : 'aciertos'}${f?.players.includes(i) && i in f.guesses ? ` · final: ${esc(CT.Final.value(c.collection, f.guesses[i]))}` : ''}</li>`).join('');
-    shell(`${heading}<section class="panel quick-panel"${f && CT.mode(c.collection).axis === 'time' ? ' data-final-year' : ''}><h2>${me ? '¡Has ganado!' : `Gana ${names.join(' y ')}`}</h2>
+    shell(`${heading}<section class="panel quick-panel"${f && CT.mode(c.collection).axis === 'time' ? ' data-final-year' : ''}><h2${!me && names.length > 1 ? namesAttr(names) : ''}>${me ? '¡Has ganado!' : `Gana ${names.map(esc).join(' y ')}`}</h2>
       <p>${f ? `Ganó la final con la cifra más cercana (valor real: ${esc(CT.Final.value(c.collection, f.target))}).` : 'Terminó la vuelta sin cartas en la mano.'}</p>
       <ul class="quick-group-ranking">${rows}</ul>
       ${room && room.members.length === room.capacity ? rematchButton() : ''}
@@ -1343,11 +1346,12 @@
     if (state.phase === 'round-end') {
       const final = state.index + 1 === state.config.rounds.length;
       const best = Math.max(...state.players.map(player => player.score));
-      const winners = state.players.filter(player => player.score === best).map(player => esc(player.name));
+      const topNames = state.players.filter(player => player.score === best).map(player => player.name);
+      const winners = topNames.map(esc);
       const duelo = final && !room && record.config.kind==='duel' && Number.isFinite(record.config.rivalScore);
       if (final && !room && record.config.kind==='duel' && groupOf(record.config) > 2) {groupResult(heading, best, c); return;}
       shell(`${heading}<section class="panel quick-panel"><h2>${final ? duelo ? (best>record.config.rivalScore ? '¡Has ganado el duelo!' : best===record.config.rivalScore ? 'Empate' : `${esc(record.config.rivalName||'Tu rival')} gana`) : state.players.length===1 ? 'Tu resultado' : winners.length > 1 ? 'Victoria compartida' : `Gana ${winners[0]}` : R_('Reto terminado','Ronda terminada')}</h2>
-        ${final ? `<p>${E.keepPlaying(state) && state.config.rounds.length === 1 ? `${best} de ${state.config.rounds[0].order.length - 1}` : `${winners.join(' y ')} · ${best} ${best === 1 ? 'acierto' : 'aciertos'}`}.</p>` : `<p>Los aciertos de ${R_('este reto','esta ronda')} ya están asegurados.</p>`}
+        ${final ? `<p${state.players.length > 1 ? namesAttr(topNames) : ''}>${E.keepPlaying(state) && state.config.rounds.length === 1 ? `${best} de ${state.config.rounds[0].order.length - 1}` : `${winners.join(' y ')} · ${best} ${best === 1 ? 'acierto' : 'aciertos'}`}.</p>` : `<p>Los aciertos de ${R_('este reto','esta ronda')} ya están asegurados.</p>`}
         <ul>${state.players.map(player => E.keepPlaying(state) ? `<li>${state.players.length === 1 ? '' : `${esc(player.name)}: `}${player.roundScore} de ${state.config.rounds[state.index].order.length - 1} cartas bien colocadas en ${R_('este reto','esta ronda')}.</li>` : `<li>${esc(player.name)}: ${player.roundScore} ${player.roundScore === 1 ? 'acierto' : 'aciertos'} en ${R_('este reto','esta ronda')}.</li>`).join('')}</ul>
         ${final ? collectionSummary() : ''}
         ${final && Number.isFinite(record.config.rivalScore) ? `<p>${esc(record.config.rivalName||'Tu rival')}: ${record.config.rivalScore} ${record.config.rivalScore===1?'acierto':'aciertos'}. Tú: ${best}. ${best > record.config.rivalScore ? '¡Has superado su resultado!' : best === record.config.rivalScore ? 'Habéis empatado.' : 'Ha asegurado más aciertos.'}</p>` : ''}
@@ -1460,7 +1464,7 @@
       const report = !pending && connection?.kind === 'internet' && uid ? CT.Moderacion?.botonDenuncia(uid, p.name, context) || '' : '';
       const action = pending ? (connection?.code ? button('share-room', 'Invitar', 'kick-btn') : '')
         : manage ? `<button class="kick-btn" data-quick="drop" data-player="${i}" aria-label="Expulsar a ${esc(p.name)}">Expulsar</button>` : '';
-      return `<div class="manage-player"><span class="seat-avatar">${playerAvatar(p, i)}</span><span class="manage-player-copy"><strong>${esc(playerName(p, i))}</strong>${pending ? '<small>Aún no ha abierto el enlace</small>' : report}</span>${action}</div>`;
+      return `<div class="manage-player"><span class="seat-avatar">${playerAvatar(p, i)}</span><span class="manage-player-copy"><strong${pending ? ' data-i18n-pending' : ''}>${esc(playerName(p, i))}</strong>${pending ? '<small>Aún no ha abierto el enlace</small>' : report}</span>${action}</div>`;
     }).join('');
     return skip || rows ? `<div class="manage-players"><div class="section-label">Jugadores</div>${skip}${rows}</div>` : '';
   }

@@ -170,7 +170,13 @@ function rivalMove(game) {
   const who = shownAlias(game.players?.[play.uid]?.alias || 'Tu rival');
   const card = solution(game, true);
   const what = play.timeout ? `${safe(who)} agotó el tiempo y perdió su carta.` : game.kind === 'cifras' ? `${safe(who)} escribió su cifra.` : play.correct ? `${safe(who)} colocó bien su carta: ya está en la línea.` : `${safe(who)} falló al colocar su carta.`;
-  return `<section class="panel turn-duel-rival-move" aria-labelledby="turn-duel-rival-title"><h2 id="turn-duel-rival-title">Lo que ha hecho ${safe(who)}</h2><p>${what}</p>${card}<p class="turn-duel-rival-score">${game.playersOrder.map(player => `${safe(player === uid() ? 'Tú' : shownAlias(game.players?.[player]?.alias || 'Jugador'))}: ${game.scores?.[player] || 0}`).join(' · ')}</p><button class="btn btn-primary btn-block" data-turn-action="seen-rival">Seguir</button></section>`;
+  // Sólo aquí se sustituye el nombre propio por «Tú». Se traduce por separado
+  // porque el apodo del rival también puede ser «Tú», en cualquier posición.
+  const scores = game.playersOrder.map(player => {
+    const points = game.scores?.[player] || 0;
+    return player === uid() ? `<span>Tú</span>: ${points}` : `<span>${safe(shownAlias(game.players?.[player]?.alias || 'Jugador'))}: ${points}</span>`;
+  }).join(' · ');
+  return `<section class="panel turn-duel-rival-move" aria-labelledby="turn-duel-rival-title"><h2 id="turn-duel-rival-title">Lo que ha hecho ${safe(who)}</h2><p>${what}</p>${card}<p class="turn-duel-rival-score">${scores}</p><button class="btn btn-primary btn-block" data-turn-action="seen-rival">Seguir</button></section>`;
 }
 function timelineCardMarkup(game, card) {
   const era = CT.eraForCard(modeAt(game), card), art = CT.animalArt(modeAt(game), card);

@@ -114,7 +114,7 @@ window.ContinuumEnglish.messages.push(
   ['Mesa llena', 'Full table'],
   ['Termina una partida de 5 personas o más en un solo móvil.', 'Finish a game with at least 5 players sharing one phone.'],
   ['Pulso firme', 'Steady hand'],
-  ['Acierta la carta de un Pulso que hayas lanzado tú.', 'Get the card right in a Showdown you started.'],
+  ['Acierta la carta de un Pulso que hayas lanzado tú. Si compartís el móvil, también cuenta el acierto de quien defiende.', 'Get the card right in a Showdown you started. In pass and play, a correct answer from the defender also counts.'],
   ['A ciegas', 'Flying blind'],
   ['Acierta una carta con los valores ocultos por el Fantasma.', 'Get a card right with the values hidden during a Ghost turn or on Expert difficulty.'],
   ['Nivel experto', 'Expert level'],

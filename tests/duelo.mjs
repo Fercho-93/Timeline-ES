@@ -286,6 +286,7 @@ console.log("\nAceptar un duelo por enlace");
   rival.document.getElementById("duel-name").value = "Marta";
   click(rival, '[data-action="accept-duel"]');
   ok("aceptar lleva a la pantalla de preparación", existe(rival, '[data-action="duel-play"]'));
+  ok("la explicación respeta las 15 cartas del enlace anterior", /15 cartas de Historia de España/.test(texto(rival)));
   // Volver desde la preparación enseña otra vez el reto (antes se quedaba sin reto que pintar y fallaba).
   click(rival, '[data-action="back-menu"]');
   ok("volver desde la preparación enseña otra vez el reto", /Fernando te reta/.test(texto(rival)) && existe(rival, '[data-action="accept-duel"]'));

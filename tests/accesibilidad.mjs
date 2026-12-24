@@ -178,7 +178,21 @@ console.log("\nLas reglas se adaptan al mazo");
   {
     const ENTRADA = 450;
     const lista = w.CONTINUUM.Tutorial.scenes("history");
+    // El vídeo entrega el texto en español y la interfaz lo traduce al mostrarlo.
+    const ingles = arrancarJuego({ almacen: { "continuum-language-v1": "en" } });
+    const sinTraduccion = [];
     const rapidas = [];
+    function mide(nombre, textos, segundos, limite) {
+      const traducidos = textos.map(texto => {
+        const traduccion = ingles.ContinuumLanguage.t(texto);
+        if (!traduccion.trim() || traduccion === texto) sinTraduccion.push(texto);
+        return traduccion;
+      });
+      for (const [idioma, partes] of [["es", textos], ["en", traducidos]]) {
+        const velocidad = partes.join("").length / segundos;
+        if (velocidad > limite) rapidas.push(`${idioma} · ${nombre}: «${partes.join(" · ")}» (${velocidad.toFixed(1)} c/s)`);
+      }
+    }
     let total = 0;
     for (const escena of lista) {
       const dichas = [];
@@ -186,18 +200,19 @@ console.log("\nLas reglas se adaptan al mazo");
       const pasos = escena.steps.map(([ms, accion]) => { const antes = dichas.length; accion(registra); return dichas.slice(antes).map(texto => [ms, texto]); }).flat();
       pasos.forEach(([ms, texto], i) => {
         const siguiente = pasos[i + 1]?.[0];
-        const velocidad = siguiente === undefined ? texto.length / ((escena.duration - ms) / 1000) : texto.length / ((siguiente - ms - ENTRADA) / 1000);
-        if (velocidad > (siguiente === undefined ? 17 : 15)) rapidas.push(`${escena.title}: «${texto}» (${velocidad.toFixed(1)} c/s)`);
+        const fin = siguiente === undefined ? escena.duration : siguiente - ENTRADA;
+        mide(escena.title, [texto], (fin - ms) / 1000, siguiente === undefined ? 17 : 15);
       });
       total += escena.duration;
     }
     const { list: portadas, chapters, preroll } = w.CONTINUUM.Tutorial.openers;
     portadas.forEach((portada, capitulo) => {
       if (!portada) return;
-      const velocidad = (chapters[capitulo].length + portada.text.length) / ((preroll - ENTRADA) / 1000);
-      if (velocidad > 15) rapidas.push(`portada «${chapters[capitulo]}» (${velocidad.toFixed(1)} c/s)`);
+      mide("portada", [chapters[capitulo], portada.text], (preroll - ENTRADA) / 1000, 15);
     });
-    ok(`cada subtítulo y cada portada se leen con calma${rapidas.length ? ` (falla ${rapidas.join("; ")})` : ""}`, !rapidas.length);
+    ingles.close();
+    ok(`todos los subtítulos y portadas tienen traducción al inglés${sinTraduccion.length ? ` (falta ${sinTraduccion.join("; ")})` : ""}`, !sinTraduccion.length);
+    ok(`cada subtítulo y cada portada se leen con calma en español e inglés${rapidas.length ? ` (falla ${rapidas.join("; ")})` : ""}`, !rapidas.length);
     ok(`el vídeo dura ${Math.round(total / 1000)} s, no más de 210`, total <= 210000);
   }
   // Ninguna escena espera a quien mira: en la mesa no hay huecos ni botones que pulsar.

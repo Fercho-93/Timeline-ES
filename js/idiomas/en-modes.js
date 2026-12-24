@@ -1,19 +1,9 @@
 // Colecciones, reglas y textos compartidos del motor de juego.
 (window.ContinuumEnglish ||= {}).messages ||= [];
 {
-// Sólo los nombres que el juego genera. Un alias como «Francia» se conserva.
-const isYou = name => /^Tú(?: \(tú\))?$/.test(name);
-const player = (name, index = 0) => {
-  if (isYou(name)) return index ? 'you' : 'You';
-  const alias = name.replace(/ \(tú\)$/, '');
-  if (index && alias === 'Tu rival') return 'your opponent';
-  const shown = /^(?:Jugador(?: \d+)?|Explorador|Tu rival)$/.test(alias) ? window.ContinuumLanguage.t(alias) : alias;
-  return alias === name ? shown : shown + ' (you)';
-};
-const finalists = (names, separator) => {
-  const list = names.split(separator).map(player);
-  return list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list.at(-1) : list[0];
-};
+// Fantasma y los resultados muestran siempre el nombre del jugador, incluso «Tú».
+const player = name => window.ContinuumLanguage.playerName(name);
+const finalists = aliases => window.ContinuumLanguage.playerList(aliases);
 window.ContinuumEnglish.messages.push(
   // Historia · colecciones, mazos y épocas.
   ['Historia', 'History'],
@@ -367,7 +357,7 @@ window.ContinuumEnglish.messages.push(
   ['Carta Pulso', 'Showdown card'],
   ['Necesitas dos cartas normales para lanzarlo', 'You need at least two regular cards to use this power'],
   ['Reta a otro: los dos colocáis la misma carta del mazo', 'Challenge another player. You both place the same card from the deck'],
-  [/^(.+) ha activado Fantasma$/, (_, name) => isYou(name) ? 'You’ve activated Ghost' : player(name) + ' has activated Ghost'],
+  [/^(.+) ha activado Fantasma$/, (_, name) => player(name) + ' has activated Ghost'],
   ['Valores ocultos · 1 turno restante', 'Hidden values · 1 turn left'],
   [/^Valores ocultos · (\d+) turnos restantes$/, 'Hidden values · $1 turns left'],
   ['Los dos colocáis la misma carta a ciegas. Si acertáis los dos, no cambia ninguna mano. Si solo acierta quien reta, pasa una carta suya al defensor. Si solo acierta quien defiende, quien reta roba una carta. Si falláis los dos, la carta se descarta y quien reta roba una. Si no quedan cartas en el mazo ni en el descarte, no hay robo. Una vez por persona.', 'Both of you place the same card in secret. If you both get it right, neither hand changes. If only the challenger gets it right, they give one of their cards to the defender. If only the defender gets it right, the challenger draws a card. If you both get it wrong, the card is discarded and the challenger draws a card. If the deck and discard pile are both empty, the challenger draws nothing. Once per player.'],
@@ -416,8 +406,8 @@ window.ContinuumEnglish.messages.push(
   [/^Tema (\d+) de (\d+)$/, 'Topic $1 of $2'],
   [/^(\d+) cartas por persona$/, '$1 cards per player'],
   [/^(-?\d+) puntos$/, '$1 points'],
-  [/^(.+) gana la competición\.$/, (_, name) => isYou(name) ? 'You win the tournament.' : player(name) + ' wins the tournament.'],
-  [/^(.+ y .+) empatan en la competición\.$/, (_, names) => finalists(names, ' y ') + ' tie for first place in the tournament.'],
+  [/^(.+) gana la competición\.$/, (_, name) => player(name) + ' wins the tournament.'],
+  [/^(.+ y .+) empatan en la competición\.$/, (aliases, _, names) => finalists(aliases || names.split(' y ')) + ' tie for first place in the tournament.', 'names'],
 
   // Final de desempate. Cada pregunta utiliza la unidad del mazo.
   ['Escribe el año. Para los anteriores a Cristo, toca «a. C.».', 'Enter the year. For dates before Christ, tap ‘BC’.'],
@@ -458,8 +448,8 @@ window.ContinuumEnglish.messages.push(
   ['1 hablantes', '1 speaker'],
   ['Valor real: 1 años', 'Actual value: 1 year'],
   [/^Valor real: (-?\d+(?:[.,]\d+)* (?:años|habitantes|hablantes|km²|kg|km\/h|km))$/, (_, value) => 'Actual value: ' + window.ContinuumLanguage.t(value)],
-  [/^(.+) gana la final\.$/, (_, name) => isYou(name) ? 'You win the final.' : player(name) + ' wins the final.'],
-  [/^Empate: (.+) pasan a otra carta\.$/, (_, names) => 'It’s a tie. ' + finalists(names, ', ') + ' will guess the value of a new card.'],
+  [/^(.+) gana la final\.$/, (_, name) => player(name) + ' wins the final.'],
+  [/^Empate: (.+) pasan a otra carta\.$/, (aliases, _, names) => 'It’s a tie. ' + finalists(aliases || names.split(', ')) + ' will guess the value of a new card.', 'names'],
 
   // Guía. Cada entrada corresponde a un nodo de texto, incluidos los que rodean una etiqueta en negrita.
   ['Cómo se juega', 'How to play'],
@@ -483,7 +473,7 @@ window.ContinuumEnglish.messages.push(
   ['Grandes colecciones', 'Collections'],
   ['La carta va al descarte y robas otra del mazo, así que tu mano se queda igual. Si el mazo se ha acabado, se baraja el descarte y se roba de ahí. Si tampoco hay descarte, te quedas con la carta que tenías. En los duelos por turnos funciona igual. La excepción es la competición por turnos: allí la carta fallada no se repone y cuenta como fallo. En grupo no hay vidas.', 'You draw a replacement and discard the card you got wrong, so your hand stays the same size. If the deck is empty, the game shuffles the discard pile and deals you a card from it. If both are empty, you keep your original card. The same rules apply to turn-based duels. In a turn-based tournament, placing a card incorrectly counts as a mistake and you get no replacement. Group games have no lives.'],
   ['Si se acaba el tiempo', 'If time runs out'],
-  ['Solo pasa si la partida tiene tiempo por carta. En grupo con Grandes colecciones (un solo móvil, una sala, una mesa o un duelo por turnos) pierdes el turno: no colocas nada y tu mano no cambia. Jugando solo, en Retos rápidos y en la competición por turnos, cuenta como fallo. Ojo: si juegas solo con tiempo y sales de la aplicación con una carta abierta sin pulsar «Guardar y salir», esa carta también cuenta como fallada.', 'This only applies to games with a time limit per card. In group games with Collections (pass and play, rooms, tables and turn-based duels), you miss your turn without playing a card. Your hand stays the same. In solo games, Quick Challenges and turn-based tournaments, running out of time counts as a mistake. In a timed solo game, leaving the app with a card open also counts as a mistake unless you tap ‘Save and exit’.'],
+  ['Solo pasa si la partida tiene tiempo por carta. En grupo con Grandes colecciones (un solo móvil, una sala, una mesa o un duelo por turnos) pierdes el turno: no colocas nada y tu mano no cambia. En los solitarios de Grandes colecciones y en la competición por turnos cuenta como fallo. En Retos rápidos el juego coloca una carta por ti y cuenta como fallo salvo que encaje en todos los huecos. Ojo: si juegas solo con tiempo y sales de la aplicación con una carta abierta sin pulsar «Guardar y salir», esa carta también cuenta como fallada.', 'This only applies to games with a time limit per card. In group games with Collections (pass and play, rooms, tables and turn-based duels), you miss your turn without playing a card. Your hand stays the same. Running out of time counts as a mistake in solo Collections games and turn-based tournaments. In Quick Challenges, the game plays a card for you. This counts as a mistake unless the card fits in every gap. In a timed solo game, leaving the app with a card open also counts as a mistake unless you tap ‘Save and exit’.'],
   ['Cómo se gana', 'How to win'],
   ['Jugando solo, se trata de acertar todo lo que puedas. En las rondas, además, ganas estrellas (capítulo 02).', 'When you play solo, aim for as many correct answers as you can. In rounds, you also earn stars (chapter 02).'],
   ['En grupo con Grandes colecciones, también en los duelos por turnos, gana quien se quede sin cartas en la mano. La vuelta se termina siempre, para que todos hayáis jugado los mismos turnos. Si al acabarla hay varios sin cartas, se juega una final de desempate. Los poderes que no hayas usado no cuentan como cartas.', 'In group games with Collections, including turn-based duels, the aim is to empty your hand. You always finish the round so everyone gets the same number of turns. If you’re the only player with an empty hand at the end of the round, you win. If two or more players have empty hands, they play a tie-break final. Unused powers don’t count as cards.'],

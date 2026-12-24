@@ -3,8 +3,10 @@
 // exige poder leer la política de privacidad desde la app. Se abren por su dirección pública.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {JSDOM, VirtualConsole} from 'jsdom';
 const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const pages = ['privacidad', 'terminos', 'aviso-legal', 'soporte', 'borrar-cuenta', 'licencias'];
 
 function app(native, url = 'https://continuumjuego.es/') {
   const dom = new JSDOM('<!doctype html><body><a id="a" href="privacidad.html" target="_blank">p</a><a id="b" href="privacidad.html#arte" target="_blank">b</a><a id="c" href="licencias.html" target="_blank">c</a><a id="d" href="https://www.ejemplo.test/x.html" target="_blank">d</a><a id="e" href="invitation.html">e</a><span id="f"><a id="g" href="soporte.html"><b id="h">s</b></a></span></body>', {url, virtualConsole: new VirtualConsole(), runScripts: 'outside-only'});
@@ -25,7 +27,7 @@ function app(native, url = 'https://continuumjuego.es/') {
     const {w} = app(true, url);
     const links = w.CONTINUUM.Links;
     assert.equal(w.location.protocol, url.startsWith('capacitor') ? 'capacitor:' : 'https:', url);
-    for (const page of ['privacidad', 'terminos', 'aviso-legal', 'soporte', 'borrar-cuenta', 'licencias']) {
+    for (const page of pages) {
       assert.equal(links.legalUrl(page + '.html'), `https://continuumjuego.es/${page}.html`, `${page} desde ${url}`);
     }
     assert.equal(links.legalUrl('privacidad.html#arte'), 'https://continuumjuego.es/privacidad.html#arte', 'conserva el ancla');
@@ -50,6 +52,34 @@ function app(native, url = 'https://continuumjuego.es/') {
   const {opened, click} = app(false);
   assert.equal(click('a'), false, 'en la web, el navegador sigue abriendo la pestaña sin ayuda');
   assert.equal(opened.length, 0);
+}
+
+// Al volver de una página pública en inglés se conserva el idioma del dispositivo si ya se eligió.
+{
+  function back(href, saved = null, native = false) {
+    const location = new URL(href, 'https://continuumjuego.es/');
+    let target, writes = 0;
+    location.replace = path => { target = path; };
+    const context = {
+      location, document: {documentElement: {}}, window: {Capacitor: {isNativePlatform: () => native}},
+      localStorage: {getItem: () => saved, setItem: () => { writes++; }}
+    };
+    runInNewContext(read('js/idiomas/language.js'), context);
+    runInNewContext(read('js/arranque/solo-app.js'), context);
+    assert.equal(writes, 0, 'volver al inicio no guarda una preferencia de idioma');
+    return target;
+  }
+  for (const page of pages) {
+    const link = JSDOM.fragment(read(page + '.en.html')).querySelector('a[href^="index.html"]');
+    assert.ok(link, page + ' enlaza de vuelta al inicio');
+    const href = link.getAttribute('href');
+    assert.equal(back(href), 'descargar.en.html', page);
+    assert.equal(back(href, 'es'), 'descargar.html', page);
+    assert.equal(back(href, 'en'), 'descargar.en.html', page);
+    assert.equal(back(href, null, true), undefined, 'la app sigue abriendo el juego');
+    assert.equal(back(href + '#room=ABCDEFGH'), undefined, 'la invitación tiene prioridad');
+    assert.equal(back(href + '&v=123'), undefined, 'la versión de prueba sigue abriendo el juego');
+  }
 }
 
 // Todos los enlaces legales del juego están en los textos de la interfaz con target="_blank" relativo

@@ -310,7 +310,7 @@
     "4032": ["Franklin’s lightning conductor","Two years after proposing it, Franklin installs a pointed metal rod on his house and connects it to the ground.",null,"… years after proposing it, Franklin installs a pointed metal rod on his house and connects it to the ground."],
     "4033": ["Watt patents the separate condenser","Cooling steam outside the cylinder triples efficiency and helps launch the Industrial Revolution."],
     "4035": ["The first crewed hot-air balloon flight","The Montgolfier brothers build the balloon that carries Pilâtre de Rozier and the Marquis d’Arlandes over Paris on the first untethered flight with people aboard."],
-    "4037": ["Volta’s electric battery","Discs of copper and zinc separated by damp cloth produce the first continuous electric current."],
+    "4037": ["Volta’s electric battery","Discs of copper and zinc separated by damp cloth provide the first steady supply of direct current."],
     "4038": ["The first steam locomotive","Trevithick wins a bet by hauling ten tonnes along rails in Wales.",null,"Trevithick wins a bet by hauling … tonnes along rails in Wales."],
     "4040": ["The first electric motor","Faraday makes a wire rotate around a magnet, turning electricity into motion."],
     "4041": ["The earliest surviving photograph (approximate date)","Niépce captures the view from his window on a plate coated with bitumen. The photograph dates to 1826 or 1827. This deck uses 1826 as an approximate date.","c. 1826","Niépce captures the view from his window on a plate coated with bitumen. The deck uses the earlier of the two possible dates for the photograph."],

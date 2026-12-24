@@ -3,8 +3,12 @@
 (() => {
   'use strict';
   const key = 'continuum-language-v1';
-  let current = 'es';
-  try { if (localStorage.getItem(key) === 'en') current = 'en'; } catch { /* acceso privado */ }
+  // Al volver de una página pública en inglés, el enlace solo decide si aún no hay preferencia.
+  let current = location.search === '?lang=en' && !location.hash ? 'en' : 'es';
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved === 'en' || saved === 'es') current = saved;
+  } catch { /* acceso privado */ }
   document.documentElement.lang = current;
 
   function set(language) {

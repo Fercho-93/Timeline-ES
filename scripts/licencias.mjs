@@ -38,7 +38,7 @@ ${block(qrcode)}
 ${block(capacitor)}
 <h2>${apacheTitle} · jsQR, Firebase ${t('y', 'and')} AndroidX</h2>
 ${block(apache)}
-<p><a href="privacidad${suffix}.html">${t('Privacidad', 'Privacy')}</a> · <a href="terminos${suffix}.html">${t('Condiciones de uso', 'Terms of Use')}</a> · <a href="aviso-legal${suffix}.html">${t('Aviso legal', 'Legal Notice')}</a> · <a href="soporte${suffix}.html">${t('Soporte', 'Support')}</a> · <a href="index.html">${t('Volver a Continuum', 'Back to Continuum')}</a></p></main></body></html>
+<p><a href="privacidad${suffix}.html">${t('Privacidad', 'Privacy')}</a> · <a href="terminos${suffix}.html">${t('Condiciones de uso', 'Terms of Use')}</a> · <a href="aviso-legal${suffix}.html">${t('Aviso legal', 'Legal Notice')}</a> · <a href="soporte${suffix}.html">${t('Soporte', 'Support')}</a> · <a href="index.html${t('', '?lang=en')}">${t('Volver a Continuum', 'Back to Continuum')}</a></p></main></body></html>
 `;
   await fs.writeFile(new URL(`../${file}`, import.meta.url), html);
   console.log(`${file} escrita`);

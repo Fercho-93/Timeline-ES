@@ -99,7 +99,7 @@
     if (!fragmentPattern) return s;
     return s.replace(fragmentPattern, (_, sep, title) => sep + fragments.get(title));
   }
-  function lookup(s) {
+  function lookup(s, element) {
     const fixed = phrases.get(s);
     if (fixed) return fixed;
     const number = language.numbers.display(s);
@@ -109,6 +109,12 @@
     for (const [pattern, replacement, context] of rules) {
       if (pattern.test(s)) {
         pattern.lastIndex = 0;
+        // Los nombres pueden contener las mismas comas o conjunciones que
+        // separan a dos jugadores. En esos casos la vista conserva la lista.
+        if (context === 'names') {
+          const names = element?.dataset?.i18nNames;
+          return s.replace(pattern, replacement.bind(null, names ? JSON.parse(names) : undefined));
+        }
         const translated = s.replace(pattern, replacement);
         // «Francia» puede ser una carta o el nombre de quien juega. Buscar títulos
         // o fechas sólo en las plantillas que los contienen. Si hay también un
@@ -188,7 +194,7 @@
         else if (row.source.label && s === clean(row.source.label)) translated = row.label;
       }
     }
-    translated ||= lookup(s);
+    translated ||= lookup(s, element);
     if (translated === s) return value;
     return value.slice(0, value.length - value.trimStart().length) + translated + value.slice(value.trimEnd().length);
   }
@@ -196,5 +202,11 @@
   // Los nombres de invitado se traducen también al compartir. Un apodo real
   // puede coincidir con una carta, un país o el título de un mazo.
   const playerName = name => /^(?:Explorador|Jugador \d+)$/.test(name) ? t(name) : name;
-  Object.assign(language, { t, cardView, playerName });
+  // Los enlaces de grupo antiguos dan el nombre «Jugador» a la plaza anónima.
+  const groupName = name => name === 'Jugador' ? t(name) : playerName(name);
+  function playerList(aliases, display = playerName) {
+    const names = aliases.map(display);
+    return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0];
+  }
+  Object.assign(language, { t, cardView, playerName, groupName, playerList });
 })();

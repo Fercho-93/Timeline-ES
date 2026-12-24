@@ -6,6 +6,6 @@
   const host = location.hostname;
   if (host !== 'continuumjuego.es' && host !== 'www.continuumjuego.es') return;
   if (window.Capacitor?.isNativePlatform?.()) return;
-  if (location.hash.length > 1 || location.search.length > 1) return;
+  if (location.hash.length > 1 || (location.search.length > 1 && location.search !== '?lang=en')) return;
   location.replace(window.ContinuumLanguage?.current === 'en' ? 'descargar.en.html' : 'descargar.html');
 })();
