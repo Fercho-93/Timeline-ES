@@ -89,6 +89,17 @@ try {
     '<p id="starter-dialog-title"><strong>Francia</strong></p>' +
     '<span class="turn-duel-entry-copy"><b>Jugador 2, Francia, Jugador 3</b><b>tus amigos</b></span>' +
     '<span class="seat-name">Explorador</span>' +
+    '<div class="duel-grid"><div><b>Francia</b></div></div>' +
+    '<div class="duel-grid" id="anonymous"><div><b>quien te retaba</b></div></div>' +
+    '<div class="duel-grid" id="namesake"><div><b>Tú</b><div class="duel-row" aria-label="Tú: aciertos en 2 de 3"></div></div>' +
+    '<div><b>Tú</b><div class="duel-row" aria-label="Tú: aciertos en 1 de 3"></div></div></div>' +
+    '<p class="pulse-gift"><b>Francia</b> te ha pasado <b>España</b> con su Pulso.</p>' +
+    '<input id="duel-name" readonly value="Explorador"><input id="quick-profile-name" readonly value="Jugador 1234">' +
+    '<h2 id="person-title">esta persona</h2>' +
+    '<p id="blocked-alias">Historia <button data-action="unblock-duel-rival">Desbloquear</button></p>' +
+    '<span class="ranking-name">Tú</span>' +
+    '<span class="quick-scores" data-n="2"><span class="quick-score" aria-label="Tú: 2 aciertos. Sigue jugando"><span class="quick-score-copy"><b>Tú</b></span></span></span>' +
+    '<span class="quick-scores" data-n="1"><span class="quick-score-copy"><b>Tú</b></span></span>' +
     '<p id="players"><input value="Jugador 2"></p>' +
     '<div class="table-seat empty"><small>Libre</small></div>' +
     '<article class="ranking-medallion"><strong>1</strong><span>cartas</span></article>' +
@@ -107,6 +118,29 @@ try {
   assert.equal(el('.turn-duel-entry-copy b').textContent, 'Player 2, Francia, Player 3');
   assert.equal(el('.turn-duel-entry-copy b:last-child').textContent, 'your friends');
   assert.equal(el('.seat-name').textContent, 'Explorer');
+  assert.equal(el('.duel-grid b').textContent, 'Francia');
+  assert.equal(el('#anonymous b').textContent, 'Your challenger');
+  assert.equal(el('#namesake b').textContent, 'Tú');
+  assert.equal(el('#namesake .duel-row').getAttribute('aria-label'), 'Tú: 2 of 3 correct');
+  assert.equal(el('#namesake > div:last-child b').textContent, 'You');
+  assert.equal(el('#namesake > div:last-child .duel-row').getAttribute('aria-label'), 'You: 1 of 3 correct');
+  assert.equal(el('.pulse-gift b').textContent, 'Francia');
+  assert.equal(el('.pulse-gift b:last-child').textContent, 'Spain');
+  assert.equal(el('#duel-name').value, 'Explorer');
+  assert.equal(language.playerValue(el('#duel-name')), 'Explorador');
+  assert.equal(el('#quick-profile-name').value, 'Player 1234');
+  assert.equal(language.playerValue(el('#quick-profile-name')), 'Jugador 1234');
+  assert.equal(el('#person-title').textContent, 'This player');
+  assert.equal(el('#blocked-alias').textContent, 'Historia Unblock');
+  assert.equal(el('.ranking-name').textContent, 'Tú');
+  assert.equal(el('.quick-scores .quick-score').getAttribute('aria-label'), 'Tú · 2 correct answers. Still playing');
+  assert.equal(el('.quick-scores[data-n="2"] b').textContent, 'Tú');
+  assert.equal(el('.quick-scores[data-n="1"] b').textContent, 'You');
+  assert.match(language.t('«Francia» ya lo usa otra persona: en el ranking apareces como Jugador 1234. Cámbialo en el Atlas.'),
+    /“Francia”.*as Player 1234/);
+  for (const alias of ['Tú', 'Jugador', 'tus amigos', 'Rival pendiente', 'Francia']) {
+    assert.equal(language.t(alias + ' te ha retado'), alias + ' has challenged you');
+  }
   assert.equal(language.t('Turno de Explorador, vuelta 1'), 'Explorer’s turn, round 1');
   assert.equal(el('.table-seat.empty small').textContent, 'Available');
   assert.equal(el('.ranking-medallion span').textContent, 'card');
@@ -157,6 +191,8 @@ try {
   assert.equal(cifras.leer('lifespan', input.value), before);
   assert.equal(input.value, '1,5 meses');
   assert.equal(el('#players input').value, 'Jugador 2');
+  assert.equal(el('#duel-name').value, 'Explorador');
+  assert.equal(el('#quick-profile-name').value, 'Jugador 1234');
   assert.equal(el('.turn-name').textContent, '0 aciertos');
   assert.equal(el('.card-content .year').textContent, '1.869 km');
   language.set('en');
@@ -172,10 +208,41 @@ try {
   assert.match(CT.Duelo.Competicion.marcador({ ...match, temas: 1, porTema: 2 }), /Francia won 2–1/);
   assert.match(CT.Duelo.marcador({ ...match, mio: score(2) }), /We drew 2–2/);
   assert.match(CT.Duelo.marcador({ ...match, rival: score(1), mio: score(2) }), /I won 2–1/);
+  assert.match(CT.Duelo.marcador({ ...match, rival: { ...score(2), nombre: 'Explorador' } }), /Explorer won 2–1\nExplorer /);
+  const payload = CT.Duelo.codificar({
+    mode: 'history', seed: 'idiomas', total: 3, hits: 2, sequence: [true, false, true], nombre: 'Jugador 1234'
+  });
+  const invitation = CT.Duelo.invitacion({ modeName: 'Historia', nombre: 'Jugador 1234', hits: 2, total: 3, payload });
+  assert.match(invitation, /^Player 1234 challenges you/);
+  assert.ok(invitation.endsWith(CT.Duelo.enlace(payload)));
   const tied = { aciertos: 1, jugadas: [{ respuesta: 1492, ms: 1000 }] };
   assert.match(cifras.marcador({ mode: 'history', modeName: 'Historia', seed: 'test', total: 1,
     rival: { ...tied, tiempo: 1000, nombre: 'Ana' }, mio: { ...tied, tiempo: 2000 } }),
   /Ana won with the faster time \(1–1\)/);
+
+  // El mismo texto en español distingue en inglés años del calendario,
+  // duraciones y diferencias. Volver a español recupera el original.
+  const final = { players: ['a', 'b'], target: 1665, cardId: CT.cards('history')[0].id, round: 1 };
+  const years = d.createElement('section');
+  years.innerHTML = CT.Final.question('history', final) + CT.Final.form('history', 'data-test') +
+    CT.Final.results('history', final, { a: 1664, b: -218 }, name => name) +
+    CT.Final.results('lifespan', { ...final, target: 2000000 }, { a: 1000000, b: 3000000 }, name => name) +
+    '<div data-final-year><p>Ganó la final con la cifra más cercana (valor real: -218 años).</p>' +
+    '<li> · 0 cartas · 2 aciertos · final: 1665 años</li></div>';
+  const original = years.textContent;
+  d.body.append(years);
+  await next();
+  assert.equal(years.querySelector('.starter-question').textContent, 'What year was it?');
+  assert.equal(years.querySelector('label').textContent, 'Your secret guess (year)');
+  assert.equal(years.querySelector('.final-results h2').textContent, 'Actual year: 1665');
+  assert.deepEqual([...years.querySelectorAll('.final-results td')].map(e => e.textContent),
+    ['1664', '1 year', '218 BC', '1883 years', '1 year', '1 year', '3 years', '1 year']);
+  assert.match(years.querySelector('div[data-final-year] p').textContent, /actual year was 218 BC\./);
+  assert.match(years.querySelector('div[data-final-year] li').textContent, /tie-break guess 1665$/);
+  language.set('es');
+  assert.equal(years.textContent, original);
+  years.remove();
+  language.set('en');
 
   // La página de descarga usa la preferencia del dispositivo, sin desviar
   // invitaciones, la app nativa ni los accesos con parámetros de prueba.

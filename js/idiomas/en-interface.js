@@ -1,5 +1,11 @@
 // Textos en inglés de la interfaz compartida y del arranque.
 (window.ContinuumEnglish ||= {}).messages ||= [];
+{
+// La etiqueta de la mano lee el título y el artista de un mismo <strong>, sin separador.
+const albums = new Map();
+for (const deck of window.CONTINUUM?.QuickCatalog?.challenges || []) {
+  for (const card of deck.cards) if (card.artist) albums.set(card.title + card.artist, card);
+}
 window.ContinuumEnglish.messages.push(
   // Portada, arranque y actualizaciones.
   ['Juego de ordenar: historia, naturaleza y geografía', 'Put cards in order across history, nature and geography'],
@@ -55,7 +61,10 @@ window.ContinuumEnglish.messages.push(
   ['Pulso', 'Showdown'],
   ['¿Qué carta podrías pasar?', 'Which card would you give your opponent?'],
   [/^Si aciertas tú y falla Jugador (\d+), se la pasas\. La eliges ahora, antes de colocar, y no se cambia\.$/, 'If you get it right and Player $1 gets it wrong, you give them this card. Choose now, before you play. You can’t change your mind later.'],
-  [/^Si aciertas tú y falla (.+), se la pasas\. La eliges ahora, antes de colocar, y no se cambia\.$/, (_, name) => 'If you get it right and ' + (name === 'tu rival' ? 'your opponent' : name) + ' gets it wrong, you give them this card. Choose now, before you play. You can’t change your mind later.'],
+  [/^Si aciertas tú y falla (.+), se la pasas\. La eliges ahora, antes de colocar, y no se cambia\.$/, (_, name) => {
+    const rival = /^[Tt]u rival$/.test(name) ? 'your opponent' : window.ContinuumLanguage.playerName(name);
+    return 'If you get it right and ' + rival + ' gets it wrong, you give them this card. Choose now, before you play. You can’t change your mind later.';
+  }],
   ['Mejor no', 'No thanks'],
   ['Un reto distinto cada día', 'A different challenge every day'],
   ['A tu ritmo y a tu nivel', 'At your own pace and level'],
@@ -72,12 +81,16 @@ window.ContinuumEnglish.messages.push(
   [/^Reto diario: (.+)\. Toca para continuar\.$/, 'Daily Challenge · $1. Tap to continue.', 'catalog'],
 
   // La mano, la línea y la vista de cada carta.
-  ['Arrastra o pulsa +', 'Drag or tap +'],
+  ['Arrastra o pulsa +', 'Drag or tap a gap'],
   ['Última carta en mano.', 'Last card in your hand.'],
   ['Cartas en mano. Desliza a los lados para elegir.', 'Cards in your hand. Swipe left or right to choose one.'],
   ['Carta', 'Card'],
   [/^Carta\. (\d+) de (\d+)$/, 'Card. $1 of $2'],
-  [/^(.+)\. (\d+) de (\d+)$/, '$1. $2 of $3', 'catalog'],
+  [/^(.+)\. (\d+) de (\d+)$/, (_, title, index, total) => {
+    const album = albums.get(title), t = window.ContinuumLanguage.t;
+    const label = album ? t(album.title) + ' · ' + t(album.artist) : t(title);
+    return label + (/[.!?…]$/.test(label) ? ' ' : '. ') + index + ' of ' + total;
+  }],
   ['Carta anterior', 'Previous card'],
   ['Carta siguiente', 'Next card'],
   ['Posición elegida', 'Position selected'],
@@ -87,8 +100,8 @@ window.ContinuumEnglish.messages.push(
   ['Entre', 'Between'],
   ['Antes de', 'Before'],
   ['Después de', 'After'],
-  // Los valores contiguos pueden incluir unidades o fechas anteriores a Cristo.
-  [/^Posición elegida: entre (.+) y (.+)$/, (_, a, b) => {
+  // La «y» de «3 horas y media» o «3 horas y 45 minutos» pertenece al valor del huso.
+  [/^Posición elegida: entre (.+) y (?!media\b|\d+ minutos?\b)(.+)$/, (_, a, b) => {
     const value = n => window.ContinuumLanguage?.t?.(n) ?? n;
     return 'Selected position between ' + value(a) + ' and ' + value(b);
   }],
@@ -174,16 +187,16 @@ window.ContinuumEnglish.messages.push(
   ['Volumen de los efectos', 'Sound effects volume'],
   ['Sin conexión', 'Offline'],
   ['Qué funciona sin internet', 'What works offline'],
-  ['Las partidas locales y las cartas ya descargadas funcionan sin conexión. Las salas, duelos por turnos, ranking y comentarios necesitan conexión. Si una ilustración no aparece, recarga cuando tengas internet.', 'Offline, you can play local games and use cards you’ve already downloaded. Rooms, turn-based duels, the leaderboard and feedback need an internet connection. If any artwork is missing, reload when you’re back online.'],
+  ['Las partidas locales y las cartas ya descargadas funcionan sin conexión. Las salas, duelos por turnos, ranking y comentarios necesitan conexión. Si una ilustración no aparece, recarga cuando tengas internet.', 'Offline, you can play local games and use cards you’ve already downloaded. You need internet access for online rooms, turn-based duels, the leaderboard and sending feedback. If any artwork is missing, reload when you’re back online.'],
   ['Avisos', 'Notifications'],
   ['Duelos: retos, tu turno y resultados', 'Duel invitations, turn alerts and results'],
   ['Comprobando…', 'Checking…'],
   ['Privacidad y ranking', 'Privacy and leaderboard'],
   ['Tu cuenta, tus datos y quién los ve', 'Your account, your data and who can see it'],
   ['Tu progreso (partidas, aciertos, logros y retos diarios) se guarda en tu cuenta sin pedirte correo ni nombre real. En iPhone puedes entrar con Apple para recuperarlo si cambias de móvil (Atlas → Tu cuenta y tus datos).', 'Your account stores your progress (games, correct answers, achievements and Daily Challenges) without asking for your email address or real name. On iPhone, you can sign in with Apple to recover your progress if you change phones (Atlas → Your account and data).'],
-  ['El ranking del reto diario es público y opcional: solo apareces si lo decides, con tu nombre de perfil, avatar, aciertos y tiempo. Puedes salir de él cuando quieras.', 'The Daily Challenge leaderboard is public. If you choose to join, others can see your profile name, avatar, number of correct answers and time. You can leave at any time.'],
+  ['El ranking del reto diario es público y opcional: solo apareces si lo decides, con tu nombre de perfil, avatar, aciertos y tiempo. Puedes salir de él cuando quieras.', 'The leaderboard is public. If you choose to join, others can see your profile name, avatar, Daily Challenge scores and times, and how many cards you’ve discovered. You can leave at any time.'],
   ['Aparecer en el ranking público', 'Show me on the public leaderboard'],
-  ['Nombre de perfil, avatar, aciertos y tiempo', 'Profile name, avatar, correct answers and time'],
+  ['Nombre de perfil, avatar, aciertos y tiempo', 'Profile name, avatar, scores, times and number of cards discovered'],
   ['Política de privacidad', 'Privacy policy'],
   ['Cómo borrar tus datos', 'How to delete your data'],
   ['(en el juego: Atlas → Tu cuenta y tus datos).', '(in the game, go to Atlas → Your account and data).'],
@@ -252,14 +265,14 @@ window.ContinuumEnglish.messages.push(
   ['Explorador', 'Explorer'],
   [/^(\d+) de (\d+) plazas ocupadas$/, '$1 of $2 seats taken'],
   [/^Mesa de (.+?) · (?:(\d+) (retos?|cartas?) · )?(?:(\d+) s por carta|Sin tiempo)$/, (_, host, count, unit, seconds) => {
-    const table = (host === 'Explorador' ? 'Explorer' : host.replace(/^Jugador (\d+)$/, 'Player $1')) + '’s table';
+    const table = window.ContinuumLanguage.playerName(host) + '’s table';
     const units = { reto: 'challenge', retos: 'challenges', carta: 'card', cartas: 'cards' };
     const time = seconds ? seconds + ' s per card' : 'No time limit';
     return table + ' · ' + (count ? count + ' ' + units[unit] + ' · ' : '') + time;
   }],
   [/^Unirme a la mesa de (.+) · (.+)$/, (_, host, game) => {
     const title = window.ContinuumLanguage.t(game);
-    return 'Join ' + (host === 'Explorador' ? 'Explorer' : host.replace(/^Jugador (\d+)$/, 'Player $1')) + '’s table · ' + title;
+    return 'Join ' + window.ContinuumLanguage.playerName(host) + '’s table · ' + title;
   }],
   ['Mesa pública', 'Public table'],
   ['Juego', 'Game'],
@@ -311,7 +324,7 @@ window.ContinuumEnglish.messages.push(
   ['Jugar otra ronda', 'Play another round'],
   ['Atajos', 'Shortcuts'],
   ['A tu ritmo', 'At your own pace'],
-  [/^Mazos cortos de cualquier dato\. (\d+) cartas: un fallo no te echa\.$/, 'Short decks on all sorts of topics. Play all $1 cards, even if you make a mistake.'],
+  [/^Mazos cortos de cualquier dato\. (\d+) cartas: un fallo no te echa\.$/, 'Short decks on all sorts of topics. Play up to $1 cards. A mistake won’t knock you out.'],
   ['Juntos', 'Together'],
   ['Pasad un mismo móvil en cada turno.', 'Pass the phone after each turn.'],
   ['En directo o por turnos. Por internet o en la misma Wi-Fi.', 'Play live online or on the same Wi-Fi network. Turn-based games need an internet connection.'],
@@ -371,12 +384,12 @@ window.ContinuumEnglish.messages.push(
   ['Adivina dónde va', 'Guess where it goes'],
   ['10 cartas, 3 vidas', '10 cards, 3 lives'],
   ['Grandes colecciones jugando solo: empiezas con tres vidas y tienes en la mano todas las cartas de la ronda, como en Retos rápidos; eliges cuál colocar en cada jugada. Una ronda son 10 cartas y la maratón, el mazo entero (con una mano de 10); en la competición tienes tres vidas en cada tema.', 'When you play Collections solo, you start with three lives. As in Quick Challenges, you have all the cards for the round in your hand and can choose which one to play each turn. A round lasts 10 cards. A marathon covers the whole deck, with 10 cards in your hand at a time. In a tournament you get three lives for each topic.'],
-  ['10 cartas, sin vidas', '10 cards, no lives'],
-  ['Retos rápidos jugando solo: juegas 10 cartas del mazo. Las ves todas y eliges cuál colocar. No hay vidas.', 'When you play Quick Challenges solo, you play 10 cards from the deck. You can see them all and choose which one to place. There are no lives.'],
+  ['10 cartas, sin vidas', 'Up to 10 cards, no lives'],
+  ['Retos rápidos jugando solo: juegas 10 cartas del mazo. Las ves todas y eliges cuál colocar. No hay vidas.', 'When you play Quick Challenges solo, you play up to 10 cards from the deck. You can see them all and choose which one to place. There are no lives.'],
   ['Pierdes una vida', 'Lose a life'],
   ['Grandes colecciones jugando solo, si fallas: la línea marca con «Aquí» dónde iba la carta, la carta pasa a ese sitio como referencia y pierdes una de tus tres vidas. Sin vidas se acaba la partida; en la competición, ese tema.', 'When you play Collections solo and get a card wrong, ‘Here’ marks the right spot in the line. The card moves there for reference and you lose one of your three lives. When you run out of lives, the game ends. In a tournament, only the current topic ends.'],
   ['Sigues jugando', 'Keep playing'],
-  ['Retos rápidos jugando solo, si fallas: esa carta no suma y pasa a su lugar correcto en la línea, pero sigues hasta terminar las 10 cartas. Un fallo no te echa.', 'When you play Quick Challenges solo and get a card wrong, it scores nothing and moves to its correct place in the line. You still get to play all 10 cards. A mistake won’t knock you out.'],
+  ['Retos rápidos jugando solo, si fallas: esa carta no suma y pasa a su lugar correcto en la línea, pero sigues hasta terminar las 10 cartas. Un fallo no te echa.', 'When you play Quick Challenges solo and get a card wrong, it scores nothing and moves to its correct place in the line. You still get to play all the remaining cards. A mistake won’t knock you out.'],
   ['Al final', 'At the end'],
   ['Ronda: vidas = estrellas', 'Round · lives = stars'],
   ['Grandes colecciones jugando solo: cuentan tus aciertos. Si terminas una ronda con alguna vida, la superas y cada vida que te queda es una estrella.', 'When you play Collections solo, your score is the number of correct answers. To complete a round, play all 10 cards with at least one life left. Each remaining life earns you a star.'],
@@ -385,7 +398,7 @@ window.ContinuumEnglish.messages.push(
   ['Mazo y dificultad', 'Deck and difficulty'],
   ['ronda, maratón o competición', 'round, marathon or tournament'],
   ['4 mazos al día', '4 decks a day'],
-  ['cambian cada día; repite cuando quieras', 'decks change daily · replay any time'],
+  ['cambian cada día; repite cuando quieras', 'decks change daily · replay all day'],
   ['Jugar con amigos', 'Play with friends'],
   ['Un móvil o varios', 'One phone or more'],
   ['Uno tras otro', 'Take turns'],
@@ -475,13 +488,13 @@ window.ContinuumEnglish.messages.push(
   ['Eliges dificultad: en Fácil no hay reloj.', 'Choose a level. Easy has no timer.'],
   ['Desde Normal hay reloj por carta: si se acaba, es un fallo.', 'On Normal and above, each card is timed. Run out of time and you miss.'],
   ['Y cada acierto mete más cartas en la línea: los huecos se estrechan.', 'Each correct answer adds cards and narrows the gaps.'],
-  ['En Difícil a veces, y en Experto siempre, la línea oculta sus datos.', 'Values are sometimes hidden on Hard and always hidden on Expert.'],
+  ['En Difícil a veces, y en Experto siempre, la línea oculta sus datos.', 'Values on the line are sometimes hidden on Hard and always hidden on Expert.'],
   ['Mazos de hoy', 'Today’s decks'],
   ['Tus cartas', 'Your cards'],
   ['Sin vidas', 'No lives'],
-  ['Retos rápidos: 4 mazos al día, los mismos para todos; repítelos cuando quieras.', 'In Quick Challenges, everyone gets the same 4 decks a day. Replay them any time.'],
-  ['Ves tus 10 cartas a la vez y eliges cuál colocar.', 'See all 10 cards at once and choose one to place.'],
-  ['Sin vidas: un fallo no suma, pero sigues hasta el final.', 'No lives. A miss scores zero, but you play all 10 cards.'],
+  ['Retos rápidos: 4 mazos al día, los mismos para todos; repítelos cuando quieras.', 'Everyone gets the same 4 Quick Challenges decks each day. Replay them until midnight.'],
+  ['Ves tus 10 cartas a la vez y eliges cuál colocar.', 'See up to 10 cards at once and choose one to place.'],
+  ['Sin vidas: un fallo no suma, pero sigues hasta el final.', 'No lives. A miss scores zero, but you play to the end.'],
   ['7 de 10', '7 out of 10'],
   ['1 intento al día', '1 attempt a day'],
   ['Ranking, si quieres', 'Optional leaderboard'],
@@ -501,7 +514,7 @@ window.ContinuumEnglish.messages.push(
   ['Con amigos, os pasáis un móvil o jugáis cada uno en el suyo.', 'Play with friends on one phone or on separate phones.'],
   ['Cada uno en el suyo: en directo, a la vez, o por turnos, cuando podáis.', 'On separate phones, play live or take turns when it suits you.'],
   ['Quien crea la partida os invita, y entráis con «Unirme a una partida».', 'The host sends an invitation. Tap ‘Join a game’ to play.'],
-  ['Por turnos: empieza quien crea la partida.', 'In turn-based games, the host goes first.'],
+  ['Por turnos: empieza quien crea la partida.', 'In a new turn-based game, the host goes first.'],
   ['Para ver quién empieza, cada uno escribe en secreto el dato de una carta.', 'Everyone secretly enters a guess for the value on the same card.'],
   ['Empieza quien más se acerca.', 'The closest guess wins the first turn.'],
   ['Con Grandes colecciones', 'Playing Collections'],
@@ -551,3 +564,4 @@ window.ContinuumEnglish.messages.push(
   ['✓ Sin cartas', '✓ No cards left'],
   ['✗ Roba', '✗ Draw']
 );
+}

@@ -26,11 +26,12 @@ function lifecycle(game, now) {
   return null;
 }
 // El destinatario y la acción son comunes a los dos textos. El idioma se escoge más tarde, por móvil.
+const nameEn = name => name === 'Explorador' ? 'Explorer' : String(name || '').replace(/^Jugador (\d+)$/, 'Player $1');
 function invitationMessage(game) {
   const alias = game.players?.[game.playersOrder[0]]?.alias;
   return {
     recipient: game.invitedUid, title: 'Nuevo reto en Continuum', body: `${alias || 'Un rival'} te invita a un duelo. Acéptalo desde tu perfil.`,
-    en: { title: 'New challenge in Continuum', body: `${alias || 'Someone'} has invited you to a duel. Go to your profile to accept.` }
+    en: { title: 'New challenge in Continuum', body: `${nameEn(alias) || 'Someone'} has invited you to a duel. Accept it in “Your duels”.` }
   };
 }
 function reminderMessage({ recipient, waiting }) {
@@ -49,14 +50,14 @@ function quickReminder(room, now) {
   const key = `${room.revision}:${stage}`;
   if (members.length === 1 && room.invitedUid) return {
     recipient: room.invitedUid, invite: true, key, title: 'Tienes un reto esperando', body: `${names[0] || 'Un amigo'} te ha retado a un duelo. Acéptalo en «Tus duelos».`,
-    en: { title: 'A challenge is waiting for you', body: `${names[0] || 'A friend'} has challenged you to a duel. Accept it in “Your duels”.` }
+    en: { title: 'A challenge is waiting for you', body: `${nameEn(names[0]) || 'A friend'} has challenged you to a duel. Accept it in “Your duels”.` }
   };
   // Con plazas libres, el turno de quien aún no ha entrado figura a nombre de quien creó la sala: no hay a quién insistir.
   if (!members.includes(room.actor) || (members.length < room.capacity && room.actor === members[0])) return null;
   const other = members.length === 2 && room.capacity === 2 ? names[1 - members.indexOf(room.actor)] : null;
   return {
     recipient: room.actor, key, title: '¿Seguimos jugando?', body: other ? `${other} espera tu jugada en el duelo.` : 'Te están esperando en un duelo. Es tu turno.',
-    en: { title: 'Ready to play?', body: other ? `${other} is waiting for you to make your move in the duel.` : 'The other players are waiting. It’s your turn in the duel.' }
+    en: { title: 'Ready to play?', body: other ? `${nameEn(other)} is waiting for you to make your move in the duel.` : 'Someone is waiting for you to play. It’s your turn in the duel.' }
   };
 }
 const rival = (game, uid) => (game.playersOrder || []).find(player => player && player !== uid) || null;
@@ -111,7 +112,7 @@ function quickDuelMessages(before, after) {
     const name = after.names?.[0];
     return [{
       recipient: after.invitedUid, invite: true, title: 'Nuevo reto en Continuum', body: `${name || 'Un rival'} te reta a un duelo. Acéptalo en «Tus duelos».`,
-      en: { title: 'New challenge in Continuum', body: `${name || 'Someone'} has challenged you to a duel. Accept it in “Your duels”.` }
+      en: { title: 'New challenge in Continuum', body: `${nameEn(name) || 'Someone'} has challenged you to a duel. Accept it in “Your duels”.` }
     }];
   }
   if (after.phase === 'finished') {
@@ -124,14 +125,14 @@ function quickDuelMessages(before, after) {
     if (!members.includes(before.actor)) return [];
     return others(before.actor).map(recipient => ({
       recipient, title: 'Duelo terminado', body: 'Se ha jugado la última carta del duelo. Mira quién ha ganado.',
-      en: { title: 'Duel over', body: 'The last card has been played. See who won the duel.' }
+      en: { title: 'Duel over', body: 'The last card has been played. Check the final scores.' }
     }));
   }
   if (members.length > previous.length) {
     const name = after.names?.[members.length - 1], mine = after.actor === host && members.length === after.capacity;
     return [{
       recipient: host, title: 'Han aceptado tu duelo', body: `${name || 'Tu amigo'} ya está en el duelo.${mine ? ' Te toca.' : ''}`,
-      en: { title: 'Challenge accepted', body: `${name || 'Your friend'} has joined the duel.${mine ? ' It’s your turn.' : ''}` }
+      en: { title: 'Challenge accepted', body: `${nameEn(name) || 'Your friend'} has joined the duel.${mine ? ' It’s your turn.' : ''}` }
     }];
   }
   if (after.actor === before.actor || !members.includes(after.actor)) return [];

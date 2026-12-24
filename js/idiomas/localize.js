@@ -8,15 +8,19 @@
   const originals = new WeakMap();
   const labels = ['aria-label', 'aria-description', 'aria-valuetext', 'title', 'alt', 'placeholder', 'label'];
   const skip = 'script,style,noscript,code,pre,[translate="no"],[contenteditable="true"]';
-  const defaultName = /^(?:Jugador \d+|Explorador|Rival por invitar|Rival pendiente|Tu rival|Tú|Sin nombre|tu amigo|tus amigos)$/;
+  const defaultName = /^(?:Jugador(?: \d+)?|Explorador|Rival por invitar|Rival pendiente|Tu rival|Tú|Sin nombre|tu amigo|tus amigos)$/;
+  // En estos rótulos siempre se muestra el apodo. Si coincide con «Tú»
+  // sigue siendo un nombre, no una referencia a quien usa el móvil.
+  const profileName = '.ranking-name,.ranking-medallion > b,#person-title,.blocked-row > span,.pulse-gift > b:first-of-type';
   const player = [
-    '.ranking-name', '.ranking-medallion > b', '.starter-winner-banner h2',
+    '.starter-winner-banner h2',
     '#starter-dialog-title strong', '.recent-player-name', '.pulse-target b', '.pulse-banner b',
     '.seat-name', '.manage-player b', '.manage-player-copy strong',
-    '.turn-duel-rival b', '.final-results tbody th', '.player-name', '.account-alias', '.blocked-row > span',
-    '.tournament-score > li > strong', '[data-local-action="nearby-join"] b', '#person-title',
+    '.turn-duel-rival b', '.final-results tbody th', '.player-name', '.account-alias',
+    '.tournament-score > li > strong', '[data-local-action="nearby-join"] b',
     '.pulse-duel-row b', '#local-name-host + p.hint b', '.quick-group-ranking li > b', '.atlas-identidad h2',
     '.duel-group-ranking li > b', '.duel-standings-who > b', '.starter-result strong', '.turn-change-card p strong',
+    '.duel-grid > div > b',
     '.public-seat:not(.is-empty) .public-seat-copy > b', '.pulse-outcome b:nth-of-type(-n+2)'
   ].join(',');
   const legal = /^(?:(?:https:\/\/continuumjuego\.es\/)|\.\/)?(privacidad|terminos|aviso-legal|soporte|borrar-cuenta|licencias)\.html(?=[#?]|$)/;
@@ -59,9 +63,9 @@
   };
   function showPlayer(input) {
     const value = language.playerValue(input);
-    if (!/^Jugador \d+$/.test(value) || value !== input.defaultValue ||
+    if (!/^(?:Jugador \d+|Explorador)$/.test(value) || value !== input.defaultValue ||
         value === window.CONTINUUM.Identidad?.nombre()) return;
-    const shown = language.t(value);
+    const shown = language.playerName(value);
     if (shown !== value) defaults.set(input, { original: value, shown });
     else defaults.delete(input);
     if (input.value !== shown) input.value = shown;
@@ -86,15 +90,23 @@
       } else if (!attribute && element.tagName === 'B' && element.parentElement?.classList.contains('turn-duel-entry-copy')) {
         // Una lista puede mezclar plazas automáticas y apodos como «Francia».
         // No pasar la lista completa por el traductor de títulos de carta.
-        shown = original.split(', ').map(name => defaultName.test(name.trim()) ? language.t(name) : name).join(', ');
+        shown = element.closest('.turn-duel-row-retado') ? language.playerName(original)
+          : original.split(', ').map(name => name !== 'Tú' && defaultName.test(name.trim()) ? language.t(name) : name).join(', ');
       } else {
         if (!original.trim()) return;
-        if (!attribute && !defaultName.test(original.trim()) && (
+        if (!attribute && element.matches('.duel-grid > div:first-child > b')) {
+          shown = original === 'quien te retaba' ? 'Your challenger' : language.playerName(original);
+        } else if (!attribute && element.tagName === 'P' && element.querySelector('[data-action="unblock-duel-rival"]')) {
+          shown = original.replace(original.trim(), () => language.playerName(original.trim()));
+        } else if (!attribute && element.id === 'person-title' && original === 'esta persona') shown = 'This player';
+        else if (!attribute && element.matches(profileName)) shown = language.playerName(original);
+        else if (!attribute && original === 'Tú' && element.matches('.quick-scores[data-n]:not([data-n="1"]) .quick-score-copy > b,.atlas-identidad h2')) shown = original;
+        else if (!attribute && !defaultName.test(original.trim()) && (
             element.matches(player) || element.matches('.quick-score-copy > b') ||
             (element.matches('.turn-name') && !/^(?:Tu turno|Turno de .+|\d+ aciertos?)$/.test(original)) ||
             (element.matches('.score-copy > b,.starter-order-name') && !/ · (?:tú|desconectado)$/.test(original)) ||
             (element.matches('.pass-card h2') && node.previousSibling?.nodeName === 'BR'))) return;
-        shown = language.t(original, element);
+        else shown = language.t(original, element);
       }
     }
     if (attribute === 'aria-label') node.toggleAttribute('data-back-link', language.current === 'en' && original.startsWith('Volver'));
@@ -110,7 +122,7 @@
   function visit(node) {
     if (node.nodeType === 3) update(node);
     if (node.nodeType !== 1 || node.matches(skip)) return;
-    if (node.matches('#players input,[data-quick-name]')) showPlayer(node);
+    if (node.matches('#players input,[data-quick-name],#duel-name[readonly],#quick-profile-name[readonly]')) showPlayer(node);
     for (const attr of labels) if (node.hasAttribute(attr)) update(node, attr);
     if (node.matches('a[href]')) update(node, 'href');
     for (let child = node.firstChild; child; child = child.nextSibling) visit(child);

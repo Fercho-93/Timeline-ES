@@ -65,19 +65,19 @@
   }
   function question(mode, final) {
     const card = CT.cards(mode).find(card => card.id === final.cardId);
-    return `<article class="panel final-card starter-presentation cifra-presentation">${CT.StarterPresentation.plate(mode, card, false, {heading: true, kicker: `Carta neutral · Final ${final.round}`, question: `¿Cuál es su cifra en ${unit(mode)}?`})}</article>`;
+    return `<article class="panel final-card starter-presentation cifra-presentation"${CT.mode(mode).axis === 'time' ? ' data-final-year' : ''}>${CT.StarterPresentation.plate(mode, card, false, {heading: true, kicker: `Carta neutral · Final ${final.round}`, question: `¿Cuál es su cifra en ${unit(mode)}?`})}</article>`;
   }
   // El mismo campo que el minijuego de quién empieza, con sus botones de unidad (y «a. C.» en las
   // fechas), dentro de un formulario que se envía una sola vez.
   function form(mode, attribute) {
     const field = CT.StarterPresentation.answer(mode, 'final-guess', {attrs: 'name="guess" required', hintId: 'final-number-hint', describedBy: 'final-number-hint final-lock-hint'})
       .replace(/<label for="final-guess">[\s\S]*?<\/label>/, `<label for="final-guess">Tu cifra secreta (${unit(mode)})</label>`);
-    return `<form ${attribute} class="panel final-form starter-presentation cifra-presentation">${field}
+    return `<form ${attribute} class="panel final-form starter-presentation cifra-presentation"${CT.mode(mode).axis === 'time' ? ' data-final-year' : ''}>${field}
       <p id="final-lock-hint" class="hint">Tras enviarla no podrás cambiarla.</p><button class="btn btn-primary btn-block" type="submit">Guardar respuesta secreta</button></form>`;
   }
   function results(mode, final, answers, name) {
     const ranked = rank(final, answers);
-    return `<section class="panel final-results"><h2>Valor real: ${value(mode, final.target)}</h2><table><thead><tr><th>Finalista</th><th>Respuesta</th><th>Diferencia</th></tr></thead><tbody>${ranked.rows.map(row => `<tr${ranked.winners.includes(row.uid) ? ' class="final-best"' : ''}><th>${CT.escapeHtml(name(row.uid))}</th><td>${value(mode, row.answer)}</td><td>${value(mode, row.distance)}</td></tr>`).join('')}</tbody></table><p>${ranked.winners.length === 1 ? `${CT.escapeHtml(name(ranked.winners[0]))} gana la final.` : `Empate: ${ranked.winners.map(uid => CT.escapeHtml(name(uid))).join(', ')} pasan a otra carta.`}</p></section>`;
+    return `<section class="panel final-results"${CT.mode(mode).axis === 'time' ? ' data-final-year' : ''}><h2>Valor real: ${value(mode, final.target)}</h2><table><thead><tr><th>Finalista</th><th>Respuesta</th><th>Diferencia</th></tr></thead><tbody>${ranked.rows.map(row => `<tr${ranked.winners.includes(row.uid) ? ' class="final-best"' : ''}><th>${CT.escapeHtml(name(row.uid))}</th><td>${value(mode, row.answer)}</td><td>${value(mode, row.distance)}</td></tr>`).join('')}</tbody></table><p>${ranked.winners.length === 1 ? `${CT.escapeHtml(name(ranked.winners[0]))} gana la final.` : `Empate: ${ranked.winners.map(uid => CT.escapeHtml(name(uid))).join(', ')} pasan a otra carta.`}</p></section>`;
   }
   // La frase bajo «X gana» al terminar, igual en un solo móvil, en la sala online y por Wi-Fi.
   // `quedan` es cuánta gente sigue en la mesa: si los demás se marcharon, no ganó por cartas.

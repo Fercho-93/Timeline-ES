@@ -4,7 +4,7 @@
   "sports-players": {
     title: "Sports by team size",
     rule: "From fewest to most players per team",
-    context: "Count how many players each team has in play at once. In baseball and cricket, count the fielding team. In artistic swimming, count the swimmers in a team routine.",
+    context: "For the format shown, count the players each team has in play at once. In baseball and cricket, count the fielding team. In artistic swimming, count the swimmers in a team routine.",
     asOf: null,
     ends: ["Fewer players","More players"],
     timelineTitle: "From fewest to most players per team",
@@ -12,7 +12,7 @@
       "sports-players-1": ["Basketball", "5 players", "How much a basket is worth depends on where the player shoots from. A long shot can earn more points than one from under the hoop."],
       "sports-players-2": ["Futsal", "5 players", "Teams can make substitutions on the fly, bringing on fresh players without waiting for a break in play."],
       "sports-players-3": ["Ice hockey", "6 players", "A team can pull its goalkeeper off the ice to bring on an extra attacker, leaving the goal unguarded."],
-      "sports-players-4": ["Volleyball", "6 players", "The libero wears a different colour and specialises in defence and receiving serves. Special restrictions apply to attacking and blocking."],
+      "sports-players-4": ["Volleyball", "6 players", "The libero wears a different colour and specialises in defence and receiving serves. The role comes with restrictions on attacking and blocking."],
       "sports-players-5": ["Water polo", "7 players", "The pool itself limits how players can move. Outfield players cannot use the bottom of the pool for support during play."],
       "sports-players-6": ["Handball", "7 players", "The goal area is reserved for the goalkeeper. An attacker can jump into the area and shoot before landing."],
       "sports-players-7": ["Baseball", "9 players", "Teams take turns batting and fielding. The fielding positions include the pitcher, catcher, infielders and outfielders."],
@@ -29,7 +29,7 @@
       "sports-players-18": ["Hurling", "15 players", "Players can strike the ball with a wooden stick called a hurley. A shot between the posts scores differently depending on whether it goes into the net."],
       "sports-players-19": ["Beach volleyball", "2 players", "With no libero or substitutes, the two players have to cover the entire sand court themselves."],
       "sports-players-20": ["Team artistic swimming", "8 athletes", "The routine combines music with synchronised movements, some of them underwater. Swimmers cannot use the bottom of the pool for support."],
-      "sports-players-21": ["American football", "11 players", "Teams switch specialists when they move from offence to defence. The quarterback organises the offensive plays."]
+      "sports-players-21": ["American football", "11 players", "Teams bring on a different group of specialists when they switch from offence to defence. The quarterback organises the offensive plays."]
     }
   },
   "drinks": {
@@ -55,7 +55,7 @@
       "drinks-13": ["Pallini Limoncello", "26% ABV", "Its lemon scent comes from the peel, where the fruit’s aromatic oils are concentrated."],
       "drinks-14": ["Baileys Original Irish Cream", "17% ABV", "This blend of dairy cream and Irish whiskey has the texture of a liquid dessert."],
       "drinks-15": ["Del Maguey Vida Clásico (mezcal)", "42% ABV", "This mezcal is made in Oaxaca from Espadín, one of the varieties of agave used to make distilled spirits."],
-      "drinks-16": ["Capel Especial Doble Destilado (pisco)", "35% ABV", "Pisco is a grape spirit made by distilling wine. Grain spirits start with fermented cereals."],
+      "drinks-16": ["Capel Especial Doble Destilado (pisco)", "35% ABV", "Pisco is a grape spirit distilled from wine, unlike spirits made from fermented grain."],
       "drinks-17": ["Ruavieja Aguardiente de Orujo", "42% ABV", "Orujo makes use of the solids left after pressing grapes, including the skins and seeds."],
       "drinks-18": ["Valhalla Ragnarök (mead)", "11% ABV", "Mead is made by fermenting honey diluted in water. Its main ingredient sets it apart from wine and beer."],
       "drinks-19": ["Ruavieja Pacharán", "25% ABV", "Sloes, the small dark fruit of the blackthorn, give pacharán its distinctive fruity character."],
@@ -144,7 +144,7 @@
       "social-16": ["Fotolog", "2002", "It worked like a visual diary. The latest photo took centre stage, and comments connected photographers with other enthusiasts."],
       "social-17": ["Flickr", "2004", "It grew out of a feature in a multiplayer video game. The photo-sharing tool took on a life of its own and became a community."],
       "social-18": ["Tuenti", "2006", "Search engines did not index its profiles. In 2012 it introduced ways for users to verify their identity with Spain’s electronic ID card."],
-      "social-19": ["Foursquare", "2009", "It turned visiting places into a game. Check-ins earned badges and let visitors compete to become the “mayor” of a venue."],
+      "social-19": ["Foursquare", "2009", "It turned visiting places into a game. By checking in, visitors could earn badges and compete to become the “mayor” of a venue."],
       "social-20": ["Vine", "2013", "Its videos looped and lasted six seconds or less. That limit challenged creators to tell a story or land a joke in very little time."],
       "social-21": ["BeReal", "2020", "A notification invited users to share an everyday moment. The app combined images from the front and rear cameras to show both the photographer and the scene in front of them."],
       "social-22": ["Threads", "2023", "The Instagram team created Threads, and people could sign in with their Instagram accounts. The focus was on text posts and public conversations."]
@@ -187,7 +187,7 @@
     timelineTitle: "Timeline",
     cards: {
       "civil-war-1": ["Uprising begins in Melilla", "17 July 1936", "The rebellion began in the Spanish protectorate in Morocco and spread to mainland Spain. The coup’s partial failure led to war."],
-      "civil-war-2": ["Battle of Guadalajara", "8 March 1937", "Italian troops sent by Mussolini also fought on this front. Their defeat had a major impact on wartime propaganda."],
+      "civil-war-2": ["Battle of Guadalajara", "8 March 1937", "Italian troops sent by Mussolini also fought on this front. Their defeat had considerable propaganda value."],
       "civil-war-3": ["Bombing of Guernica", "26 April 1937", "The bombing of this Basque town inspired Picasso’s painting, which went on to become a symbol of opposition to war."],
       "civil-war-4": ["Battle of Brunete", "6 July 1937", "The Republican offensive aimed to relieve pressure on other fronts and force the rebels to divert troops."],
       "civil-war-5": ["Battle of Teruel", "15 December 1937", "The two sides fought for the city during a particularly harsh winter. A counter-offensive followed its capture by Republican forces."],
@@ -214,7 +214,7 @@
       "kings-2": ["Charles I", "1516", "He was known as Charles I in his Spanish kingdoms and as Charles V in his role as Holy Roman Emperor."],
       "kings-3": ["Philip II", "1556", "He established his court in Madrid and made the monastery of El Escorial a symbol of his reign."],
       "kings-4": ["Philip V", "1700", "He was the first Bourbon on the Spanish throne. His accession was tied to a war of succession that spread across Europe."],
-      "kings-5": ["Amadeo I", "1870", "A member of the House of Savoy, he was elected by the Spanish parliament. His short reign ended in abdication."],
+      "kings-5": ["Amadeo I", "1870", "A member of the House of Savoy, he was elected by the Cortes, Spain’s parliament. His short reign ended in abdication."],
       "kings-6": ["Isabella II", "1833", "She inherited the throne as a child. A regency and the Carlist Wars marked the early years of her reign."],
       "kings-7": ["Alfonso XII", "1874", "His accession to the Spanish throne marked the start of the Bourbon Restoration after the First Republic."],
       "kings-8": ["Alfonso XIII", "1886", "He was king from birth, though his mother served as regent until he came of age."],
@@ -229,9 +229,9 @@
       "kings-17": ["Louis I", "1724", "His reign lasted only a few months. After his death, Philip V returned to the throne he had given up for his son."],
       "kings-18": ["Ferdinand VI", "1746", "His policies aimed to maintain peace and strengthen the administration and the treasury."],
       "kings-19": ["Charles III", "1759", "He ruled Naples and Sicily before becoming king of Spain. Reforms inspired by the Enlightenment shaped his Spanish reign."],
-      "kings-20": ["Charles IV", "1788", "He abdicated in favour of Ferdinand VII shortly before the abdications at Bayonne and Napoleon’s intervention."],
+      "kings-20": ["Charles IV", "1788", "He abdicated in favour of Ferdinand VII before the Abdications of Bayonne and Napoleon’s intervention."],
       "kings-21": ["Joseph Bonaparte (Joseph I)", "1808", "He was Napoleon’s brother. His rule was contested during the Peninsular War."],
-      "kings-22": ["Ferdinand VII", "1808", "He took the throne on 19 March 1808 after the Mutiny of Aranjuez and lost it weeks later at Bayonne. On his return in 1814, he abolished the Constitution of Cádiz. His reign alternated between absolutist and liberal periods."]
+      "kings-22": ["Ferdinand VII", "1808", "He took the throne on 19 March 1808 after the Mutiny of Aranjuez and lost it weeks later at Bayonne. On his return in 1814, he repealed the Constitution of Cádiz. His reign alternated between absolutist and liberal periods."]
     }
   },
   "consoles": {
@@ -295,7 +295,7 @@
     timelineTitle: "Timeline",
     cards: {
       "companies-founded-1": ["Coca-Cola", "1886", "A pharmacy in Atlanta first sold the drink by the glass, long before the company expanded worldwide.", "The date marks the start of the business. John Pemberton first served the drink in 1886. The Coca-Cola Company was incorporated in 1892."],
-      "companies-founded-2": ["IBM", "1911", "The company’s roots lie in machines for tabulating, measuring and recording data. The name IBM came after Computing-Tabulating-Recording."],
+      "companies-founded-2": ["IBM", "1911", "The company’s roots lie in machines for tabulating, measuring and recording data. It was known as Computing-Tabulating-Recording before it became IBM."],
       "companies-founded-3": ["Disney", "1923", "Walt and Roy Disney built the studio together. They started with animation before branching out into theme parks and other businesses."],
       "companies-founded-4": ["Toyota", "1937", "The family business originally made looms. Car manufacturing grew out of that industrial venture."],
       "companies-founded-5": ["Samsung", "1938", "The company began by trading in food and other goods, long before it made phones and televisions."],
@@ -328,25 +328,25 @@
     cards: {
       "timezones-june-1": ["Honolulu", "12 hours behind", "Hawaii does not move its clocks forward in summer, so its offset from UTC stays the same all year."],
       "timezones-june-2": ["Los Angeles", "9 hours behind", "Los Angeles observes Pacific Daylight Time in June. Its offset from UTC changes in winter."],
-      "timezones-june-3": ["New York", "6 hours behind", "The city observes Eastern Daylight Time. The time difference with other regions can vary when the clocks change."],
+      "timezones-june-3": ["New York", "6 hours behind", "The city observes Eastern Daylight Time. The time difference between New York and other regions can vary when the clocks change."],
       "timezones-june-4": ["Rio de Janeiro", "5 hours behind", "Brazil stopped observing daylight saving time, so Rio keeps its usual offset from UTC in June."],
       "timezones-june-5": ["London", "1 hour behind", "In June, London uses British Summer Time, one hour ahead of Greenwich Mean Time."],
       "timezones-june-6": ["Madrid", "Same time", "Despite its proximity to the Greenwich meridian, Madrid follows Central European Time and observes daylight saving time in June."],
       "timezones-june-7": ["Moscow", "1 hour ahead", "Moscow keeps the same offset from UTC all year, with no need to move the clocks forward in June."],
       "timezones-june-8": ["Dubai", "2 hours ahead", "The United Arab Emirates does not observe daylight saving time, so Dubai keeps the same offset from UTC all year."],
-      "timezones-june-9": ["New Delhi", "3 h 30 min ahead", "India’s offset from UTC includes a half-hour. Time zones can differ by fractions of an hour."],
+      "timezones-june-9": ["New Delhi", "3 h 30 min ahead", "India’s offset from UTC includes half an hour. Time zones can differ by fractions of an hour."],
       "timezones-june-10": ["Bangkok", "5 hours ahead", "Thailand keeps the same time all year. There are no seasonal clock changes in Bangkok."],
       "timezones-june-11": ["Tokyo", "7 hours ahead", "Japan uses one official time across the country and does not observe daylight saving time."],
       "timezones-june-12": ["Sydney", "8 hours ahead", "June falls in the southern winter, when Sydney uses standard time. The city moves its clocks forward for summer."],
       "timezones-june-13": ["St John’s, Newfoundland", "4 h 30 min behind", "Newfoundland’s offset from UTC includes half an hour. In June, it is on UTC−2:30, four and a half hours behind Madrid.", "Local time compared with Madrid (UTC+2) at 12:00 UTC on 15 June 2026, including daylight saving time where applicable on that date."],
       "timezones-june-14": ["Kathmandu", "3 h 45 min ahead", "Nepal’s offset from UTC includes an extra 45 minutes. That puts Kathmandu three hours and 45 minutes ahead of Madrid.", "Local time compared with Madrid (UTC+2) at 12:00 UTC on 15 June 2026, including daylight saving time where applicable on that date."],
       "timezones-june-15": ["Adelaide", "7 h 30 min ahead", "Adelaide’s offset from UTC includes half an hour. In June, Adelaide is on standard time for the southern winter while Madrid observes summer time.", "Local time compared with Madrid (UTC+2) at 12:00 UTC on 15 June 2026, including daylight saving time where applicable on that date."],
-      "timezones-june-16": ["Perth", "6 hours ahead", "Perth stays on UTC+8 throughout 2026. Its time difference with Madrid changes when the Spanish capital puts its clocks forward or back.", "Local time compared with Madrid (UTC+2) at 12:00 UTC on 15 June 2026, including daylight saving time where applicable on that date."],
+      "timezones-june-16": ["Perth", "6 hours ahead", "Perth stays on UTC+8 throughout 2026. The time difference between Perth and Madrid changes when the Spanish capital puts its clocks forward or back.", "Local time compared with Madrid (UTC+2) at 12:00 UTC on 15 June 2026, including daylight saving time where applicable on that date."],
       "timezones-june-17": ["Auckland", "10 hours ahead", "In June, during the southern winter, Auckland uses standard time (UTC+12). Daylight saving time begins in September.", "Local time compared with Madrid (UTC+2) at 12:00 UTC on 15 June 2026, including daylight saving time where applicable on that date."],
       "timezones-june-18": ["Kiritimati", "12 hours ahead", "Kiritimati uses UTC+14, making the island one of the first places in the world to start each new calendar day.", "Local time compared with Madrid (UTC+2) at 12:00 UTC on 15 June 2026, including daylight saving time where applicable on that date."],
       "timezones-june-19": ["Ponta Delgada", "2 hours behind", "Ponta Delgada follows Azores time, moving its clocks forward an hour from UTC−1 in winter to UTC+0 in summer.", "Local time compared with Madrid (UTC+2) at 12:00 UTC on 15 June 2026, including daylight saving time where applicable on that date."],
       "timezones-june-20": ["Buenos Aires", "5 hours behind", "Buenos Aires stays on UTC−3 throughout 2026. In June it is five hours behind Madrid, which is on UTC+2.", "Local time compared with Madrid (UTC+2) at 12:00 UTC on 15 June 2026, including daylight saving time where applicable on that date."],
-      "timezones-june-21": ["Beijing", "6 hours ahead", "Beijing uses UTC+8 all year. Its time difference with Madrid depends on when Spain changes its clocks.", "Local time compared with Madrid (UTC+2) at 12:00 UTC on 15 June 2026, including daylight saving time where applicable on that date."],
+      "timezones-june-21": ["Beijing", "6 hours ahead", "Beijing uses UTC+8 all year. The time difference between Beijing and Madrid depends on when Spain changes its clocks.", "Local time compared with Madrid (UTC+2) at 12:00 UTC on 15 June 2026, including daylight saving time where applicable on that date."],
       "timezones-june-22": ["Johannesburg", "Same time", "Johannesburg stays on UTC+2 throughout 2026. It shares Madrid’s time in June, when Spain observes daylight saving time.", "Local time compared with Madrid (UTC+2) at 12:00 UTC on 15 June 2026, including daylight saving time where applicable on that date."]
     }
   },
@@ -372,7 +372,7 @@
       "cities-east-west-12": ["Paris", "2.35° E", "The protected banks of the Seine feature a succession of landmarks including Notre-Dame, the Louvre and the Eiffel Tower.", "Longitude of the GeoNames reference point for the city, rounded to two decimal places. Values west of the Greenwich meridian are negative and those to the east are positive."],
       "cities-east-west-13": ["Rome", "12.51° E", "The Pantheon and Colosseum are part of the city’s ancient heritage. Its centre also preserves major works from the Renaissance and Baroque periods.", "Longitude of the GeoNames reference point for the city, rounded to two decimal places. Values west of the Greenwich meridian are negative and those to the east are positive."],
       "cities-east-west-14": ["Berlin", "13.41° E", "Museum Island traces more than a century of change in modern museums. Together its buildings also form a distinctive part of the cityscape.", "Longitude of the GeoNames reference point for the city, rounded to two decimal places. Values west of the Greenwich meridian are negative and those to the east are positive."],
-      "cities-east-west-15": ["Istanbul", "28.95° E", "Its historic districts by the Bosphorus bear traces of its strategic role as capital of both the Eastern Roman and Ottoman empires.", "Longitude of the GeoNames reference point for the city, rounded to two decimal places. Values west of the Greenwich meridian are negative and those to the east are positive."],
+      "cities-east-west-15": ["Istanbul", "28.95° E", "Istanbul occupies a strategic position on the Bosphorus. Its historic districts bear traces of its past as capital of both the Eastern Roman and Ottoman empires.", "Longitude of the GeoNames reference point for the city, rounded to two decimal places. Values west of the Greenwich meridian are negative and those to the east are positive."],
       "cities-east-west-16": ["New Delhi", "77.21° E", "Humayun’s Tomb was one of the subcontinent’s first great garden tombs. Its design anticipated features of later Mughal monuments.", "Longitude of the GeoNames reference point for the city, rounded to two decimal places. Values west of the Greenwich meridian are negative and those to the east are positive."],
       "cities-east-west-17": ["Beijing", "116.40° E", "The layout of the Temple of Heaven’s buildings and gardens reflects ancient imperial rituals linking heaven, earth and the emperor’s power.", "Longitude of the GeoNames reference point for the city, rounded to two decimal places. Values west of the Greenwich meridian are negative and those to the east are positive."],
       "cities-east-west-18": ["Seoul", "126.98° E", "The pavilions and gardens of Changdeokgung Palace follow the contours of the land. Its design is renowned for blending architecture with landscape.", "Longitude of the GeoNames reference point for the city, rounded to two decimal places. Values west of the Greenwich meridian are negative and those to the east are positive."],

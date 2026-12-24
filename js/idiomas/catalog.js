@@ -127,12 +127,41 @@
     return embedded(dateText(s));
   }
 
+  // En las finales, «años» puede ser una fecha, una duración o una diferencia.
+  // Sólo la fecha de la carta y las respuestas del eje temporal son años del calendario.
+  function finalYear(s, element) {
+    if (s === '¿Cuál es su cifra en años?') return 'What year was it?';
+    if (s === 'Tu cifra secreta (años)') return 'Your secret guess (year)';
+    const date = n => n.startsWith('-') ? n.slice(1) + ' BC' : n;
+    const year = s.match(/^(Valor real: )?(-?[\d.]+) años$/);
+    if (year && (year[1] || element.matches('.final-results td:first-of-type'))) {
+      return (year[1] ? 'Actual year: ' : '') + date(year[2].replaceAll('.', ''));
+    }
+    // Los duelos de colección muestran la respuesta dentro del resumen.
+    const result = s.match(/^Ganó la final con la cifra más cercana \(valor real: (-?[\d.]+) años\)\.$/);
+    if (result) return 'The closest guess won the tie-break. The actual year was ' + date(result[1].replaceAll('.', '')) + '.';
+    const guess = s.match(/^(· \d+ cartas? · \d+ aciertos?) · final: (-?[\d.]+) años$/);
+    if (guess) return lookup(guess[1]) + ' · tie-break guess ' + date(guess[2].replaceAll('.', ''));
+  }
+
   function t(value, element) {
     if (language.current !== 'en' || typeof value !== 'string' || !value.trim()) return value;
     prepare();
     const s = clean(value);
     let translated;
     if (element) {
+      if (s.includes('años') && element.closest('[data-final-year]')) translated = finalYear(s, element);
+      if (s.startsWith('Tú: ') && element.matches('.quick-scores[data-n]:not([data-n="1"]) .quick-score')) {
+        translated = lookup(s).replace(/^You · /, 'Tú · ');
+      }
+      // La primera fila es siempre el rival, incluso si su apodo es «Tú».
+      if (s.includes(': ') && element.matches('.duel-grid > div:first-child > .duel-row')) {
+        const score = s.match(/^(.+): (aciertos en )?(\d+) de (\d+)$/);
+        if (score) {
+          const name = score[1] === 'quien te retaba' ? 'Your challenger' : playerName(score[1]);
+          translated = name + ': ' + score[3] + ' of ' + score[4] + (score[2] ? ' correct' : '');
+        }
+      }
       // «Libre» también es el título de una canción de Nino Bravo.
       if (s === 'Libre' && element.matches('.table-seat.empty small')) translated = 'Available';
       if (s === 'Desbloquear' && element.matches('[data-bloqueo-desbloquear]')) translated = 'Unlock';
@@ -164,5 +193,8 @@
     return value.slice(0, value.length - value.trimStart().length) + translated + value.slice(value.trimEnd().length);
   }
 
-  Object.assign(language, { t, cardView });
+  // Los nombres de invitado se traducen también al compartir. Un apodo real
+  // puede coincidir con una carta, un país o el título de un mazo.
+  const playerName = name => /^(?:Explorador|Jugador \d+)$/.test(name) ? t(name) : name;
+  Object.assign(language, { t, cardView, playerName });
 })();

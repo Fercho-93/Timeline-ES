@@ -603,19 +603,20 @@
   // nombre del mazo, dejando a salvo los alias, las cuadrículas y el enlace.
   const shareInEnglish = () => window.ContinuumLanguage?.current === "en";
   function invitationEn(nombre, title, hits, total, ms, payload, numbers = false) {
-    const who = nombre ? `${nombre} challenges you` : "You’ve been challenged";
+    const who = nombre ? `${window.ContinuumLanguage.playerName(nombre)} challenges you` : "You’ve been challenged";
     const pace = Number(ms) > 0 ? `${Math.round(ms / 1000)} seconds per card` : "no time limit";
     const score = numbers ? `🎯 ${hits}/${total} correct, ${pace}` : `📊 ${hits}/${total}, ${pace}. Can you beat that?`;
     return `${who} in Continuum · ${title}\n${score}\n${enlace(payload)}`;
   }
   function scoreEn(title, name, mine, theirs, theirGrid, myGrid, result = mine - theirs) {
     // En «Alex won 2–1» va primero la puntuación de quien ganó.
-    const winner = result > 0 ? "I" : name || "The challenger";
+    const challenger = window.ContinuumLanguage.playerName(name);
+    const winner = result > 0 ? "I" : challenger || "The challenger";
     const score = result < 0 ? `${theirs}–${mine}` : `${mine}–${theirs}`;
     const outcome = !result ? `We drew ${score}` : mine === theirs
       ? `${winner} won with the faster time (${score})`
       : `${winner} won ${score}`;
-    return `${title}\n${outcome}\n${name || "Challenger"} ${theirGrid}\nMe ${myGrid}`;
+    return `${title}\n${outcome}\n${challenger || "Challenger"} ${theirGrid}\nMe ${myGrid}`;
   }
   function invitacion({ modeName, nombre, hits, total, payload, ms = MS }) {
     if (shareInEnglish()) return invitationEn(nombre, window.ContinuumLanguage.t(modeName), hits, total, ms, payload);
@@ -676,7 +677,7 @@
       const score = scoreEn(`Continuum Numbers duel · ${window.ContinuumLanguage.t(modeName)}`, rival.nombre, mio.aciertos, rival.aciertos,
         rejillaCifras(mode, seed, total, rival.jugadas, ms), rejillaCifras(mode, seed, total, mio.jugadas, ms), resultado);
       return salidas[0] + salidas[1]
-        ? `${score}\n⬛ Cards closed when a player left the app: ${rival.nombre || "Challenger"} ${salidas[0]}, me ${salidas[1]}`
+        ? `${score}\n⬛ Cards closed when a player left the app: ${window.ContinuumLanguage.playerName(rival.nombre) || "Challenger"} ${salidas[0]}, me ${salidas[1]}`
         : score;
     }
     const aviso = salidas[0] + salidas[1]

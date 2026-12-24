@@ -22,6 +22,10 @@ function comprobarCarta(carta, titulo, detalle, etiqueta) {
   assert.equal(idioma.t('Colocar antes de «' + carta.title + '»'), 'Place before ‘' + titulo + '’', String(carta.id));
   assert.equal(idioma.t(carta.title + '. Toca para ver la explicación.'),
     tituloConPunto(titulo) + ' Tap to see the explanation.', String(carta.id));
+  // En la mano, el lector recibe los nodos de título y artista concatenados.
+  const nombre = titulo + (carta.artist ? ' · ' + idioma.t(carta.artist) : '');
+  assert.equal(idioma.t(carta.title + (carta.artist || '') + '. 2 de 5'),
+    tituloConPunto(nombre) + ' 2 of 5', String(carta.id));
   assert.equal(vista.detail, detalle);
   assert.notEqual(detalle, carta.detail);
   assert.equal(idioma.t(carta.detail).trim(), detalle, String(carta.id));
@@ -53,10 +57,11 @@ try {
       assert.equal(idioma.t('Carta 1 de 3. ' + pregunta + ' ' + carta.title + '.'),
         'Card 1 of 3. ' + tituloConPunto(titulo) + ' ' + idioma.t(pregunta), String(carta.id));
       textos(carta.id, vista.hidden);
-      assert.doesNotMatch(vista.hidden, /\d/, `Cifra visible en el Atlas, carta ${carta.id}`);
+      // El exponente de m² o km² es parte de la unidad.
+      assert.doesNotMatch(vista.hidden.replaceAll('m²', 'm'), /\p{N}/u, `Cifra visible en el Atlas, carta ${carta.id}`);
       // Ocultar un número dentro de una sigla (MP3, U2, HER2) o un modelo
       // (F-14) no debe dejar un nombre a medias en la pista en inglés.
-      assert.doesNotMatch(vista.hidden, /\b[A-Z]+…|…[A-Z]|…-bit\b/, `Nombre cortado en el Atlas, carta ${carta.id}`);
+      assert.doesNotMatch(vista.hidden, /\b[A-Z]+…|…[A-Z]|…-bit\b|\b(?:Intel|Voyager|Maroon) …/, `Nombre cortado en el Atlas, carta ${carta.id}`);
       if (oculta != null) assert.equal(vista.hidden, oculta);
       const ficha = fichas.get(String(carta.id));
       assert.equal(ficha.querySelector('h3').textContent.trim(), titulo, String(carta.id));
@@ -79,6 +84,13 @@ try {
     }
     if (reto.asOf) textos(reto.id, copia.asOf);
     else assert.equal(copia.asOf, null);
+    // En «3 horas y media» la conjunción no separa los dos extremos del hueco.
+    if (reto.id === 'timezones-june') {
+      for (const a of reto.cards) for (const b of reto.cards) {
+        assert.equal(idioma.t('Posición elegida: entre ' + a.label + ' y ' + b.label),
+          'Selected position between ' + idioma.cardView(a).label + ' and ' + idioma.cardView(b).label);
+      }
+    }
     for (const carta of reto.cards) {
       const [titulo, etiqueta, curiosidad, nota] = copia.cards[carta.id];
       textos(carta.id, curiosidad, etiqueta);

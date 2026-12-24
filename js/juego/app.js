@@ -2975,7 +2975,7 @@
 
   function guardaNombreSiLoHay() {
     const campo = document.getElementById("duel-name");
-    if (campo) saveDuelName(campo.value);
+    if (campo) saveDuelName(playerValue(campo));
   }
 
   // Las cartas de una ronda: la primera abre la línea y las demás se juegan en orden. Se
@@ -3392,7 +3392,7 @@
     if (faltan) {
       const sender = duelName(), link = CT.Duelo.enlace(payload);
       lastDuelShare = () => window.ContinuumLanguage?.current === "en"
-        ? `${sender} has passed a Continuum challenge on to you · ${window.ContinuumLanguage.t(modeName)}\nThere are ${grupo} players. Play the same cards, then pass the challenge on to the next player.\n${link}`
+        ? `${window.ContinuumLanguage.playerName(sender)} has passed a Continuum challenge on to you · ${window.ContinuumLanguage.t(modeName)}\nThere are ${grupo} players. Play the same cards.${faltan > 1 ? " Then pass the challenge on to the next player." : ""}\n${link}`
         : `${sender} te pasa el reto en Continuum · ${modeName}\nSois ${grupo}: juega las mismas cartas y pásaselo al siguiente.\n${link}`;
       return {
         icono: "🎯", eyebrow: previos.length ? "Pasa el reto" : "Reto listo",
@@ -3402,10 +3402,11 @@
       };
     }
     const gano = cabeza.length === 1 && cabeza[0].yo;
-    const ranking = filas.map((f, i) => `${i + 1}. ${f.yo ? duelName() : f.nombre} · ${f.marca}/${total}`).join("\n");
+    const ownName = duelName();
+    const ranking = display => filas.map((f, i) => `${i + 1}. ${display(f.yo ? ownName : f.nombre)} · ${f.marca}/${total}`).join("\n");
     lastDuelShare = () => window.ContinuumLanguage?.current === "en"
-      ? `Continuum challenge · ${window.ContinuumLanguage.t(modeName)}\n${ranking}`
-      : `Reto en Continuum · ${modeName}\n${ranking}`;
+      ? `Continuum challenge · ${window.ContinuumLanguage.t(modeName)}\n${ranking(window.ContinuumLanguage.playerName)}`
+      : `Reto en Continuum · ${modeName}\n${ranking(name => name)}`;
     return {
       icono: gano ? "🏆" : cabeza.length > 1 && cabeza.some(f => f.yo) ? "🤝" : "🎯",
       eyebrow: gano ? "Has ganado" : cabeza.length > 1 ? "Empate en cabeza" : `Gana ${escapeHtml(cabeza[0].nombre)}`,

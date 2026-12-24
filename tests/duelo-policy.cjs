@@ -28,7 +28,12 @@ assert.equal(movementMessage(game, { ...game, turnUid: 'b' }).recipient, 'b');
   const invitation = invitationMessage({ ...open, invitedUid: 'b', players: { a: { alias: 'Núria' } } });
   assert.equal(invitation.recipient, 'b');
   assert.equal(invitation.body, 'Núria te invita a un duelo. Acéptalo desde tu perfil.');
-  assert.match(invitation.en.body, /^Núria .*profile/);
+  assert.match(invitation.en.body, /^Núria .*Your duels/);
+  for (const [alias, en] of [['Explorador', 'Explorer'], ['Jugador 1234', 'Player 1234'], ['Jugador', 'Jugador'], ['Francia', 'Francia']]) {
+    const text = invitationMessage({ ...open, invitedUid: 'b', players: { a: { alias } } });
+    assert.ok(text.en.body.startsWith(en + ' has invited'));
+    assert.ok(text.body.startsWith(alias + ' te invita'));
+  }
   assert.match(invitationMessage(open).en.body, /^Someone/);
   assert.match(reminderMessage({ recipient: 'a', waiting: true }).en.body, /invitation/);
   assert.match(reminderMessage({ recipient: 'a', waiting: false }).en.body, /your turn/);
@@ -91,12 +96,13 @@ assert.equal(movementMessage(game, { ...game, turnUid: 'b' }).recipient, 'b');
   assert.match(quickDuelMessage(room, { ...room, actor: 'g' }).en.body, /your turn/);
   assert.match(quickDuelMessage(room, { ...room, actor: 'g', phase: 'round-end' }).en.body, /deck/);
   assert.doesNotMatch(quickDuelMessage({ ...free, actor: 'g' }, free).en.title, /Your turn/);
-  assert.match(lastByHost.en.body, /last card/);
+  assert.match(lastByHost.en.body, /last card.*final scores/);
   assert.match(hostGaveUp.en.title, /resigned/);
   const reminder = state => quickReminder({ ...state, revision: 1, updatedAt: game.updatedAt }, start + DAY);
   assert.match(reminder(sent).en.body, /^Ana .*Your duels/);
   assert.match(reminder(room).en.body, /^Luis is waiting/);
-  assert.match(reminder(group).en.body, /other players/);
+  assert.match(reminder(group).en.body, /your turn/);
+  assert.equal(reminder({ ...free, actor: 'g' }).en.body, reminder(group).en.body);
   assert.deepEqual(quickDuelMessages(room, { ...room, actor: 'g', matchmaking: 'public' }), []);
 }
 

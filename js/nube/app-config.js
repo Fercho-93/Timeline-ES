@@ -97,8 +97,8 @@ function show(state) {
   const text = document.createElement('p');
   if (state.message) text.setAttribute('translate', 'no');
   text.textContent = state.message || (native
-    ? local('Esta versión ya no puede conectarse. Actualiza desde la tienda de aplicaciones para volver a jugar con otras personas.', 'This version can no longer connect. Update the game from your app store to play with others again.')
-    : local('Esta versión ya no puede conectarse. Actualiza para volver a jugar con otras personas.', 'This version can no longer connect. Update the game to play with others again.'));
+    ? local('Esta versión ya no puede conectarse. Actualiza desde la tienda de aplicaciones para volver a jugar con otras personas.', 'This version can no longer connect. Update the game from your app store to play online again.')
+    : local('Esta versión ya no puede conectarse. Actualiza para volver a jugar con otras personas.', 'This version can no longer connect. Update the game to play online again.'));
   card.append(title, text);
   const href = state.url || (native ? '' : local('actualizar.html', 'actualizar.en.html'));
   if (href) {

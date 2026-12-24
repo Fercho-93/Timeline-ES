@@ -1193,7 +1193,7 @@
     const winners = state.winners || [], names = winners.map(i => esc(playerName(state.players[i], i))), me = winners.includes(mySeat());
     const f = state.final, rank = f ? CT.Final.rank({players: f.players, target: f.target}, f.guesses) : null;
     const rows = state.players.map((p, i) => `<li${winners.includes(i) ? ' class="is-you"' : ''}><b>${esc(playerName(p, i))}</b> · ${p.hand.length} ${p.hand.length === 1 ? 'carta' : 'cartas'} · ${p.hits} ${p.hits === 1 ? 'acierto' : 'aciertos'}${f?.players.includes(i) && i in f.guesses ? ` · final: ${esc(CT.Final.value(c.collection, f.guesses[i]))}` : ''}</li>`).join('');
-    shell(`${heading}<section class="panel quick-panel"><h2>${me ? '¡Has ganado!' : `Gana ${names.join(' y ')}`}</h2>
+    shell(`${heading}<section class="panel quick-panel"${f && CT.mode(c.collection).axis === 'time' ? ' data-final-year' : ''}><h2>${me ? '¡Has ganado!' : `Gana ${names.join(' y ')}`}</h2>
       <p>${f ? `Ganó la final con la cifra más cercana (valor real: ${esc(CT.Final.value(c.collection, f.target))}).` : 'Terminó la vuelta sin cartas en la mano.'}</p>
       <ul class="quick-group-ranking">${rows}</ul>
       ${room && room.members.length === room.capacity ? rematchButton() : ''}

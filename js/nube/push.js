@@ -139,7 +139,7 @@ export function avisosReto(ahora = new Date(), registro = registroReto()) {
       if (racha > 0) body = en
         ? `You have 4 hours left to play today’s challenge. Keep your ${racha}-day streak going!`
         : `Te quedan 4 horas para el reto de hoy. No pierdas tu racha de ${racha} ${racha === 1 ? 'día' : 'días'}.`;
-      lista.push({ id: RETO_IDS[d * 2 + 1], title: en ? 'You haven’t played the Daily Challenge yet' : 'Aún no has hecho el reto diario', body, schedule: { at: tarde, allowWhileIdle: true }, sound: 'default', extra });
+      lista.push({ id: RETO_IDS[d * 2 + 1], title: en ? 'You haven’t finished the Daily Challenge yet' : 'Aún no has hecho el reto diario', body, schedule: { at: tarde, allowWhileIdle: true }, sound: 'default', extra });
     }
   }
   return lista;
