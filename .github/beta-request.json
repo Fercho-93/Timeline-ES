@@ -1,9 +1,9 @@
 {
-  "version": "1.0.8",
-  "cache": 941,
+  "version": "1.0.9",
+  "cache": 947,
   "platforms": [
     "ios"
   ],
   "upload_testflight": true,
-  "reason": "1.0.8 para la App Store: duelos que pasan el turno solos y se actualizan en directo, recordatorios a las 24 horas y a los 3 días en todos los duelos, y el mismo final del reto diario en los dos juegos"
+  "reason": "1.0.9 para la App Store: inglés británico con selector en portada y Ajustes, cartas, interfaz, Atlas, ayuda y avisos traducidos; duelos entre idiomas y revisión de traducciones, fechas, unidades, plurales y apodos"
 }
