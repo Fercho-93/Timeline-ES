@@ -30,6 +30,19 @@ const elige = (w, contexto, segundos) => { const input = $(w, `input[data-tiempo
 const opciones = (w, contexto) => [...w.document.querySelectorAll(`input[data-tiempo="${contexto}"]`)].map(i => Number(i.value));
 const abreMazo = (w, route) => { w.CONTINUUM.ModeHubs.open('hub-solo'); click(w, '[data-inline-route]'); click(w, '[data-block="historia"]'); click(w, '[data-mode="history"]'); if (route) w.CONTINUUM.openDeckAs(route); };
 
+{
+  const w = boot(), panel = w.document.createElement('div');
+  const tiempo = w.CONTINUUM.Tiempo;
+  panel.innerHTML = tiempo.bar(15000, 15000);
+  const marca = panel.querySelector('.reloj-left'), nodo = marca.firstChild;
+  tiempo.pinta(panel, 14750, 15000);
+  assert.equal(marca.firstChild, nodo, 'no se reemplaza el mismo segundo en cada paso');
+  assert.equal(panel.querySelector('progress').value, 14750, 'la barra conserva su precisión');
+  tiempo.pinta(panel, 14000, 15000);
+  assert.equal(marca.textContent, '14 s');
+  w.close();
+}
+
 console.log('\nLa opción está en cada configuración');
 {
   const w = boot();

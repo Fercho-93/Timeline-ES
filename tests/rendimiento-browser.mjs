@@ -54,6 +54,17 @@ try {
   await page.waitForFunction(() => !document.querySelector('.motion-entering'));
   cifras.inicioMs = Date.now() - t0;
 
+  // Cuando se deja de tocar, no deben quedar capas dibujando indefinidamente
+  // (ni durante el minuto que antes duraban las motas al volver de la partida).
+  const compruebaReposo = async () => {
+    const largas = await page.evaluate(() => document.getAnimations()
+      .filter(a => a.playState === 'running' && a.effect.getComputedTiming().endTime > 5000)
+      .map(a => a.animationName || a.transitionProperty || 'animación'));
+    assert.deepEqual(largas, [], 'sin animaciones largas en reposo en una pantalla táctil');
+  };
+  await page.waitForFunction(() => !document.documentElement.classList.contains('splash-active'));
+  await compruebaReposo();
+
   // Un toque medido dentro de la página: del click al fotograma siguiente ya pintado.
   const toque = sel => page.evaluate(sel => new Promise((resolve, reject) => {
     const el = document.querySelector(sel);
@@ -92,12 +103,14 @@ try {
 
   // Un turno: preparado → hueco → «Colocar carta» → pasar el turno. Devuelve los toques medidos y los fotogramas
   // de la animación del resultado.
+  let primeraVista = true;
   async function turno() {
     const toques = [];
     if (await pantalla() === 'pass') { await page.locator('[data-action="ready"]').waitFor(); toques.push(await toque('[data-action="ready"]')); }
     await page.locator('.slot:not([disabled])').first().waitFor();
     toques.push(await toque('.slot:not([disabled])'));
     await page.locator('[data-action="confirm-place"]').waitFor();
+    if (primeraVista) { await compruebaReposo(); primeraVista = false; }
     toques.push(await toque('[data-action="confirm-place"]'));
     const frames = await fotogramas(900);
     // Tras acertar se puede seguir colocando o pasar; tras fallar solo se sigue. Se pasa siempre.

@@ -212,6 +212,7 @@
       const key = event.target.dataset.settingsAction;
       const enabled = event.target.checked;
       settings[key] = enabled; save();
+      if (key === 'sfx' && !enabled) CT.Sonidos?.suspende();
       CT.Effects?.transition?.('select');
       if (key === 'haptics' && enabled) await testHaptics();
       return;

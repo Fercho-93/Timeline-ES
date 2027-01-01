@@ -3566,10 +3566,7 @@
     if (!abierta || !barra) return paraReloj();
     // Mientras llegan las cartas del tablero el plazo aún no ha empezado: la barra sigue llena.
     const restante = Math.min(abierta.ms, abierta.ms - (Date.now() - abierta.empezadaEn));
-    barra.value = Math.max(0, restante);
-    barra.classList.toggle("reloj-apura", restante <= 3000);
-    const marca = app.querySelector(".reloj-left");
-    if (marca) marca.textContent = `${Math.max(0, Math.ceil(restante / 1000))} s`;
+    CT.Tiempo.pintaBarra(barra.parentElement, restante, abierta.ms);
     // Los tres últimos segundos suenan y vibran, y el final también, como en el resto de relojes.
     const segundo = Math.max(0, Math.ceil(restante / 1000));
     if (segundo <= 3 && segundo !== tictac.ultimo) { tictac.ultimo = segundo; CT.Effects.clock?.(segundo); }
@@ -3634,7 +3631,10 @@
     salidaDeLaApp(fuera);
   }
 
-  function seVaAlFondo() { ocultaDesde = ocultaDesde || Date.now(); }
+  function seVaAlFondo() {
+    ocultaDesde = ocultaDesde || Date.now();
+    CT.Sonidos?.suspende?.();
+  }
 
   document.addEventListener("visibilitychange", () => (document.hidden ? seVaAlFondo() : vuelveAPrimerPlano()));
   window.addEventListener("pagehide", seVaAlFondo);

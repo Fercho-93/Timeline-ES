@@ -70,15 +70,15 @@ console.log('Efectos apagados, preferencias antiguas y ajustes de vibración, si
 {
   const w = new JSDOM(html.replace(/<script src="[^"]*"><\/script>/g,''), {runScripts:'outside-only',url:'https://continuum.test/',pretendToBeVisual:true}).window;
   w.scrollTo=()=>{};w.matchMedia=()=>({matches:true});w.Element.prototype.scrollIntoView=()=>{};
-  let contexts=0, notas=0, ruidos=0, master=null;
+  let contexts=0, notas=0, ruidos=0, master=null, contexto;
   // El tono fundamental de cada sonido (la primera voz de cada nota), para comprobar la altura.
   const graves=[];
   const param=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}});
   const nodo=extra=>({connect(){},disconnect(){},...extra});
   w.AudioContext=function(){
-    contexts++;
+    contexts++; contexto=this;
     Object.assign(this,{state:'running',currentTime:0,sampleRate:8000,destination:nodo(),
-      resume:async()=>{},suspend:async()=>{},
+      resume:async()=>{this.state='running';},suspend:async()=>{this.state='suspended';},
       createGain:()=>{const g=nodo({gain:param()});master??=g;return g;},
       createDynamicsCompressor:()=>nodo({threshold:param(),knee:param(),ratio:param(),attack:param(),release:param()}),
       createBiquadFilter:()=>nodo({frequency:param(),Q:param()}),
@@ -92,7 +92,21 @@ console.log('Efectos apagados, preferencias antiguas y ajustes de vibración, si
     const CT=w.CONTINUUM;
     assert.equal(CT.effectPrefs().sfx,true,'los efectos vienen encendidos');
     assert.equal(contexts,0,'cargar el juego no crea audio');
+    const gesto = () => w.document.body.dispatchEvent(new w.Event('pointerdown', {bubbles:true}));
+    const preferencias = CT.effectPrefs;
+    CT.effectPrefs = () => ({sfx:true,sfxVolume:0});
+    gesto(); CT.Sonidos.test();
+    assert.equal(contexts,0,'el volumen a cero no despierta el audio');
+    CT.effectPrefs = preferencias;
+    gesto();
+    await new Promise(resolve=>w.setTimeout(resolve,650));
+    assert.equal(contexto.state,'suspended','un gesto sin sonido vuelve a dormir el audio');
     CT.Effects.transition('lift');assert.equal(contexts,1);assert.ok(notas>0,'coger una carta suena');
+    assert.equal(contexto.state,'running','el siguiente efecto despierta el mismo contexto');
+    contexto.state='interrupted';
+    w.dispatchEvent(new w.Event('pagehide'));
+    assert.equal(contexto.state,'suspended','salir de la página duerme el audio');
+    w.dispatchEvent(new w.Event('pageshow'));
     for(const [paso,accion] of [['hueco',()=>CT.Effects.transition('hover',{index:2,total:5})],['acierto',()=>CT.Effects.feedback(true)],['fallo',()=>CT.Effects.feedback(false)],['lámina',()=>CT.Effects.discovery()],['logro',()=>CT.Effects.achievement()],['reloj',()=>CT.Effects.clock(2)],['fin',()=>CT.Effects.transition('end')],['plantarse',()=>CT.Effects.bank()],['poder',()=>CT.Effects.power()],['turno',()=>CT.Effects.transition('turn')],['atrás',()=>CT.Effects.transition('back')],['desplegar',()=>CT.Effects.transition('unroll')],['plegar',()=>CT.Effects.transition('fold')]]){
       const antes=notas;accion();assert.ok(notas>antes,`${paso} suena`);
     }
@@ -157,6 +171,7 @@ console.log('Efectos apagados, preferencias antiguas y ajustes de vibración, si
     const toggle=w.document.querySelector('[data-settings-action="sfx"]');
     toggle.checked=false;toggle.dispatchEvent(new w.Event('change',{bubbles:true}));
     await new Promise(resolve=>w.setTimeout(resolve,0));
+    assert.equal(contexto.state,'suspended','apagar efectos suspende el contexto de inmediato');
     assert.equal(CT.effectPrefs().sfx,false);assert.equal('ambience' in CT.effectPrefs(),false,'no hay música que cambiar');
     const antes=notas;
     CT.Effects.feedback(true);CT.Effects.transition('lift');CT.Effects.transition('end');CT.Effects.clock(1);

@@ -6,13 +6,13 @@
 (function () {
   'use strict';
   const CT = window.CONTINUUM;
-  const VOLUMEN = .8, DORMIR = 4000, PAUSA_AVISOS = 900;
+  const VOLUMEN = .8, ECO = 2.1, PAUSA_AVISOS = 900;
   let ctx = null, master = null, bus = null, send = null, ruido = null, dormir = 0;
   let racha = 0, aciertos = 0, fallos = 0, ultimoRico = -Infinity, ultimoConfirmar = -Infinity, ultimoSoplo = -Infinity;
 
   const prefs = () => CT.effectPrefs?.() || {};
-  const activo = () => prefs().sfx === true && !document.hidden;
   const volumen = () => { const v = Math.max(0, Math.min(1, Number(prefs().sfxVolume ?? 1) || 0)); return VOLUMEN * v * v; };
+  const activo = () => !document.hidden && prefs().sfx === true && volumen() > 0;
 
   function impulso(segundos, caida) {
     const r = ctx.sampleRate, n = Math.floor(r * segundos), b = ctx.createBuffer(2, n, r);
@@ -34,7 +34,7 @@
       bus = ctx.createGain(); bus.connect(master);
       // Eco de sala: una cola breve y oscura, la que da a la celesta su aire de habitación.
       const oscuro = ctx.createBiquadFilter(); oscuro.type = 'lowpass'; oscuro.frequency.value = 3800;
-      const sala = ctx.createConvolver(); sala.buffer = impulso(2.1, 3.4);
+      const sala = ctx.createConvolver(); sala.buffer = impulso(ECO, 3.4);
       send = ctx.createGain(); send.gain.value = .9;
       send.connect(oscuro); oscuro.connect(sala); sala.connect(master);
       ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
@@ -47,14 +47,29 @@
   function despierta() {
     if (!activo()) return;
     try {
-      if (!audio() || ctx.state === 'running') return;
+      if (!audio()) return;
+      // Un desplazamiento o un toque fuera de un botón también desbloquean el audio.
+      // Si no llega a sonar nada, tampoco deben dejar el contexto encendido.
+      if (!dormir) adormece(500);
+      if (ctx.state === 'running') return;
       void ctx.resume().catch(() => {});
       const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0);
     } catch { /* El siguiente gesto vuelve a intentarlo. */ }
   }
-  function adormece(segundos) {
+  function suspende() {
     clearTimeout(dormir);
-    dormir = setTimeout(() => { if (ctx?.state === 'running') void ctx.suspend().catch(() => {}); }, DORMIR + segundos * 1000);
+    dormir = 0;
+    // WebKit también puede interrumpir el audio antes de avisar de que la app se oculta.
+    if (ctx?.state === 'running' || ctx?.state === 'interrupted') void ctx.suspend().catch(() => {});
+  }
+  // Dos efectos pueden solaparse. El toque corto no debe cortar la cola del largo.
+  let fin = 0;
+  function adormece(ms) {
+    const hasta = ahora() + ms;
+    if (dormir && hasta <= fin) return;
+    clearTimeout(dormir);
+    fin = hasta;
+    dormir = setTimeout(suspende, ms);
   }
 
   function salida(nodo, eco) {
@@ -288,7 +303,8 @@
       if (ctx.state !== 'running') void ctx.resume().catch(() => {});
       master.gain.value = volumen();
       const t = ctx.currentTime + .015 + retraso;
-      adormece(retraso + S[nombre](t, ...args));
+      const duracion = S[nombre](t, ...args);
+      adormece((retraso + duracion + ECO) * 1000 + 150);
       return t;
     } catch { return null; /* Un efecto opcional nunca impide jugar. */ }
   }
@@ -399,11 +415,15 @@
     const confirmar = event.target.closest?.('[data-action="confirm-place"], [data-online-action="confirm-place"], [data-turn-action="confirm-place"], [data-quick="confirm"], [data-local-action="confirm-place"], [data-local-action="confirm-pulse"], [data-local-action="confirm-defense"], [data-online-action="confirm-pulse"], [data-online-action="confirm-defense"]');
     if (confirmar && !confirmar.disabled) confirm();
   }, true);
-  document.addEventListener('visibilitychange', () => { if (document.hidden && ctx?.state === 'running') void ctx.suspend().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) suspende(); });
 
   CT.Sonidos = {
-    cue, result, confirm, discovery, achievement, clock, atras, hoja,
+    cue, result, confirm, discovery, achievement, clock, atras, hoja, suspende,
     // La prueba de Ajustes: un acierto, para oír el volumen elegido.
-    test() { if (master) master.gain.value = volumen(); suena('acierto', 0, 0); }
+    test() {
+      if (master) master.gain.value = volumen();
+      if (!activo()) return suspende();
+      suena('acierto', 0, 0);
+    }
   };
 })();

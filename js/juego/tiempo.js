@@ -61,10 +61,21 @@
   function pinta(root, restanteMs, totalMs) {
     const restante = Math.min(totalMs, restanteMs);
     root.querySelectorAll("[data-tiempo-reloj]").forEach(caja => {
-      const barra = caja.querySelector(".reloj-bar"), marca = caja.querySelector(".reloj-left");
-      if (barra) { barra.max = totalMs; barra.value = Math.max(0, restante); barra.classList.toggle("reloj-apura", restante <= 3000); }
-      if (marca) marca.textContent = `${Math.ceil(Math.max(0, restante) / 1000)} s`;
+      pintaBarra(caja, restante, totalMs);
     });
+  }
+  // El reloj comprueba el plazo varias veces por segundo. Reemplazar el texto aunque
+  // no haya cambiado despierta a los observadores de toda la pantalla en cada paso.
+  function pintaBarra(caja, restante, totalMs) {
+    const barra = caja.querySelector(".reloj-bar"), marca = caja.querySelector(".reloj-left");
+    const valor = Math.max(0, restante);
+    if (barra) {
+      if (barra.max !== totalMs) barra.max = totalMs;
+      if (barra.value !== valor) barra.value = valor;
+      barra.classList.toggle("reloj-apura", valor <= 3000);
+    }
+    const texto = `${Math.ceil(valor / 1000)} s`;
+    if (marca && marca.textContent !== texto) marca.textContent = texto;
   }
   function clock({ empezadoEn, ms, onTimeout, root = document }) {
     let parado = false;
@@ -90,7 +101,7 @@
   const texto = s => (Number(s) ? `${Number(s)} s por carta` : "sin tiempo");
   // «m:ss» para las cuentas atrás y el tiempo de espera de las mesas.
   const minutos = segundos => { const s = Math.max(0, Math.floor(segundos)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-  CT.Tiempo = { OPCIONES, get, set, field, chosen, bar, pinta, clock, valido, texto, minutos };
+  CT.Tiempo = { OPCIONES, get, set, field, chosen, bar, pinta, pintaBarra, clock, valido, texto, minutos };
 
   // Cartas iniciales por persona de las partidas en directo con amigos: se eligen en la pantalla
   // previa y la sala de espera (online o Wi-Fi) solo las enseña.

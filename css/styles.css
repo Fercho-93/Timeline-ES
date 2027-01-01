@@ -918,7 +918,7 @@ body.dragging-card .hand-card:not(.dragging):not(.drag-ghost) { opacity: .5; }
 .cifra-aviso { text-align: center; }
 .cifra-puntos { margin-top: 10px; font-size: 1.05rem; }
 .cifra-puntos b { font-size: 1.5rem; color: var(--accent-dark); }
-@media (prefers-reduced-motion: reduce) { .reloj-bar::-webkit-progress-value { transition: none; } }
+@media (prefers-reduced-motion: reduce), (pointer: coarse) { .reloj-bar::-webkit-progress-value { transition: none; } }
 
 /* Los logros recién desbloqueados, en la pantalla de fin de partida: se enseñan una vez
    y en el sitio donde ya se está mirando el resultado. */

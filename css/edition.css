@@ -4341,11 +4341,9 @@ html #app.atlas-board[data-platform][data-device][data-screen][data-board-fit] .
 #app.atlas-board .preview-range i { width: 10px; height: 1px; align-self: center; background: currentColor; opacity: .6; }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* La carta cae en el hueco: llega desde arriba, golpea aplastándose, rebota y queda
-     flotando apenas, a la espera de confirmar. El polvo sale del golpe. */
+  /* La carta cae en el hueco, se aplasta y rebota. El polvo sale del golpe. */
   #app.atlas-board .slot-confirm.placement-enter { animation: none; }
-  #app.atlas-board .slot-confirm.placement-enter .preview-card { animation: vista-cae 560ms both, vista-flota 3.2s 900ms ease-in-out infinite; }
-  #app.atlas-board .slot-confirm.has-preview-card:not(.placement-enter) .preview-card { animation: vista-flota 3.2s ease-in-out infinite; }
+  #app.atlas-board .slot-confirm.placement-enter .preview-card { animation: vista-cae 560ms both; }
   #app.atlas-board .slot-confirm.placement-enter::after {
     content: ''; position: absolute; left: 50%; bottom: 4px; width: 120%; height: 26px; margin-left: -60%;
     border-radius: 50%; pointer-events: none;
@@ -4353,9 +4351,14 @@ html #app.atlas-board[data-platform][data-device][data-screen][data-board-fit] .
     filter: blur(2px); animation: vista-polvo 620ms 230ms ease-out both;
   }
   #app.atlas-board .slot-confirm.has-preview-card { position: relative; }
+}
 
-  /* Para no tener la GPU trabajando sin parar (en iPhone se calentaba y gastaba batería), estos adornos
-     de la portada se repiten unas pocas veces y se quedan quietos. */
+/* Al salir de cada partida se vuelven a crear las láminas y se reinician los adornos.
+   Reservamos las capas animadas de toda la portada para equipos con ratón. */
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  #app.atlas-board .slot-confirm.placement-enter .preview-card { animation: vista-cae 560ms both, vista-flota 3.2s 900ms ease-in-out infinite; }
+  #app.atlas-board .slot-confirm.has-preview-card:not(.placement-enter) .preview-card { animation: vista-flota 3.2s ease-in-out infinite; }
+
   /* Las láminas de las puertas respiran: un acercamiento lento que va y vuelve, cada una
      a su ritmo, y un reflejo de luz que las cruza de vez en cuando. */
   #app .home-door-art img,
@@ -4412,7 +4415,18 @@ html #app.atlas-board[data-platform][data-device][data-screen][data-board-fit] .
 .motas i:nth-child(3n) { animation-name: mota-sube-b; }
 :root[data-theme="dark"] .motas { opacity: .55; }
 html:has(#app.atlas-playing) .motas { display: none; }
-@media (prefers-reduced-motion: reduce) { .motas { display: none; } }
+@media (prefers-reduced-motion: reduce), (pointer: coarse) { .motas { display: none; } }
+
+/* En el móvil la carta aterriza y se queda quieta mientras se decide la jugada.
+   Los dibujos de los menús tampoco mantienen la pantalla en movimiento al leer. */
+@media (pointer: coarse) {
+  #app .daily-splash-art::before,
+  #app .gallery-panel img,
+  #app .solo-fold[data-solo-kind="daily"] .solo-option-mark svg,
+  #app .daily-mystery-cards,
+  #app[data-screen="perfil"] .atlas-chart-route path,
+  #app[data-screen="home"] .mode-ranking-link::after { animation: none; }
+}
 
 @keyframes vista-cae {
   0% { opacity: 0; transform: translateY(-42px) rotate(-4deg) scale(1.08); }
