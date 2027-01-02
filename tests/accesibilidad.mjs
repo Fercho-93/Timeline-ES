@@ -109,7 +109,14 @@ console.log("\nLas reglas se adaptan al mazo");
   ok("la guía empieza por el vídeo, con cuatro capítulos y Reto diario aparte", /data-tutorial=/.test(conPulso) && (conPulso.match(/class="tv-chapter"/g) || []).length === 4 && ["Lo básico", "Jugar solo", "En grupo", "Reto diario"].every(nombre => conPulso.includes(nombre)));
   // La Guía y el vídeo nombran los botones con su texto de verdad.
   const guia = w.CONTINUUM.guideMarkup("history", "solo");
-  ok("la Guía cita «Siguiente carta» y «Zoom de las cartas», los botones que existen", /«Siguiente carta»/.test(guia) && /«Zoom de las cartas»/.test(guia) && !/«Continuar»|«Vista»/.test(guia));
+  const fichas = w.document.createElement("div");
+  fichas.innerHTML = guia;
+  const instrucciones = titulo => Array.from(fichas.querySelectorAll(".guide-card .gc-body"))
+    .find(ficha => ficha.querySelector("b").textContent === titulo)?.querySelector("small").textContent || "";
+  const fallo = instrucciones("Si fallas jugando solo");
+  ok("tras un fallo la Guía indica «Siguiente carta»", fallo.includes("«Siguiente carta»") && !fallo.includes("«Continuar»"));
+  ok("la Guía indica «Continuar» para retomar una partida guardada", /«Jugar solo».*«Continuar»/.test(instrucciones("Maratón")));
+  ok("la Guía cita «Zoom de las cartas»", guia.includes("«Zoom de las cartas»") && !guia.includes("«Vista»"));
   const tutorialFuente = read("js/interfaz/tutorial.js");
   ok("el vídeo enseña a confirmar con «Colocar carta», no con «Sí, aquí»", /«Colocar carta»/.test(tutorialFuente) && !/Sí, aquí/.test(tutorialFuente));
   ok("el reto diario tiene su propio capítulo en la Guía", /data-guide-chapter="03"[^]*?<b>Reto diario<\/b>/.test(w.CONTINUUM.guideMarkup("history", "solo")));
