@@ -195,7 +195,7 @@ w.CONTINUUM.Storage.removeItem('continuum-live-max-v1');
   assert.equal(rows.length, 3, 'las mesas de varios no son duelos');
   assert.equal(by('AAAAAAAAA2').grupo, 'enviada', 'si el amigo aún no ha abierto el enlace, esperas');
   assert.equal(by('BBBBBBBBB2').grupo, 'su-turno'); assert.equal(by('BBBBBBBBB2').rival, 'Luis'); assert.equal(by('BBBBBBBBB2').rivalUid, 'amigo');
-  assert.match(by('BBBBBBBBB2').detalle, /^Mazo 1 de 3 · carta \d de 5$/);
+  assert.match(by('BBBBBBBBB2').detalle, /^Mazo 1 de 3 · carta 2 de 4$/, 'una referencia y dos vueltas iguales para cada persona');
   assert.match(by('BBBBBBBBB2').marcador, /^Tú \d · Luis \d aciertos$/);
   assert.equal(by('CCCCCCCCC2').done, true); assert.ok(['win', 'loss', 'draw'].includes(by('CCCCCCCCC2').result));
   // Reto que te han mandado, y duelo en el que alguien se rindió.

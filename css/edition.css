@@ -5740,3 +5740,25 @@ html body #app .table-seat .kick-btn::before { content: ""; position: absolute; 
 @media (min-width: 700px) { #app .enc-tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; } }
 /* La carta grande que se abre al tocar una lámina sí enseña la explicación (en el tablero del Atlas se oculta). */
 #app.atlas-board .enc-card-modal .enc-card .card-content p, #app .enc-card-modal .enc-card .card-content p { display: block; margin: 8px 0 0; font-size: .95rem; line-height: 1.45; }
+
+/* Elegir la partida y el nivel en la misma pantalla. Los dos formatos comparten dificultad. */
+#app .solo-home:is(.solo-choice,.solo-tournament) { gap: 14px; padding-top: 6px; }
+#app .solo-home:is(.solo-choice,.solo-tournament) .solo-intro { margin: 0; padding-block: 0; }
+#app .solo-choice .solo-launch { display: grid; padding: 14px; gap: 12px; }
+#app .solo-choice .solo-format { display: grid; grid-template-columns: minmax(0,1fr) minmax(108px,40%); align-items: center; gap: 8px; }
+#app .solo-choice .solo-format + .solo-format { border-top: 1px solid var(--edition-line, #ab835b66); padding-top: 12px; }
+#app .solo-choice .solo-format h3 { font: 600 1.13rem/1.15 var(--font-display); margin: 0; }
+#app .solo-choice .solo-format .hint { margin: 4px 0 0; font-size: .88rem; line-height: 1.25; }
+#app .solo-choice .solo-format .btn { padding-inline: 8px; min-width: 0; white-space: normal; }
+#app .solo-home:is(.solo-choice,.solo-tournament) .vidas-aviso { padding: 8px; margin: 0; }
+#app .solo-home:is(.solo-choice,.solo-tournament) .difficulty-card { padding: 10px; gap: 5px; }
+#app .solo-home:is(.solo-choice,.solo-tournament) .difficulty-art { display: none; }
+#app .solo-home:is(.solo-choice,.solo-tournament) .difficulty-details { gap: 4px; padding-top: 6px; }
+#app .solo-home:is(.solo-choice,.solo-tournament) .difficulty-details span { line-height: 1.18; }
+#app .solo-home.solo-tournament .solo-panel-head { display: none; }
+#app .solo-home.solo-tournament .lead, #app .solo-tournament .solo-intro-rule { margin: 6px 0; }
+#app .solo-home.solo-tournament .solo-panel { padding: 14px; }
+#app .solo-tournament [data-comp-limit] { margin: 6px 0 12px; }
+@media (max-width: 350px) {
+  #app .solo-choice .solo-format { grid-template-columns: minmax(0,1fr); }
+}

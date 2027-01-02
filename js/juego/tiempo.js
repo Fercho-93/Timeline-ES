@@ -121,8 +121,8 @@
   // Poderes (Pulso y Fantasma) de esas mismas partidas: también se eligen en la pantalla previa.
   // Qué hace cada uno, con las mismas palabras en un solo móvil y en las salas.
   const PODERES = {
-    ghost: "Quien encuentra una puede esconder las cifras de la línea durante una vuelta. Hay de 1 a 3 según los jugadores, y puede que no salga ninguna.",
-    pulse: "Quien encuentra una puede retar a otro jugador: los dos colocan la misma carta y, si solo acierta quien reta, le pasa una carta suya. Hay de 1 a 3 según los jugadores, y puede que no salga ninguna."
+    ghost: "Con 5 cartas en la línea, ocultas los valores una vuelta sin perder tu turno. Puede que no aparezca.",
+    pulse: "Con 2 cartas en mano, gastas el turno en un duelo. Si solo tú aciertas, pasas una carta. Si fallas, robas una. Puede que no aparezca."
   };
   const CLAVE_PODERES = "continuum-live-powers-v1";
   function poderes() {

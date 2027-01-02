@@ -164,3 +164,35 @@
 :root:is([data-text-size="150"], [data-text-size="200"]) #app[data-screen="perfil"][data-screen] .perfil-section .atlas-territory-caption { padding-right: 24px; padding-bottom: 24px; }
 :root:is([data-text-size="150"], [data-text-size="200"]) #app[data-screen="perfil"][data-screen] .perfil-section .atlas-scale-art { position: static; width: 92px; height: 92px; margin-top: 10px; transform: none; }
 :root:is([data-text-size="150"], [data-text-size="200"]) #app[data-screen="perfil"][data-screen] .perfil-section #atlas-duels .atlas-scale-art { transform: none; }
+
+/* El contador principal y el desglose por familia comparten el mismo álbum. */
+#app[data-screen="perfil"] .atlas-collection .atlas-album-family {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 7px 10px;
+  min-height: 50px;
+  padding: 10px 0;
+  border: 0;
+  border-top: 1px solid var(--voyage-line);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: 600 .9rem/1.35 var(--ui-font);
+  text-align: left;
+  cursor: pointer;
+}
+#app[data-screen="perfil"] .atlas-collection .atlas-album-family span { margin: 0; font: inherit; overflow-wrap: anywhere; }
+#app[data-screen="perfil"] .atlas-album-family strong { font-variant-numeric: tabular-nums; color: var(--voyage-sea); }
+#app[data-screen="perfil"] .atlas-album-family i { font-style: normal; }
+#app[data-screen="perfil"] .atlas-album-family progress { grid-column: 1 / -1; width: 100%; height: 6px; border: 0; border-radius: 6px; overflow: hidden; background: var(--voyage-line); accent-color: var(--voyage-sea); }
+#app[data-screen="perfil"] .atlas-album-family progress::-webkit-progress-bar { background: var(--voyage-line); }
+#app[data-screen="perfil"] .atlas-album-family progress::-webkit-progress-value { background: var(--voyage-sea); }
+#app .enc-family-title { margin: 12px 0 6px; font: 600 .92rem/1.4 var(--ui-font); }
+#app .enc-deck-cards .enc-play, #app .enc-next-day { margin: 0 0 12px; }
+#app .enc-selection-heading :is(.enc-play, .enc-next-day) { margin-top: 12px; }
+@media (max-width: 430px) {
+  html #app[data-screen] .enc-section .illustrated-heading h1 { max-width: 100%; font-size: clamp(1.75rem, 8.5vw, 2.25rem); }
+  html #app[data-screen] .enc-section .illustrated-heading-art { width: 43%; opacity: .46; }
+}

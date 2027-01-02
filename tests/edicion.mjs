@@ -260,9 +260,9 @@ for (const reduce of [false, true]) {
     click(w, '[data-mode="history"]');
     (w.CONTINUUM||w.defaultView.CONTINUUM).openDeckAs('collections');
     // El reto diario está en la portada y el duelo es su propio formato: en solitario
-    // queda la ronda, abierta y sin plegar, con la maratón como panel aparte debajo.
+    // quedan ronda y maratón juntas, con una dificultad compartida.
     assert.equal(doc.querySelectorAll('.solo-fold').length, 0);
-    assert.ok(doc.querySelector('.solo-panel [data-action="start-free"]'));
+    assert.ok(doc.querySelector('.solo-launch [data-action="start-free"]'));
     click(w, '[data-action="back-menu"]');
     (w.CONTINUUM||w.defaultView.CONTINUUM).openDeckAs('online');
     assert.equal(doc.getElementById('app').dataset.screen, 'duel-home');
@@ -323,7 +323,7 @@ console.log('Edición: ambientes, navegación, menús plegables y confirmación 
     assert.equal(w.document.querySelector('.camera-move'), null, 'no se clona ni desplaza la pantalla');
     (w.CONTINUUM||w.defaultView.CONTINUUM).openDeckAs('collections');
     assert.ok(oldEffects.every(effect => effect.cancelled), 'otra navegación cancela las entradas anteriores');
-    assert.ok(w.document.querySelector('.solo-panel [data-action="start-free"]'), 'solitario llega con su única opción a la vista');
+    assert.ok(w.document.querySelector('.solo-launch [data-action="start-free"]'), 'solitario llega con su única opción a la vista');
     assert.equal(w.document.querySelectorAll('.home-nav').length, 1);
     assert.ok(effects.every(effect => effect.timing.duration === 420 && !effect.frames.some(frame => frame.transform)), 'misma duración sin rebote');
     assert.ok(effects.every(effect => !effect.target.matches('.home-nav')), 'la barra permanece estable');

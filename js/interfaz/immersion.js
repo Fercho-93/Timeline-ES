@@ -110,6 +110,15 @@
     layer.querySelectorAll('[data-pulse-gift]').forEach(button => button.addEventListener('click', () => { CT.closeDialog(); onPick?.(cards[Number(button.dataset.pulseGift)].id); }));
     app.append(layer); CT.openDialog(layer, true);
   }
+  // La acción destructiva queda en segundo lugar. Cancelar nunca toca el guardado.
+  function confirmReplace(proceed) {
+    askDialog({
+      title: '¿Sustituir la partida guardada?',
+      message: 'Si empiezas otra partida, no podrás continuar la anterior. Conservarás las láminas descubiertas.',
+      stay: 'Cancelar',
+      actions: [{label: 'Sustituir y jugar', kind: 'ghost', proceed}]
+    });
+  }
   // El caso más común: aceptar o cancelar.
   function confirmDialog(message, proceed, { title = '¿Seguro?', titleName, confirmLabel = 'Aceptar', cancelLabel = 'Cancelar' } = {}) {
     askDialog({ title, titleName, message, stay: cancelLabel, actions: [{ label: confirmLabel, proceed }] });
@@ -1067,5 +1076,5 @@
     const pick = [...new Set([art[0], art[Math.floor(art.length / 2)], art.at(-1)].filter(Boolean))];
     return gameSplash({ lead, title: CT.mode(modeKey).name, art: pick, key, onClose });
   }
-  CT.UI = {isPlaying: screen => playing.has(screen), handArrival, gameSplash, deckSplash, chooseRematchDeck, header, nav, mount, captureBoard, compactResult, confirmExit, askDialog, confirmDialog, pulseGiftDialog, reveal, openSurface, closeSurface};
+  CT.UI = {isPlaying: screen => playing.has(screen), handArrival, gameSplash, deckSplash, chooseRematchDeck, header, nav, mount, captureBoard, compactResult, confirmExit, askDialog, confirmReplace, confirmDialog, pulseGiftDialog, reveal, openSurface, closeSurface};
 })();

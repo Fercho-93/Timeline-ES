@@ -32,8 +32,22 @@ click(irAJugar(w), '[data-block="cine"]');
 ok("Entretenimiento reúne cine, música y videojuegos", w.document.querySelectorAll(".collection-entry.active .game-row").length === 3);
 ok("el bloque de cine muestra sus películas", /\d+ películas/.test(w.document.querySelector(".collection-entry.active").innerHTML));
 click(w, '[data-mode="movies"]');
-ok("elegir un juego lleva a jugar Estrenos de cine en solitario", w.document.getElementById("app").dataset.screen === "solo-home" && /Estrenos de cine/.test(w.document.querySelector(".solo-intro .eyebrow")?.textContent || ""));
+ok("elegir un juego lleva a jugar Estrenos de cine en solitario", w.document.getElementById("app").dataset.screen === "solo-home" && /Estrenos de cine/.test(w.document.querySelector(".solo-intro .solo-title")?.textContent || ""));
 
+{
+  const v = boot();
+  click(irAJugar(v), '[data-block="historia"]');
+  click(v, '[data-mode="history"]');
+  v.CONTINUUM.openDeckAs('local');
+  v.document.getElementById("hand-size").value = "6";
+  v.document.getElementById("ghost-toggle").checked = true;
+  v.document.querySelector('input[data-tiempo="local"][value="15"]').click();
+  click(v, '[data-action="simple-local"]');
+  jugarQuienEmpieza(v);
+  const local = JSON.parse(v.localStorage.getItem("hilo-game-history-v1"));
+  ok("el inicio sencillo reparte cuatro cartas y desactiva reloj y poderes", local.players.every(p => p.hand.length === 4) && !local.ghost && !local.pulse && !local.turnSeconds);
+  v.close();
+}
 console.log("\nUna partida entera");
 w = boot();
 click(irAJugar(w), '[data-block="historia"]');

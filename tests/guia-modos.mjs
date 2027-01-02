@@ -1,5 +1,5 @@
 // La lámina de cada forma de jugar (js/interfaz/guia-modos.js): al entrar desde Inicio en Jugar
-// solo, Jugar con amigos o Jugar online sale sobre la pantalla ya pintada. Arriba, la tira de cómo
+// solo, Jugar con amigos o Mesas públicas sale sobre la pantalla ya pintada. Arriba, la tira de cómo
 // se juega; debajo, la tabla Grandes colecciones | Retos rápidos fila a fila (Tienes, Si fallas,
 // Gana o Al final, Eliges), con un pictograma y un rótulo corto por celda; en grupo, un bloque
 // final. Un toque la retira, se va con su pantalla y «No volver a mostrar» la apaga solo para esa.
@@ -140,7 +140,8 @@ assert.match(shown('friends'), /2 a 10/); assert.match(shown('friends'), /2 a 4/
 // Las cifras, ancladas al motor: 10 cartas jugando solo y manos de 1 a 6.
 const E = w.CONTINUUM.QuickEngine;
 assert.equal(E.SOLO_CARDS, 10); assert.equal(E.MAX_HAND, 6);
-assert.match(shown('solo'), new RegExp(`${E.SOLO_CARDS} cartas`));
+assert.match(shown('solo'), new RegExp(`Hasta ${E.SOLO_CARDS} cartas`));
+assert.match(shown('friends'), /seguir hasta el final/);
 assert.match(shown('friends'), new RegExp(`1 a ${E.MAX_HAND}`));
 assert.match(G.online.end.html, /30 s/); assert.match(G.online.end.html, /2 a 4/);
 // Los duelos por turnos no caducan todos a los 7 días (solo la competición por turnos): la lámina no lo promete.
@@ -152,7 +153,7 @@ for (const year of [1450, 1804, 1903, 1973]) assert.ok(inventos.includes(year), 
 // La puerta de Retos rápidos en Jugar solo ya no promete plantarse.
 w.CONTINUUM.ModeHubs.open('hub-solo'); await tick();
 assert.doesNotMatch(app.querySelector('[data-solo-route="quick"]').textContent, /plánt/i);
-assert.match(app.querySelector('[data-solo-route="quick"]').textContent, new RegExp(`${E.SOLO_CARDS} cartas: un fallo no te echa`));
+assert.match(app.querySelector('[data-solo-route="quick"]').textContent, new RegExp(`Hasta ${E.SOLO_CARDS} cartas, sin vidas`));
 
 console.log('guia-modos: ok');
 w.close();

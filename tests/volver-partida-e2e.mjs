@@ -1,5 +1,5 @@
 // Volver a una partida online: quien sale de la mesa (o cierra el juego) encuentra «Volver a la partida» en el inicio y
-// en «Jugar online», entra donde estaba y puede seguir jugando. En una mesa de Retos rápidos y en una sala de
+// en «Mesas públicas», entra donde estaba y puede seguir jugando. En una mesa de Retos rápidos y en una sala de
 // Grandes colecciones, con dos personas en Chromium contra los emuladores (ver online-e2e-harness.mjs). Uso:
 //   npm run test:online-e2e
 import { startHarness } from './online-e2e-harness.mjs';
@@ -9,7 +9,7 @@ const ok = (label, cond) => { if (!cond) fail++; console.log(`  ${cond ? 'ok  ' 
 const flat = t => t.replace(/\s+/g, ' ');
 // Los nombres de perfil quedan reservados en el emulador: cada ejecución usa unos nuevos.
 const sfx = Math.random().toString(36).slice(2, 6);
-async function openHub(p) { await p.click('[data-action="toggle-modes"]', { wait: 600 }); await p.click('[data-action="online-hub"]'); }
+async function openHub(p) { await p.click('[data-action="online-hub"]'); }
 async function reopen(p) {
   await p.page.reload();
   await p.page.locator('#splash-play').waitFor({ state: 'attached', timeout: 20000 });
@@ -55,7 +55,7 @@ try {
   const other = (await quickTurn(q1)) ? q2 : q1;
   await other.click('[data-quick="exit"]', { wait: 600 });
   await saveAndLeave(other);
-  ok('quien sale de la mesa encuentra «Volver a la partida» en «Jugar online»', await resume(other).count() === 1);
+  ok('quien sale de la mesa encuentra «Volver a la partida» en «Mesas públicas»', await resume(other).count() === 1);
   await move();
   await other.click('[data-action="resume-online"]', { wait: 2500 }); await splash(other);
   ok('vuelve a la mesa, al día con lo que se jugó mientras', await other.screen() === 'quick-game' && await same());

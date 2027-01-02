@@ -11,9 +11,10 @@ Lo que pasa por el servidor tiene su propio documento: cuentas y ranking en
 
 ## Los mazos
 
-Los juegos se agrupan en seis bloques. La portada enseña el bloque y lista sus juegos debajo,
-así que añadir uno es declararlo en `js/juego/modes.js` y sumarlo a `games`. En total son 15 mazos
-y 1.271 cartas (recuento de octubre de 2026; la cifra exacta la da `CT.cards(mazo)`).
+La edición publicada incluye los diez mazos de Historia, Naturaleza y Geografía (853 cartas)
+y 567 cartas de Retos rápidos. El Atlas cuenta 1.420 entre las dos familias. El catálogo de
+desarrollo también contiene Entretenimiento, Ciencia y Gran mezcla temporal. La lista de abajo
+incluye esos mazos y sus recuentos históricos. La selección publicada está en `PUBLISHED_BLOCKS`.
 
 **Historia**
 
@@ -84,14 +85,13 @@ Los Retos rápidos tienen su propio catálogo de temas cortos (ver [Retos rápid
 
 - **Jugar solo:** una persona contra el mazo: reto diario (sin vidas), ronda de 10 cartas,
   maratón o competición, estas tres con tres vidas (ver [Jugar solo](#jugar-solo)).
-- **Un solo móvil:** de 2 a 9 jugadores (8 en Retos rápidos) pasándose el móvil. No necesita conexión y conserva las
+- **Un solo móvil:** de 2 a 10 jugadores (de 2 a 4 en Retos rápidos) pasándose el móvil. No necesita conexión y conserva las
   partidas localmente.
 - **Cada uno en su móvil:** en directo en una sala (por internet con Firebase, o por la misma
-  Wi-Fi sin internet), por turnos en un duelo que cada uno juega cuando puede, o con las mismas
-  cartas por enlace. Se invita por enlace, código o QR.
-- **Jugar online:** mesas públicas de 2 a 4 personas, eligiendo mesa en el tablón o con partida
+  Wi-Fi sin internet), o por turnos cuando se pueda. Se admiten enlaces antiguos de «Mismas cartas». Se invita por enlace, código o QR.
+- **Mesas públicas:** mesas abiertas de 2 a 4 personas, eligiendo mesa en el tablón o con partida
   rápida (ver [MATCHMAKING_PUBLICO.md](MATCHMAKING_PUBLICO.md)).
-- **Competición:** un tema al azar tras otro, sin repetirse, con 3, 5 o todas las temáticas a elegir
+- **Competición:** un tema al azar tras otro, sin repetirse, desde dos temas en solitario
   (ver [Competición](#competición)).
 
 Cada juego conserva su propia partida local. El juego elegido también se guarda en las salas
@@ -156,7 +156,13 @@ gestión de sala.
 
 ## Jugar solo
 
-Cuatro formatos, todos sin conexión y con la marca guardada en el propio móvil:
+La práctica presenta tres cartas sin reloj ni vidas. Se puede iniciar desde un mazo sin perder
+la partida guardada. No modifica estadísticas ni descubre láminas. En las partidas reales de
+solitario, las láminas se descubren al acertar. Al descartar la partida se conservan, pero se
+eliminan los aciertos y logros aún pendientes. Al guardar o terminar se registran también estos.
+
+En Grandes colecciones, ronda y maratón comparten dificultad y muestran una marca por formato.
+Al terminar se puede repetir el mismo formato y nivel. El reto diario tiene su propio acceso.
 
 - **Reto diario:** se entra desde la portada, no desde un mazo. Cada día sale un mazo —un día de
   Grandes colecciones y al siguiente de Retos rápidos, alternando sin falta (`CT.RetoDiario.familia`)— y de él las mismas 10 cartas
@@ -213,8 +219,8 @@ El duelo por enlace es la excepción: su reloj no se para nunca, y el propio avi
 
 ## Competición
 
-La Competición es el último panel de la lista de Grandes colecciones, en Jugar solo, Un solo móvil
-y Cada uno en su móvil. Se configuran 3, 5 o todas las temáticas; en grupo, también entre 1 y 6
+La Competición tiene entrada propia. En solitario se eligen desde dos temas y se ve el máximo
+de jugadas antes de empezar. En grupo se eligen tres, cinco o todos los temas y entre 1 y 6
 cartas por persona en cada tema. Por turnos caben como mucho 5 temas y 30 cartas en total, así que
 el formulario solo ofrece las cartas que se jugarán: con 5 temas, hasta 3 por persona; con 3, hasta 5.
 Cada tema usa un mazo al azar distinto, sin repetir ninguno; Gran mezcla se excluye porque combina
@@ -228,7 +234,9 @@ otros mazos.
   pequeño), gana el tema quien termine una vuelta completa sin cartas y se usa la final numérica
   secreta si hay varios. Ganar un tema suma un punto; quedarse con cartas en la mano al
   terminarlo penaliza con su número menos uno (una carta no resta nada, dos cartas restan un punto,
-  tres restan dos, y así sucesivamente). Quien acaba sin cartas pero pierde la final numérica no
+  tres restan dos, y así sucesivamente). En nuevas competiciones de un solo móvil, «Limitar pérdidas»
+  permite reducir el castigo a un máximo de un punto por tema. La opción se guarda en la partida.
+  Quien acaba sin cartas pero pierde la final numérica no
   suma ni resta. Al terminar, el marcador muestra el ganador o el empate global en puntos.
 - **Guardado.** En un móvil, la competición se guarda en una clave propia, aparte de las partidas
   normales de cada mazo (`continuum-competition-v1` en solitario, `continuum-multi-competition-v1`
@@ -358,9 +366,10 @@ las mismas cartas por enlace). No usa el marcador de Competición: mantiene su p
 guardada. Usa las mismas cartas, tamaños, arrastre, confirmación, giro, zoom y ajustes del
 tablero compartido.
 
-En solitario, cada reto se juega con 10 cartas que colocar (`QuickEngine.SOLO_CARDS`) más la que abre
+En solitario, cada reto se juega con hasta 10 cartas que colocar (`QuickEngine.SOLO_CARDS`) más la que abre
 la línea, igual que una ronda de Grandes colecciones y el reto diario; salen primero las que aún no
-están en la colección, y un mazo más pequeño se juega entero. Cada día salen cuatro mazos al azar, iguales para todo
+están en la colección. Si ya hay alguna conocida, se reserva una de ellas para abrir la línea.
+La última que falta siempre se puede jugar. Un mazo más pequeño se juega entero. Cada día salen cuatro mazos al azar, iguales para todo
 el mundo: el catálogo se baraja una vez con semilla fija y cada día toma el tramo siguiente, así
 que en ocho días salen todos sin repetir de un día al siguiente. Solo se juegan esos cuatro; la
 pantalla dice cuántas horas faltan para que cambien y, si hay una partida a medias, la enseña en
@@ -374,8 +383,10 @@ la cuenta): la pantalla de solitario enseña lo descubierto de cada mazo y «Ver
 las cartas conseguidas y las que faltan. Cuentan las de solitario, el reto diario, el duelo por
 enlace y, en salas, las de la propia plaza; no las de un móvil compartido entre varios.
 
-Con varias personas (sala, mesa pública, un solo móvil o duelo), cada reto se juega con 10 cartas
-al azar de su mazo (`QuickEngine.MULTI_CARDS`); la primera hace de referencia y no puntúa.
+En una partida nueva de grupo se usa una referencia y se reparten vueltas completas
+(`QuickEngine.fairRounds`). Si hay diez cartas contando la referencia, dos personas pueden
+jugar cuatro veces cada una, tres juegan tres veces y cuatro juegan dos. Una retirada o un
+fallo en el modo de riesgo puede cambiar ese reparto. Los guardados conservan su orden.
 En cada turno se elige una carta y se confirma su hueco en la línea. Acertar suma un punto
 provisional y pasa el turno. Qué pasa al fallar se elige al preparar la partida («Si alguien
 falla»):
@@ -422,7 +433,11 @@ debe mantenerla abierta.
 
 ### Un solo móvil
 
-De 2 a 9 jugadores (8 en Retos rápidos) se pasan el móvil; no necesita conexión y conserva la partida en el propio
+En Grandes colecciones, el acceso sencillo conserva los nombres, reparte cuatro cartas por
+persona y quita el reloj y los poderes. El minijuego de salida decide quién empieza. Solo la
+persona cuyo nombre coincide con el perfil sin repetirse en la mesa descubre láminas propias.
+
+De 2 a 10 jugadores (de 2 a 4 en Retos rápidos) se pasan el móvil; no necesita conexión y conserva la partida en el propio
 móvil. En Retos rápidos con tiempo por carta, antes de cada turno sale «El turno es de…»: el reloj empieza al pulsar
 «Empezar mi turno», no mientras el móvil cambia de manos, y «Guardar y salir» lo congela hasta volver. El reto diario
 se guarda aparte, así que empezar otra partida no lo borra. El juego no sabe quién sostiene el móvil, así que una partida en un solo móvil cuenta
@@ -451,7 +466,7 @@ jugadores**: la mesa vuelve a la sala de espera para otro minijuego y otro repar
 móvil y por Wi‑Fi (en una mesa pública se busca otra partida). Cómo se prueban con dos móviles y qué validan las reglas, en
 [CONFIGURAR_MULTIJUGADOR.md](CONFIGURAR_MULTIJUGADOR.md).
 
-### Duelo por enlace
+### Duelo por enlace (compatibilidad con invitaciones anteriores)
 
 Es el ritmo «Mismas cartas» de **Cada uno en su móvil → Crear partida**. Juegas unas cartas al
 azar del mazo elegido y mandas un enlace: quien lo abra recibe exactamente esas mismas cartas, en

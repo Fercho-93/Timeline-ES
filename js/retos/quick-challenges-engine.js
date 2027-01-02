@@ -97,7 +97,7 @@
     s.current = s.starter;
     s.phase = 'turn'; s.result = null;
     // Quien ha salido de la partida (`gone`, comando `drop`) ya no juega: se salta su turno en cada reto.
-    s.players.forEach(p => {p.points = 0; p.status = p.gone ? 'gone' : 'active'; p.roundScore = 0;});
+    s.players.forEach(p => {p.points = 0; p.attempts = 0; p.status = p.gone ? 'gone' : 'active'; p.roundScore = 0;});
     for (let guard = 0; s.players[s.current].gone && guard < s.players.length; guard++) s.current = (s.current + 1) % s.players.length;
   }
   function settle(s) {
@@ -122,6 +122,7 @@
       s.timeline.splice(correct ? command.index : correction < 0 ? s.timeline.length : correction, 0, command.cardId);
       s.remaining = s.remaining.filter(id => id !== command.cardId);
       const keep = keepPlaying(s);
+      p.attempts++;
       const lost = correct || keep ? 0 : p.points;
       if (correct) p.points++; else if (!keep) {p.points = 0; p.status = 'failed';}
       // `attempted`: el hueco donde se puso (sobre la línea sin la carta), para enseñar dónde falló.
@@ -228,10 +229,28 @@
     for (let index = 0; index <= s.timeline.length; index++) if (!CT.Engine.fits(s.timeline, cardId, index, value)) return {type: 'place', cardId, index};
     return {type: 'place', cardId, index: 0};
   }
-  // Partidas con más de una persona (sala, mesa pública, un solo móvil, duelo): siempre 10 cartas al azar del mazo.
+  // Limitar el reparto al crear una partida, antes de guardarlo o enviarlo. Nunca tocar «create»
+  // ni «restore»: los clientes antiguos y los nuevos reproducen exactamente el mismo orden guardado.
+  // Una carta abre la línea. Las demás dan vueltas completas si nadie se retira.
+  function fairRounds(rounds, players) {
+    return rounds.map(round => {
+      if (isCollection(round.id)) return round;
+      const available = Math.min(MULTI_CARDS, round.order.length) - 1;
+      const count = available - available % players;
+      return count ? {...round, order: round.order.slice(0, count + 1)} : round;
+    });
+  }
+  // Para una partida libre, reservar primero una referencia ya conocida. Cuando solo falta
+  // una carta, tiene que estar en la mano para que se pueda conseguir.
+  function soloOrder(shuffled, seen) {
+    const known = shuffled.filter(id => seen.has(id));
+    const missing = shuffled.filter(id => !seen.has(id));
+    return known.length ? [known.shift(), ...missing, ...known] : shuffled;
+  }
+  // Tope para varias personas, incluyendo la carta de referencia.
   const MULTI_CARDS = 10;
   // Jugando solo (los mazos de hoy y el reto diario): 10 cartas que colocar en cada reto, como una ronda de
   // Grandes colecciones, más la que abre la línea. Un mazo más pequeño se juega entero.
   const SOLO_CARDS = 10;
-  CT.QuickEngine = {create, step, restore, challenge, keepPlaying, timeoutPlacement, MULTI_CARDS, SOLO_CARDS, isCollection, collectionRounds, COLLECTION, isColDuel, colDeck, MAX_HAND, REGLAS};
+  CT.QuickEngine = {fairRounds, soloOrder, create, step, restore, challenge, keepPlaying, timeoutPlacement, MULTI_CARDS, SOLO_CARDS, isCollection, collectionRounds, COLLECTION, isColDuel, colDeck, MAX_HAND, REGLAS};
 })();

@@ -1,12 +1,5 @@
 /* Entradas de Inicio: las mismas láminas ilustradas que el resto del atlas. */
-#app .mode-daily-zone { display: grid; gap: 8px; }
-#app .mode-daily-zone::before,
-/* Los rótulos en versalitas ordenan la portada en bloques («el reto de hoy» / «elige tu camino») y comparten tinta con el resto de rótulos de sección: marcan jerarquía, no decoran. */
-#app .mode-entry-grid::before { color: #805b37; font: 700 .7rem/1.2 var(--ui-font); letter-spacing: .14em; padding-left: 4px; }
-#app .mode-daily-zone::before { content: "EL RETO DE HOY"; }
-#app .mode-entry-grid::before { content: "ELIGE TU CAMINO"; grid-column: 1 / -1; }
-html:lang(en) #app .mode-daily-zone::before { content: "TODAY’S CHALLENGE"; }
-html:lang(en) #app .mode-entry-grid::before { content: "CHOOSE HOW TO PLAY"; }
+#app .mode-daily-zone { display: grid; min-width: 0; align-content: start; }
 #app .mode-daily-family { margin: -2px 4px 2px; color: #665442; font: .8rem/1.4 var(--ui-font); }
 /* El pie del reto diario iba suelto sobre el dibujo del fondo: una banda de papel lo separa de él. */
 #app .mode-daily-family { width: fit-content; max-width: calc(100% - 8px); box-sizing: border-box; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, #fbf4e4 86%, transparent); }
@@ -14,24 +7,15 @@ html:lang(en) #app .mode-entry-grid::before { content: "CHOOSE HOW TO PLAY"; }
 /* «El reto de hoy», su pie y el recuento de temas de la mesa pública se leen sobre el mapa del
    fondo (en el ordenador, sobre el globo azul): tinta más oscura y un halo de papel en las propias
    letras, como el lema de la portada. */
-#app .mode-daily-zone::before, #app .mode-daily-family, #app .mode-topic-count {
+#app .mode-daily-family, #app .mode-topic-count {
   color: #3f2a17; font-weight: 600; text-shadow: 0 0 1px #fbf4e4, 0 0 3px #fbf4e4, 0 0 5px #fbf4e4, 0 0 9px #fbf4e4, 0 0 16px #f6ecd6;
 }
-:root[data-theme="dark"] #app .mode-daily-zone::before, :root[data-theme="dark"] #app .mode-daily-family, :root[data-theme="dark"] #app .mode-topic-count {
+:root[data-theme="dark"] #app .mode-daily-family, :root[data-theme="dark"] #app .mode-topic-count {
   text-shadow: 0 0 1px #140d08, 0 0 3px #140d08, 0 0 5px #140d08, 0 0 9px #140d08, 0 0 16px #140d08;
 }
 :root[data-theme="dark"] #app .mode-topic-count { color: #e9dcc3; }
 #app .mode-play-zone { min-width: 0; }
-#app .mode-play-card { width: 100%; backface-visibility: visible; }
-#app .mode-choices-reveal { contain: layout paint; }
-#app .mode-play-card .mode-play-chevron { display: inline-block; margin-left: 8px; font: 700 1.35rem/0.7 var(--font-display); vertical-align: middle; transition: transform .32s ease; }
-#app .mode-play-card[aria-expanded="true"] .mode-play-chevron { transform: rotate(180deg); }
-#app .mode-play-card:focus-visible { outline: 3px solid var(--edition-rust); outline-offset: 3px; }
-#app .mode-choices-reveal { display: grid; grid-template-rows: 0fr; margin-top: 0; opacity: 0; visibility: hidden;  }
-#app .mode-choices-reveal.is-open { grid-template-rows: 1fr; margin-top: 12px; opacity: 1; visibility: visible; }
-/* Sangrado con una línea guía: las opciones son hijas de la lámina «Jugar» de
-   arriba, no un bloque al mismo nivel. */
-#app .mode-entry-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-height: 0; overflow: hidden; margin-left: 22px; padding-left: 18px; border-left: 2px solid #d2b683; }
+#app .mode-entry-grid, #app .mode-family-choices { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
 #app .mode-entry {
   --mode-paper: #f8f0df;
   appearance: none; position: relative; isolation: isolate; display: flex; align-items: center;
@@ -64,9 +48,6 @@ html:lang(en) #app .mode-entry-grid::before { content: "CHOOSE HOW TO PLAY"; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   #app .mode-entry:hover { box-shadow: 0 2px 0 #e2cfa6, 0 16px 30px #4a321a2e; }
   #app .mode-entry:hover .mode-entry-art img { transform: scale(1.045); }
-}
-@media (prefers-reduced-motion: reduce) {
-  #app .mode-choices-reveal, #app .mode-play-card .mode-play-chevron { transition: none; }
 }
 #app .mode-ranking-summary {
   display: grid; gap: 3px; padding: 12px 17px; border-top: 1px solid #b8955a80;
@@ -141,19 +122,7 @@ html #app .public-create-segmented .segmented-option::after { content: none !imp
 :root[data-theme="dark"] #app .public-table-seats em { color: #cdbda5; }
 :root[data-theme="dark"] #app .public-table-seats i { border-color: #c9a96f; }
 :root[data-theme="dark"] #app .public-table-seats i.is-taken { border-color: #e0a77d; background: #e0a77d; }
-/* Acceso directo de Inicio para unirse a una partida a la que te han invitado. */
-#app .mode-join-shortcut { margin-top: 12px; }
-#app .home-doors-shell .mode-join-shortcut,
-#app .home-doors-shell .mode-join-shortcut .home-door-copy { min-height: 96px; }
-#app .home-doors-shell .mode-join-shortcut .home-door-copy { padding-block: 11px; gap: 3px; }
-#app .home-doors-shell .mode-join-shortcut .home-door-copy b { font-size: clamp(1.12rem, 3.2vw, 1.3rem); }
-@media (max-width: 700px) {
-  #app .mode-entry-grid { grid-template-columns: 1fr; }
-  #app .mode-entry-featured { grid-column: auto; min-height: 150px; }
-  #app .mode-entry-featured .mode-entry-art { width: 73%; }
-}
 @media (max-width: 420px) {
-  #app .mode-entry-grid { margin-left: 14px; padding-left: 12px; }
   #app .mode-entry, #app .mode-entry-featured { min-height: 132px; }
   #app .mode-entry-copy { width: 78%; padding: 13px 17px; gap: 4px; }
   #app .mode-entry-copy b { font-size: 1.48rem; }
@@ -169,7 +138,6 @@ html #app .public-create-segmented .segmented-option::after { content: none !imp
 }
 :root[data-theme="dark"] #app .mode-entry,
 :root[data-theme="dark"] #app .mode-hub-head { --mode-paper: #332a20; background: var(--noche-relieve); border-color: #8c6f45; box-shadow: 0 12px 26px #0006; }
-:root[data-theme="dark"] #app .mode-entry-grid { border-left-color: #8c6f45; }
 :root[data-theme="dark"] #app .mode-entry::after { background: linear-gradient(90deg, #332a20 0 26%, #332a20e8 44%, #332a207a 70%, transparent 100%); }
 @media (max-width: 420px) {
   :root[data-theme="dark"] #app .mode-entry::after { background: linear-gradient(90deg, #332a20 0 44%, #332a20e0 62%, #332a2066 84%, transparent 100%); }
@@ -178,8 +146,6 @@ html #app .public-create-segmented .segmented-option::after { content: none !imp
 :root[data-theme="dark"] #app .mode-hub-title h1 { color: #f1e1bf; }
 :root[data-theme="dark"] #app .mode-entry-copy small { color: #e9dcc3; }
 :root[data-theme="dark"] #app .mode-entry-cta,
-:root[data-theme="dark"] #app .mode-daily-zone::before,
-:root[data-theme="dark"] #app .mode-entry-grid::before,
 :root[data-theme="dark"] #app .mode-hub-title .eyebrow { color: #e6c58e; }
 :root[data-theme="dark"] #app .mode-hub-head::after { background: linear-gradient(90deg, #332a20 0 35%, #332a20d9 60%, transparent 100%); }
 :root[data-theme="dark"] #app .mode-ranking-summary,
@@ -198,9 +164,6 @@ html #app .public-create-segmented .segmented-option::after { content: none !imp
 #app .mode-inline-drawer .gallery-panel .panel-label small { font-size: .75rem; }
 #app .mode-inline-drawer .gallery-panel .collection-index { top: 9px; left: 12px; min-height: 22px; padding: 2px 9px; font-size: .7rem; }
 #app .mode-inline-drawer .gallery-panel .collection-open { width: 28px; height: 28px; right: 12px; }
-
-/* La tarjeta «Jugar» no se mueve al tocarla (el :hover pegado del móvil y el giro de :active la hacían bailar mientras se despliega). */
-html #app button.mode-play-card:hover, html #app button.mode-play-card:active { transform: none; box-shadow: inherit; }
 
 #app .mode-ranking-summary .mode-ranking-link { margin-top: 10px; width: 100%; }
 #app .mode-ranking-summary .mode-ranking-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
@@ -255,3 +218,59 @@ html #app button.mode-play-card:hover, html #app button.mode-play-card:active { 
   #app .mode-inline-drawer .gallery { margin-inline-start: 8px; padding-inline-start: 8px; }
 }
 #app .mode-inline-drawer .gallery-panel .collection-open::after { transform: none; }
+
+/* Los cuatro accesos y el reto diario comparten la primera pantalla. La altura
+   crece con el tamaño de letra, sin recortar los textos de accesibilidad. */
+#app[data-screen="home"] .home-doors-shell .home-doors { gap: 10px; }
+#app[data-screen="home"] .mode-entry-grid .mode-entry { min-height: 83px; }
+#app[data-screen="home"] .mode-entry-grid .mode-entry-copy { width: 76%; padding: 14px 18px; gap: 4px; }
+#app[data-screen="home"] .mode-entry-grid .mode-entry-copy b { font-size: clamp(1.25rem, 3.2vw, 1.55rem); }
+#app[data-screen="home"] .mode-entry-grid .mode-entry-copy small { font-size: .9rem; max-width: 33ch; }
+#app[data-screen="home"] .mode-entry-grid .mode-entry-art { width: 51%; }
+#app[data-screen="home"] .mode-entry-grid .mode-entry-cta { display: none; }
+#app[data-screen="home"] .home-doors-shell .home-door-daily,
+#app[data-screen="home"] .home-doors-shell .home-door-daily .home-door-copy { min-height: 0; }
+#app[data-screen="home"] .home-doors-shell .home-door-daily .home-door-copy { gap: 1px; padding: 12px 18px; }
+#app[data-screen="home"] .home-doors-shell .home-door-daily .home-door-copy small { font-size: .93rem; }
+#app[data-screen="home"] .home-doors-shell .home-door-daily .home-door-cta { font-size: .9rem; }
+#app .mode-practice {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 12px; width: 100%; margin-bottom: 10px;
+  min-height: 56px; padding: 10px 17px; border: 1px solid #b69155; border-radius: 12px;
+  color: #fff6dd; background: linear-gradient(110deg, #5c3023, #84402d);
+  box-shadow: inset 0 0 0 4px #723724, inset 0 0 0 5px #d2b68388, 0 4px 11px #442a1830;
+  text-align: left; cursor: pointer; font: 1.07rem/1.25 var(--font-display);
+}
+#app .mode-practice span { color: #ffebc1; font: .8rem/1.3 var(--ui-font); }
+#app .mode-practice i { margin-left: auto; font-style: normal; font-size: 1.3rem; }
+#app .mode-practice:focus-visible { outline: 3px solid var(--edition-rust); outline-offset: 3px; }
+#app .mode-play-zone .solo-shortcuts, #app .mode-hub-list .solo-shortcuts { margin: 0 0 10px; }
+#app .mode-play-zone .solo-shortcut, #app .mode-hub-list .solo-shortcut { width: 100%; min-height: 0; padding: 12px 16px; }
+#app .mode-play-zone .solo-shortcut-copy em { margin-bottom: 2px; }
+#app .mode-play-zone .solo-shortcut small { margin-top: 2px; }
+#app .mode-play-zone .solo-last-cover { height: 55px; width: 43px; }
+#app .mode-play-zone .solo-shortcut-last { grid-template-columns: 43px minmax(0, 1fr) 38px; }
+#app .mode-hub-shell .mode-hub-head { min-height: 86px; padding: 13px 17px; margin-bottom: 12px; }
+#app .mode-hub-shell .mode-hub-list .mode-entry { min-height: 102px; }
+#app .mode-hub-list .mode-entry-copy { padding: 14px 17px; gap: 3px; }
+#app .mode-hub-list .mode-entry-cta { margin-top: 1px; }
+#app .mode-hub-list .mode-entry-copy, #app .mode-entry-grid .mode-entry-copy,
+#app .mode-hub-title h1, #app .solo-shortcut-copy { overflow-wrap: anywhere; min-width: 0; }
+#app .mode-family-choices .mode-inline-drawer { margin-top: 0; scroll-margin-top: calc(12px + var(--safe-top)); }
+#app .mode-family-choices [data-inline-route][aria-expanded="true"] { border-color: var(--edition-rust); }
+#app .mode-family-choices [data-inline-route][aria-expanded="true"] .mode-entry-cta span { display: inline-block; transform: rotate(90deg); }
+#app .public-table-rule { font-weight: 700; }
+@media (max-width: 365px) {
+  #app .mode-practice { grid-template-columns: minmax(0, 1fr) auto; overflow-wrap: anywhere; }
+  #app .mode-practice i { grid-column: 2; grid-row: 1 / 3; }
+}
+@media (max-height: 750px) and (max-width: 700px) {
+  #app[data-screen="home"] .mode-entry-grid .mode-entry { min-height: 70px; }
+  #app[data-screen="home"] .mode-entry-grid .mode-entry-copy { padding-block: 11px; }
+  #app[data-screen="home"] .mode-entry-grid { gap: 8px; }
+}
+@media (min-width: 800px) {
+  #app[data-screen="home"] .mode-entry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #app[data-screen="home"] .mode-entry-grid .mode-entry { grid-column: auto; min-height: 120px; }
+  html[data-tablet="horizontal"] #app[data-screen="home"] .mode-entry-grid { grid-template-columns: 1fr; }
+  html[data-tablet="horizontal"] #app[data-screen="home"] .mode-entry-grid .mode-entry { min-height: 82px; }
+}

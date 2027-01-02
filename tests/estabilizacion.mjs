@@ -160,7 +160,7 @@ try {
     async register() { throw Error("Sin conexión"); }, addEventListener() {}
   } }));
   await tick(); assert.match(w.document.getElementById("update-notice").textContent, /seguir jugando/);
-  assert.ok(w.document.querySelector('[data-action="jugar"], [data-action="toggle-modes"]'));
+  assert.ok(w.document.querySelector('[data-action="solo-hub"]'));
   w = open({}, win => { win.Storage.prototype.getItem = () => { throw new win.DOMException("Bloqueado", "SecurityError"); }; });
   assert.ok(w.document.querySelector("#storage-notice"));
   assert.ok(w.document.querySelector('[data-action="jugar"]'));

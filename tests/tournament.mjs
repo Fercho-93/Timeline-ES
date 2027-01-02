@@ -42,7 +42,7 @@ assert.ok(w.document.getElementById('competition-cards').checkVisibility?.() ?? 
   const ayuda = () => doc.querySelector('[data-comp-cards-help]'), ayudaOculta = () => !!ayuda().closest('[hidden]'), lead = () => doc.querySelector('[data-comp-lead]').textContent;
   assert.deepEqual(elegibles(), [1, 2, 3, 4, 5, 6], 'en directo, de 1 a 6');
   assert.equal(ayudaOculta(), true);
-  assert.match(lead(), /todos a la vez/);
+  assert.match(lead(), /por turnos en una sala/);
   cartas().value = '6';
   ritmo('turnos'); temas(5);
   assert.deepEqual(elegibles(), [1, 2, 3], 'por turnos, con 5 temas caben 3 por persona');
@@ -50,7 +50,7 @@ assert.ok(w.document.getElementById('competition-cards').checkVisibility?.() ?? 
   assert.equal(ayudaOculta(), false);
   assert.match(ayuda().textContent, /con 5 temas caben como mucho 3 cartas/);
   assert.match(lead(), /por turnos entre dos; gana quien más acierte en total/);
-  assert.doesNotMatch(lead(), /todos a la vez/);
+  assert.doesNotMatch(lead(), /por turnos en una sala/);
   temas(3);
   assert.deepEqual(elegibles(), [1, 2, 3, 4, 5], 'con 3 temas, 5');
   assert.match(ayuda().textContent, /con 3 temas caben como mucho 5 cartas/);
@@ -129,6 +129,12 @@ w.close();
 // Solitario conserva el mismo ciclo y juega siempre 10 cartas por tema, como una ronda: no se eligen.
 w=boot();w.CONTINUUM.localNavigate('home');w.CONTINUUM.ModeHubs.refreshHome();w.CONTINUUM.ModeHubs.open('hub-solo');click('[data-action="competition-menu"]');w.document.getElementById('competition-length').value='3';
 assert.equal(w.document.getElementById('competition-cards'),null,'la competición en solitario no ofrece elegir las cartas por tema');
+{
+  const topics = w.document.getElementById('competition-length');
+  topics.value = '3';
+  topics.dispatchEvent(new w.Event('change', {bubbles:true}));
+  assert.equal(w.document.querySelector('[data-comp-limit]').textContent,'Hasta 30 jugadas');
+}
 click('[data-action="start-competition"]');click('[data-action="comp-next-round"]');
 let solo=JSON.parse(w.localStorage.getItem('continuum-competition-v1'));
 assert.equal(solo.cardsPerRound,10);assert.equal(solo.solo.total,10);
@@ -144,6 +150,7 @@ assert.equal(solo.cardsPerRound,10);assert.equal(solo.solo.total,10);
   const t = { queue: modos, index: 1, handSize: 3, history: [{ mode: modos[0], winners: [1], hands: { 1: 0, 2: 0, 3: 2 } }] };
   const mesa = [{ id: 1, name: 'Ana', hand: [] }, { id: 2, name: 'Luis', hand: [] }, { id: 3, name: 'Eva', hand: [7, 8, 9] }];
   const puntos = html => Object.fromEntries([...html.matchAll(/<strong>(\w+)<\/strong><span>(-?\d+) punto/g)].map(m => [m[1], Number(m[2])]));
+  assert.deepEqual(puntos(CTw.Tournament.board({...t, capped:true}, mesa, [2])), { Ana: 1, Luis: 1, Eva: -2 });
   assert.deepEqual(puntos(CTw.Tournament.board(t, mesa, [2])), { Ana: 1, Luis: 1, Eva: -3 });
   // Una ronda que acaba sin ganador cuenta las manos, pero no regala el punto a nadie.
   assert.deepEqual(puntos(CTw.Tournament.board(t, mesa, [], true)), { Ana: 1, Luis: 0, Eva: -3 });

@@ -7,6 +7,42 @@
 
   const CT = window.CONTINUUM;
 
+  // Los retos conservan sus identificadores de texto y los mazos de colecciones sus
+  // números. Se combinan solo al leer el álbum, sin migrar ni alterar ningún guardado.
+  const quickDecks = new Map((CT.QuickCatalog?.challenges || []).map(deck => ["quick:" + deck.id, deck]));
+  const quickDeck = key => quickDecks.get(key);
+  const deckName = key => quickDeck(key)?.title || CT.mode(key).name;
+  const deckCards = key => quickDeck(key)?.cards || CT.cards(key);
+  const hasArt = (key, card) => !!(quickDeck(key) ? card.image : CT.cardArt(key, card));
+  const artwork = (key, card) => quickDeck(key)
+    ? `<img class="animal-card-art" src="${CT.escapeHtml(card.image)}" alt="" width="512" height="768" decoding="async" loading="lazy">`
+    : CT.animalArt(key, card);
+
+  function albumBlocks(family = "all") {
+    const blocks = family === "quick" ? [] : Object.values(CT.BLOCKS).map(block => ({
+      ...block, games: block.games.filter(key => key !== "mixed" && CT.Cartera.tiene(key))
+    })).filter(block => block.games.length);
+    if (family !== "collections" && quickDecks.size) {
+      blocks.push({ key: "quick", name: "Retos rápidos", games: [...quickDecks.keys()] });
+    }
+    return blocks;
+  }
+
+  // Los denominadores son siempre los del catálogo disponible, sin filtrar ni
+  // volver a ordenar las cartas en cada pulsación del buscador.
+  function albumProgress(family = "all", discovered = seen()) {
+    const blocks = albumBlocks(family);
+    const out = { seen: 0, total: 0, cards: 0, decks: 0, topics: blocks.length };
+    for (const block of blocks) for (const key of block.games) {
+      const current = seenProgress(key, discovered);
+      out.seen += current.seen;
+      out.total += current.total;
+      out.cards += deckCards(key).length;
+      out.decks++;
+    }
+    return out;
+  }
+
   // Comparación sin tildes ni mayúsculas: quien busca «cordoba» debe encontrar «Córdoba».
   function normalize(text) {
     return String(text).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -19,11 +55,16 @@
     return mode.bands || CT.axis(modeKey).bands;
   }
 
-  function matches(modeKey, card, query) {
+  function matches(modeKey, card, query, descubiertas) {
     if (!query) return true;
     const copy = window.ContinuumLanguage?.cardView?.(card);
-    const texto = normalize(`${copy?.title || card.title} ${copy?.hidden || description(card)} ${card.source || ""}`);
-    return texto.includes(query);
+    // Los retos pueden dar la respuesta en la curiosidad. Antes de descubrirla
+    // solo se busca por el título, igual que en su cuaderno.
+    const title = copy?.title || card.title;
+    const quick = quickDeck(modeKey);
+    if (quick && !descubiertas.has(card.id)) return normalize(title).includes(query);
+    const detail = quick ? (copy?.detail || card.detail) : (copy?.hidden || description(card));
+    return normalize(`${title} ${detail} ${card.source || ""}`).includes(query);
   }
 
   // `lock` reparte por lámina: «seen» son las desbloqueadas y «locked» las que faltan. Una
@@ -31,11 +72,11 @@
   // mazos que no tienen ninguna tampoco enseñan el filtro, y no hay dónde perderse.
   function filterCards(modeKey, { query = "", band = "all", lock = "all", descubiertas = null } = {}) {
     const q = normalize(query.trim());
-    const vistas = lock === "all" ? null : (descubiertas || seen());
-    return CT.cards(modeKey)
+    const vistas = descubiertas || (lock !== "all" || (q && quickDeck(modeKey)) ? seen() : null);
+    return deckCards(modeKey)
       .filter(card => band === "all" || CT.eraForCard(modeKey, card).key === band)
-      .filter(card => !vistas || (!!CT.cardArt(modeKey, card) && vistas.has(card.id) === (lock === "seen")))
-      .filter(card => matches(modeKey, card, q))
+      .filter(card => lock === "all" || (hasArt(modeKey, card) && vistas.has(card.id) === (lock === "seen")))
+      .filter(card => matches(modeKey, card, q, vistas))
       .slice()
       .sort((a, b) => {
         const lang = window.ContinuumLanguage;
@@ -47,8 +88,8 @@
 
   // Qué cartas tienen la lámina a la vista. Se pide una vez por pantalla y se pasa a cada
   // tarjeta, en vez de consultarlo carta a carta: la enciclopedia pinta cientos de golpe.
-  function seen() {
-    return CT.Progreso?.seenCards?.() || new Set();
+  function seen(profile = CT.Progreso?.read?.()) {
+    return new Set([...(profile?.mastered || []), ...(profile?.quickMastered || [])]);
   }
 
   // El candado del sello. Va dibujado y no como emoji: se ve igual en los dos temas, toma
@@ -71,49 +112,52 @@
   }
 
   function cardMarkup(modeKey, card, { highlight = false, descubiertas = null, interactive = true } = {}) {
-    const era = CT.eraForCard(modeKey, card);
+    const quick = quickDeck(modeKey);
     // `cardArt` solo dice si hay lámina; el `<img>` se monta únicamente si se va a ver.
     // Una carta bloqueada no descarga su ilustración ni la difumina: un mazo entero por
     // descubrir son cuarenta imágenes que el móvil se ahorra bajar y componer, que es
     // justo lo que dejaba la enciclopedia pesada al abrirla.
-    const tieneLamina = !!CT.cardArt(modeKey, card);
+    const tieneLamina = hasArt(modeKey, card);
     const velada = tieneLamina && !(descubiertas || seen()).has(card.id);
     // Solo el candado: en una tarjeta estrecha, el rótulo se partía en dos líneas y el
     // sello acababa pareciendo un aviso de error. Lo que dice el candado sin decirlo va
     // igualmente para quien no lo ve, en el texto que solo leen los lectores de pantalla.
     const visual = velada
       ? `<span class="enc-sello">${CANDADO}<span class="solo-lectores">Lámina por descubrir (bloqueada). Acierta esta carta para verla.</span></span>`
-      : tieneLamina ? CT.animalArt(modeKey, card) : `<span aria-hidden="true">✦</span>`;
+      : tieneLamina ? artwork(modeKey, card) : `<span aria-hidden="true">✦</span>`;
     // La carta de la enciclopedia ya se abre en un formato grande. No anidamos
     // una segunda acción de zoom dentro de ella: así la ilustración aparece una
     // sola vez y la explicación queda inmediatamente debajo/al lado.
     const visualFinal = visual;
     const art = tieneLamina;
-    const fuente = card.source
+    const fuente = card.source && (!quick || !velada)
       ? `<p class="enc-source"><a href="${CT.escapeHtml(card.source)}" target="_blank" rel="noopener noreferrer">Fuente <span aria-hidden="true">↗</span><span class="solo-lectores"> (se abre en una pestaña nueva)</span></a></p>`
       : "";
+    const body = quick
+      ? (velada ? quick.rule : card.detail)
+      : description(card);
     const action = interactive ? ` data-action="enc-card" data-mode="${modeKey}" data-id="${card.id}" tabindex="0" role="button" aria-label="Abrir carta ${CT.escapeHtml(card.title)}"` : "";
-    return `<article class="timeline-card enc-card${art ? " enc-card-illustrated" : ""}${velada ? " enc-card-velada" : ""}${highlight ? " enc-card-highlight" : ""}" data-enc-card="${card.id}"${action}><div class="card-visual">${visualFinal}</div><div class="card-content">${CT.categoryBadge(modeKey, card)}<h3>${CT.escapeHtml(card.title)}</h3><p>${CT.escapeHtml(description(card))}</p>${fuente}</div></article>`;
+    return `<article class="timeline-card enc-card${art ? " enc-card-illustrated" : ""}${velada ? " enc-card-velada" : ""}${highlight ? " enc-card-highlight" : ""}" data-enc-card="${card.id}"${action}><div class="card-visual">${visualFinal}</div><div class="card-content">${quick ? "" : CT.categoryBadge(modeKey, card)}<h3>${CT.escapeHtml(card.title)}</h3><p>${CT.escapeHtml(body)}</p>${fuente}</div></article>`;
   }
 
   // En el catálogo, cada mazo desplegado es una cuadrícula de láminas pequeñas: solo el
   // dibujo (o el candado). El título y la explicación salen al tocarla, en la carta grande.
   function tileMarkup(modeKey, card, descubiertas) {
-    const tieneLamina = !!CT.cardArt(modeKey, card);
+    const tieneLamina = hasArt(modeKey, card);
     const velada = tieneLamina && !descubiertas.has(card.id);
     const estado = velada ? " (lámina por descubrir)" : "";
     // Una carta sin lámina no tiene dibujo que enseñar: lleva su título para no ser un hueco.
     const visual = velada ? `<span class="enc-sello">${CANDADO}</span>`
-      : tieneLamina ? CT.animalArt(modeKey, card) : `<b class="enc-tile-title">${CT.escapeHtml(card.title)}</b>`;
+      : tieneLamina ? artwork(modeKey, card) : `<b class="enc-tile-title">${CT.escapeHtml(card.title)}</b>`;
     return `<button type="button" data-enc-card="${card.id}" class="enc-tile${velada ? " enc-tile-velada" : ""}${tieneLamina ? "" : " enc-tile-text"}" data-action="enc-card" data-mode="${modeKey}" data-id="${card.id}" aria-label="Abrir carta ${CT.escapeHtml(card.title)}${estado}">${visual}</button>`;
   }
 
   function resultsMarkup(modeKey, cards, { highlight = null, descubiertas = null, compact = false } = {}) {
     if (!cards.length) return `<p class="enc-empty">Ninguna carta coincide con la búsqueda.</p>`;
-    const mode = CT.mode(modeKey);
+    const name = deckName(modeKey);
     descubiertas = descubiertas || seen();
-    if (compact) return `<div class="enc-tiles" role="group" aria-label="Cartas de ${CT.escapeHtml(mode.name)}">${cards.map(card => tileMarkup(modeKey, card, descubiertas)).join("")}</div>`;
-    return `<div class="review-grid enc-grid" role="group" aria-label="Cartas de ${CT.escapeHtml(mode.name)}">${cards.map(card => cardMarkup(modeKey, card, { highlight: highlight === card.id, descubiertas })).join("")}</div>`;
+    if (compact) return `${playMarkup(modeKey)}<div class="enc-tiles" role="group" aria-label="Cartas de ${CT.escapeHtml(name)}">${cards.map(card => tileMarkup(modeKey, card, descubiertas)).join("")}</div>`;
+    return `<div class="review-grid enc-grid" role="group" aria-label="Cartas de ${CT.escapeHtml(name)}">${cards.map(card => cardMarkup(modeKey, card, { highlight: highlight === card.id, descubiertas })).join("")}</div>`;
   }
 
   // Cuántas cartas de un mazo están ya descubiertas. Solo cuentan las que tienen lámina:
@@ -122,8 +166,8 @@
   function seenProgress(modeKey, descubiertas = seen()) {
     // Se cuentan con `cardArt`, que devuelve el nombre de la lámina: `animalArt` montaría
     // el `<img>` entero de cada carta solo para contarla, y el catálogo son casi mil.
-    if (!CT.has(modeKey)) return { total: 0, seen: 0 };
-    const conLamina = CT.cards(modeKey).filter(card => CT.cardArt(modeKey, card));
+    if (!quickDeck(modeKey) && !CT.has(modeKey)) return { total: 0, seen: 0 };
+    const conLamina = deckCards(modeKey).filter(card => hasArt(modeKey, card));
     return { total: conLamina.length, seen: conLamina.filter(card => descubiertas.has(card.id)).length };
   }
 
@@ -135,19 +179,19 @@
 
   // Gran mezcla reutiliza cartas de otros mazos: el catálogo las muestra una sola
   // vez, dentro de su temática original.
-  function catalogGroups(query = "", { lock = "all", descubiertas = null } = {}) {
+  function catalogGroups(query = "", { lock = "all", descubiertas = null, family = "all" } = {}) {
     // Las ya colocadas en su temática, para no repetirlas cuando otra las reutilice.
     const puestas = new Set();
-    // Y una sola lectura de las descubiertas para los treinta y pico mazos de abajo.
-    const vistas = lock === "all" ? null : (descubiertas || seen());
+    // Y una sola lectura de las descubiertas para todo el catálogo.
+    const vistas = descubiertas || (lock !== "all" || query.trim() ? seen() : null);
     // Un mazo cerrado no enseña sus cartas: las cartas son justo lo que se vendería, y
     // un álbum que las enseña todas gratis deja la compra sin sentido. Que exista ya se
     // ve en la portada, con su candado. Esto no toca el progreso de nadie: lo que se
     // descubrió sigue descubierto, solo deja de poder consultarse.
-    return Object.values(CT.BLOCKS).map(block => ({
+    return albumBlocks(family).map(block => ({
       ...block,
-      decks: block.games.filter(key => key !== 'mixed' && CT.Cartera.tiene(key)).map(key => ({
-        key, name: CT.mode(key).name,
+      decks: block.games.map(key => ({
+        key, name: deckName(key),
         cards: filterCards(key, { query, lock, descubiertas: vistas }).filter(card => {
           if (puestas.has(card.id)) return false;
           puestas.add(card.id);
@@ -157,25 +201,39 @@
     })).filter(block => block.decks.length);
   }
 
-  // `seen` conserva el orden en que se descubrió cada carta. Se recorre al revés y se
-  // resuelve contra su mazo original para abrir el álbum con las últimas láminas, no con
-  // una lista administrativa de filtros. Gran mezcla no duplica aquí sus cartas.
-  function recentDiscoveries(limit = 6) {
-    const ids = [...seen()].reverse();
-    if (!ids.length) return [];
+  // Los perfiles antiguos guardan el orden dentro de cada familia, pero no una
+  // fecha compartida. Los últimos descubrimientos se muestran por separado.
+  function recentDiscoveries(limit = 6, family = "collections", discovered = seen()) {
     const origin = new Map();
-    for (const block of Object.values(CT.BLOCKS)) for (const modeKey of block.games) {
-      if (modeKey === "mixed" || !CT.Cartera.tiene(modeKey)) continue;
-      for (const card of CT.cards(modeKey)) if (!origin.has(card.id)) origin.set(card.id, { modeKey, card });
+    for (const block of albumBlocks(family)) for (const modeKey of block.games) {
+      for (const card of deckCards(modeKey)) {
+        if (discovered.has(card.id) && hasArt(modeKey, card)) origin.set(card.id, { modeKey, card });
+      }
     }
-    return ids.map(id => origin.get(id)).filter(item => item && CT.cardArt(item.modeKey, item.card)).slice(0, limit);
+    return [...discovered].reverse().map(id => origin.get(id)).filter(Boolean).slice(0, limit);
   }
 
-  function recentMarkup(limit = 6) {
-    const latest = recentDiscoveries(limit);
-    return `<section class="enc-recent" aria-labelledby="enc-recent-title"><div class="enc-album-heading"><div><span>Recién incorporadas</span><h2 id="enc-recent-title">Últimos descubrimientos</h2></div><small>${latest.length ? `${latest.length} ${latest.length === 1 ? "lámina" : "láminas"}` : "Todavía ninguna"}</small></div>${latest.length
-      ? `<div class="enc-recent-strip">${latest.map(({modeKey, card}) => `<article class="enc-recent-card" data-action="enc-card" data-mode="${modeKey}" data-id="${card.id}" tabindex="0" role="button" aria-label="Abrir carta ${CT.escapeHtml(card.title)}"><div class="enc-recent-art">${CT.animalArt(modeKey, card)}</div><div><small>${CT.escapeHtml(CT.mode(modeKey).name)}</small><b>${CT.escapeHtml(card.title)}</b></div></article>`).join("")}</div>`
+  function recentMarkup(limit = 6, family = "all") {
+    const discovered = seen();
+    const rows = [["collections", "Grandes colecciones"], ["quick", "Retos rápidos"]]
+      .filter(([key]) => family === "all" || key === family)
+      .map(([key, name]) => ({ name, latest: recentDiscoveries(limit, key, discovered) }))
+      .filter(row => row.latest.length);
+    const n = rows.reduce((count, row) => count + row.latest.length, 0);
+    return `<section class="enc-recent" aria-labelledby="enc-recent-title"><div class="enc-album-heading"><div><span>Recién incorporadas</span><h2 id="enc-recent-title">Últimos descubrimientos</h2></div><small>${n ? `${n} ${n === 1 ? "lámina" : "láminas"}` : "Todavía ninguna"}</small></div>${n
+      ? rows.map(({ name, latest }) => `<h3 class="enc-family-title">${name}</h3><div class="enc-recent-strip">${latest.map(({modeKey, card}) => `<article class="enc-recent-card" data-action="enc-card" data-mode="${modeKey}" data-id="${card.id}" tabindex="0" role="button" aria-label="Abrir carta ${CT.escapeHtml(card.title)}"><div class="enc-recent-art">${artwork(modeKey, card)}</div><div><small>${CT.escapeHtml(deckName(modeKey))}</small><b>${CT.escapeHtml(card.title)}</b></div></article>`).join("")}</div>`).join("")
       : `<div class="enc-recent-empty"><span aria-hidden="true">✦</span><p>Acierta una carta con ilustración para colocar tu primera lámina.</p></div>`}</section>`;
+  }
+
+  function playMarkup(key) {
+    const quick = quickDeck(key);
+    if (quick) {
+      const n = CT.Quick?.daysUntil?.(quick.id);
+      if (n !== 0) {
+        return `<p class="hint enc-next-day">${n === 1 ? "Vuelve mañana" : n ? `Vuelve en ${n} días` : "Fuera de la rotación de hoy."}</p>`;
+      }
+    }
+    return `<button type="button" class="btn btn-secondary btn-block enc-play" data-action="enc-play" data-mode="${key}">Jugar este mazo</button>`;
   }
 
   // El sello de cada cuaderno lleva su número en romanos, grabado como en un libro antiguo.
@@ -185,18 +243,18 @@
   // lo representa en la lista de colecciones. Solo un mazo sin láminas toma la portada de
   // su colección, con un encuadre distinto para no repetir la de al lado.
   function deckCover(block, deck, index) {
-    const ilustrada = CT.cards(deck.key).find(card => CT.cardArt(deck.key, card));
-    if (ilustrada) return `<span class="enc-deck-cover" aria-hidden="true">${CT.animalArt(deck.key, ilustrada)}</span>`;
+    const ilustrada = deckCards(deck.key).find(card => hasArt(deck.key, card));
+    if (ilustrada) return `<span class="enc-deck-cover" aria-hidden="true">${artwork(deck.key, ilustrada)}</span>`;
     const file = COVER[block.art] || COVER.history;
     return `<span class="enc-deck-cover" style="--cover-position:${18 + (index % 4) * 21}%" aria-hidden="true"><img src="assets/${file}-400.webp" alt="" width="400" height="560" loading="lazy" decoding="async"></span>`;
   }
 
-  function catalogMarkup(query = "", { lock = "all" } = {}) {
-    // Una sola lectura de las descubiertas para todo el catálogo, que son treinta mazos.
+  function catalogMarkup(query = "", { lock = "all", family = "all", groups = null } = {}) {
+    // Una sola lectura de las descubiertas para todo el catálogo.
     const descubiertas = seen();
-    const groups = catalogGroups(query, { lock, descubiertas });
+    groups ||= catalogGroups(query, { lock, family, descubiertas });
     if (!groups.length) {
-      return `<p class="enc-empty">${lock === "locked" ? "No queda ninguna lámina por descubrir." : lock === "seen" ? "Todavía no has descubierto ninguna lámina." : "Ninguna carta coincide con la búsqueda."}</p>`;
+      return `<p class="enc-empty">${query.trim() ? "Ninguna carta coincide con la búsqueda." : lock === "locked" ? "No queda ninguna lámina por descubrir." : lock === "seen" ? "Todavía no has descubierto ninguna lámina." : "Ninguna carta coincide con la búsqueda."}</p>`;
     }
     // Con una búsqueda o un filtro puesto, los mazos se abren solos: si no, lo único que
     // se vería es una lista de nombres. Pero solo mientras quepan: «bloqueadas» sobre el
@@ -217,5 +275,5 @@
     </section>`).join('');
   }
 
-  CT.Enciclopedia = { bands, filterCards, cardMarkup, resultsMarkup, catalogGroups, catalogMarkup, seenProgress, recentDiscoveries, recentMarkup, description };
+  CT.Enciclopedia = { seen, quickDeck, deckCards, deckName, albumBlocks, albumProgress, playMarkup, bands, filterCards, cardMarkup, resultsMarkup, catalogGroups, catalogMarkup, seenProgress, recentDiscoveries, recentMarkup, description };
 })();

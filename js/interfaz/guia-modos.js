@@ -1,4 +1,4 @@
-// La lámina de cada forma de jugar (Jugar solo, Jugar con amigos, Jugar online): al entrar desde
+// La lámina de cada forma de jugar (Jugar solo, Jugar con amigos, Mesas públicas): al entrar desde
 // Inicio sale sobre su pantalla, como la portada del mazo, y enseña de un vistazo cómo se juega allí.
 //   · Arriba, una tira: una carta con su título y el dato oculto baja a su hueco de la línea y se
 //     revela («Avión · 1903»).
@@ -143,7 +143,7 @@
       <p><svg class="g-scene g-pict" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect class="g-phone" x="14" y="8" width="12" height="20" rx="3"/><circle class="g-head" cx="5" cy="30" r="4"/><circle class="g-head" cx="35" cy="30" r="4"/><path class="g-arrow" d="M9 36Q20 42 31 36"/>${head(31, 36, -24)}${head(9, 36, 204)}</svg><span><b>Un solo móvil</b><small>os lo pasáis</small></span></p>
       <p><svg class="g-scene g-pict" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path class="g-link" d="M7.5 9H32.5"/><circle class="g-dot" cx="20" cy="9" r="2"/>${[3, 15.5, 28].map(x => `<rect class="g-phone" x="${x}" y="14" width="9" height="16" rx="2.5"/>`).join('')}</svg><span><b>Cada uno en su móvil</b><small>a la vez o cada uno a su ritmo</small></span></p>
     </div>`;
-  const START = `<svg class="g-scene g-start" viewBox="0 0 300 52" role="img" aria-label="${esc('Cómo empieza: creas una mesa, te sientas en una de las mesas abiertas o pides una partida rápida y te sentamos en la primera libre. Jugáis de 2 a 4 personas. La partida empieza al llenarse la mesa o, con al menos dos, cuando pasan 30 segundos sin que entre nadie más. En las mesas públicas no hay poderes.')}" focusable="false">
+  const START = `<svg class="g-scene g-start" viewBox="0 0 300 52" role="img" aria-label="${esc('En la partida rápida te sentamos en la primera mesa libre. También puedes elegir una mesa abierta o crear la tuya. Jugáis de 2 a 4 personas. La partida empieza al llenarse la mesa o, con al menos dos, cuando pasan 30 segundos sin que entre nadie más. En las mesas públicas no hay poderes.')}" focusable="false">
       <ellipse class="g-table" cx="44" cy="26" rx="24" ry="12"/>
       <circle class="g-seat" cx="44" cy="43" r="8"/><circle class="g-seat" cx="11" cy="26" r="8"/>
       ${player(44, 9, 'A')}${player(77, 26, 'B')}
@@ -166,7 +166,7 @@
       ['groupCommon', 'Cartas comunes', `Retos rápidos ${where}: nadie tiene mano. Las cartas del reto están a la vista y son las mismas para todos; en tu turno eliges una y la colocas en la línea.`]],
     ['Si fallas', 3.2,
       ['groupDiscard', 'Descartas y robas', `Grandes colecciones ${where}, si fallas: la carta no entra en la línea, va al descarte y robas otra del mazo, así que tu mano no baja. Si el mazo se acaba, se baraja el descarte; si tampoco queda descarte, te quedas con la carta que tenías.`],
-      ['groupBank', 'Plántate o lo pierdes', where === 'en grupo'
+      ['groupBank', 'Plantarse o seguir', where === 'en grupo'
         ? 'Retos rápidos en grupo, con «Arriesgar o plantarse»: cada acierto es provisional. En tu turno, antes de jugar, puedes plantarte: aseguras tus aciertos y ya no juegas el resto de ese mazo. Si fallas, pierdes los provisionales y quedas fuera hasta el siguiente mazo; la carta fallada pasa a su sitio en la línea. Quien prepara la partida puede elegir «Seguir hasta el final»: un fallo no suma, pero sigues jugando.'
         : 'Retos rápidos en una mesa: la partida rápida se juega siempre a arriesgar o plantarse. Cada acierto es provisional. En tu turno, antes de jugar, puedes plantarte: aseguras tus aciertos y ya no juegas el resto de ese mazo. Si fallas, pierdes los provisionales y quedas fuera hasta el siguiente mazo; la carta fallada pasa a su sitio en la línea. Quien crea una mesa puede elegir «Seguir hasta el final».']],
     ['Gana', 4.3,
@@ -180,29 +180,29 @@
       rows: [
         ['Tienes', 2.3,
           ['soloLives', '10 cartas, 3 vidas', 'Grandes colecciones jugando solo: empiezas con tres vidas y tienes en la mano todas las cartas de la ronda, como en Retos rápidos; eliges cuál colocar en cada jugada. Una ronda son 10 cartas y la maratón, el mazo entero (con una mano de 10); en la competición tienes tres vidas en cada tema.'],
-          ['soloTen', '10 cartas, sin vidas', 'Retos rápidos jugando solo: juegas 10 cartas del mazo. Las ves todas y eliges cuál colocar. No hay vidas.']],
+          ['soloTen', 'Hasta 10 cartas', 'Retos rápidos jugando solo: juegas hasta 10 cartas del mazo. Las ves todas y eliges cuál colocar. No hay vidas.']],
         ['Si fallas', 2.9,
           ['soloMissLife', 'Pierdes una vida', 'Grandes colecciones jugando solo, si fallas: la línea marca con «Aquí» dónde iba la carta, la carta pasa a ese sitio como referencia y pierdes una de tus tres vidas. Sin vidas se acaba la partida; en la competición, ese tema.'],
-          ['soloMissGo', 'Sigues jugando', 'Retos rápidos jugando solo, si fallas: esa carta no suma y pasa a su lugar correcto en la línea, pero sigues hasta terminar las 10 cartas. Un fallo no te echa.']],
+          ['soloMissGo', 'Sigues jugando', 'Retos rápidos jugando solo, si fallas: esa carta no suma y pasa a su lugar correcto en la línea, pero sigues hasta terminar todas las cartas. Un fallo no te echa.']],
         ['Al final', 4,
           ['soloStars', 'Ronda: vidas = estrellas', 'Grandes colecciones jugando solo: cuentan tus aciertos. Si terminas una ronda con alguna vida, la superas y cada vida que te queda es una estrella.'],
           ['soloAlbum', 'Aciertos a tu colección', 'Retos rápidos jugando solo: cada carta bien colocada suma un acierto y pasa a tu colección. En cada mazo salen primero las que aún te faltan.']]
       ],
-      choose: [['Mazo y dificultad', 'ronda, maratón o competición'], ['4 mazos al día', 'cambian cada día; repite cuando quieras']],
+      choose: [['Mazo y dificultad', 'ronda o maratón'], ['4 mazos al día', 'sin vidas, repite cuanto quieras']],
       chooseAt: 4.6, end: null
     },
     friends: {
       screen: 'hub-friends', name: 'Jugar con amigos', title: 'Un móvil o varios', art: 'mode-walk-multi.webp',
       how: [true, 'Uno tras otro', HOW_GROUP],
       rows: groupRows('en grupo'), chooseAt: 4.9,
-      choose: [['2 a 10 jugadores', 'mano de 1 a 6, poderes y tiempo'], ['2 a 4 jugadores', 'cuántos mazos, qué pasa al fallar y tiempo']],
+      choose: [['2 a 10 jugadores', 'mano de 1 a 6, poderes y tiempo'], ['2 a 4 jugadores', 'arriesgar o plantarse, o seguir hasta el final']],
       end: { label: 'Dónde jugáis', html: WHERE, rule: 'Dónde jugáis: en un solo móvil, que os vais pasando sin mirar las cartas de los demás, o cada uno en su móvil. Cada uno en su móvil puede ser en directo, en una sala con todos conectados por internet o en la misma Wi-Fi, o por turnos: un duelo en el que cada uno juega cuando puede. Si te invitan, entra con «Unirme a una partida».', at: 5.3 }
     },
     online: {
-      screen: 'hub-online', name: 'Jugar online', title: 'Mesas con desconocidos', art: 'menu-online.webp',
+      screen: 'hub-online', name: 'Mesas públicas', title: 'Mesas con desconocidos', art: 'menu-online.webp',
       how: [true, 'Uno tras otro', HOW_GROUP],
       rows: groupRows('en una mesa'), chooseAt: 4.9,
-      choose: [['Tu mazo o tus temas', 'crear mesa: mazo y mano; partida rápida: hasta 3 temas o ninguno'], ['Mazos sorpresa', 'crear mesa: 1,\u00a03\u00a0o\u00a05; partida rápida: 3']],
+      choose: [['Tu mazo o tus temas', 'partida rápida con hasta 3 temas. Al crear, mazo y mano'], ['Mazos sorpresa', '3 en partida rápida. Al crear, 1,\u00a03\u00a0o\u00a05']],
       end: { label: 'Cómo empieza', caption: 'Llena, o 30 s sin nadie nuevo', html: START, at: 5.3 }
     }
   };

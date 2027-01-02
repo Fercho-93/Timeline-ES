@@ -1,17 +1,11 @@
-// Las entradas ilustradas de Inicio («Jugar» y sus tres formas, «Unirme a una partida», el
-// resumen del ranking) y las pantallas a las que llevan: Jugar solo, Jugar con amigos, Jugar
-// online con su lista de mesas públicas y Crear mesa. Inicio lo pinta app.js; este archivo
-// lo reordena cada vez que se pinta (un MutationObserver al final) y pinta sus pantallas
-// con `CT.showScreen`, para que entren en el rastro de «Volver». Al entrar desde Inicio en una de
-// las tres formas de jugar, abre encima la lámina que la explica (js/interfaz/guia-modos.js).
+// Accesos de Inicio, selección de modalidad y mesas públicas. app.js pinta la portada y
+// conserva el historial al abrir las pantallas con CT.showScreen.
 (function () {
   'use strict';
 
   const start = () => {
   const app = document.getElementById('app');
   if (!app) return;
-  let playExpanded = false;
-  let revealAnimations = [];
 
   const escapeHtml = value => window.CONTINUUM.escapeHtml(value);
 
@@ -47,43 +41,21 @@
     dailyWrap.setAttribute('aria-label', 'Reto diario');
     dailyWrap.append(daily);
 
-    const play = doors.querySelector('.home-door[data-action="jugar"]');
-    if (!play) return;
-    play.classList.add('mode-play-card');
-    play.dataset.action = 'toggle-modes';
-    play.setAttribute('aria-controls', 'home-mode-choices');
-    play.setAttribute('aria-expanded', String(playExpanded));
-    play.querySelector('.home-door-copy b').textContent = 'Jugar';
-    play.querySelector('.home-door-copy small').textContent = 'Elige cómo quieres vivir la partida.';
-    play.querySelector('.home-door-cta').innerHTML = '<span class="mode-play-cta-label">Ver las tres formas de jugar</span> <span class="mode-play-chevron" aria-hidden="true">⌄</span>';
-
-    const choices = document.createElement('section');
-    choices.className = 'mode-entry-grid';
-    choices.id = 'home-mode-choices';
-    choices.setAttribute('aria-label', 'Cómo quieres jugar');
-    choices.innerHTML = [
-      modeDoor('solo-hub', modeArt['solo-hub'], 'Jugar solo', 'Colecciones, retos rápidos o competición.', true),
-      modeDoor('friends-hub', modeArt['friends-hub'], 'Jugar con amigos', 'En el mismo móvil o cada uno en el suyo.'),
-      modeDoor('online-hub', modeArt['online-hub'], 'Jugar online', 'Encuentra jugadores en una mesa pública.')
-    ].join('').replaceAll('loading="lazy"', 'loading="eager"'); // decodificadas de antemano: si no, se pintan al desplegar y la tarjeta «Jugar» parpadea
-    choices.setAttribute('aria-hidden', String(!playExpanded));
-    choices.inert = !playExpanded;
-
-    const reveal = document.createElement('div');
-    reveal.className = `mode-choices-reveal${playExpanded ? ' is-open' : ''}`;
-    reveal.append(choices);
     const playWrap = document.createElement('section');
     playWrap.className = 'mode-play-zone';
-    playWrap.setAttribute('aria-label', 'Jugar');
-    // Quien recibe un QR o un código en persona entra desde aquí, sin bajar por Jugar con amigos.
-    const join = document.createElement('button');
-    join.type = 'button';
-    // Misma tarjeta que «Jugar» y el reto diario (ilustración, título y enlace), más baja.
-    join.className = 'home-door mode-join-shortcut';
-    join.dataset.action = 'friends-join';
-    join.innerHTML = '<span class="home-door-art" aria-hidden="true"><img src="assets/menu-private.webp" alt="" decoding="async"></span><span class="home-door-copy"><b>Unirme a una partida</b><small>¿Te han invitado? Escanea el QR o pega el código.</small><span class="home-door-cta" aria-hidden="true">Unirme</span></span>';
-    playWrap.append(play, reveal, join);
-
+    playWrap.setAttribute('aria-label', 'Cómo quieres jugar');
+    const choices = document.createElement('div');
+    choices.className = 'mode-entry-grid';
+    choices.id = 'home-mode-choices';
+    choices.innerHTML = [
+      modeDoor('solo-hub', modeArt['solo-hub'], 'Jugar solo', 'Colecciones, retos rápidos o competición.', true),
+      modeDoor('friends-hub', modeArt['friends-hub'], 'Jugar con amigos', 'En un móvil o en varios.'),
+      modeDoor('online-hub', modeArt['online-hub'], 'Mesas públicas', 'Encuentra rivales al azar.'),
+      modeDoor('friends-join', 'menu-private.webp', 'Unirme a una partida', 'Escanea el QR o usa el código.')
+    ].join('');
+    choices.querySelector('[data-action="friends-join"]').classList.add('mode-join-shortcut');
+    playWrap.innerHTML = soloShortcuts(true);
+    playWrap.append(choices);
     doors.replaceChildren(playWrap, dailyWrap);
     doors.dataset.modesV1 = 'true';
   }
@@ -108,19 +80,17 @@
     const options = [['0', 'Cualquier mesa · más rápido'], ['2', 'Hasta 2 jugadores'], ['3', 'Hasta 3 jugadores'], ['4', 'Hasta 4 jugadores']];
     return `<div class="panel mode-online-config"><div class="field"><label for="mode-public-capacity">Tamaño de mesa</label><select id="mode-public-capacity">${options.map(([value, label]) => `<option value="${value}"${value === cap ? ' selected' : ''}>${label}</option>`).join('')}</select></div></div>`;
   }
-  // Jugar online, como el vestíbulo de Risk: alguien abre una mesa con su configuración
-  // (juego, plazas y tiempo), la mesa aparece en la lista de mesas abiertas y los demás
-  // eligen dónde sentarse. La partida rápida sigue ahí para quien no quiere elegir.
+  // Primero se puede buscar o elegir mesa. Crearla es opcional.
   function openOnlineHub() {
-    hub('hub-online', 'Jugar online', 'Mesas públicas', [
+    hub('hub-online', 'Mesas públicas', 'Con otros jugadores', [
       window.CONTINUUM?.PartidaEnCurso?.boton() || '',
-      modeDoor('public-create', modeArt['public-create'], 'Crear mesa', 'Elige el juego, cuántos jugadores y el tiempo. Los demás la verán en la lista y se sentarán.', true, '', 'Crear'),
-      `<section class="public-board" aria-labelledby="public-board-title"><h2 class="mode-section-title" id="public-board-title">Mesas abiertas <small data-board-count></small></h2>
-        <ul class="public-board-list" data-public-board aria-live="polite"><li class="public-board-empty">Buscando mesas…</li></ul></section>`,
       `<h2 class="mode-section-title public-quick-label">Partida rápida</h2><p class="hint public-quick-hint">Sin elegir mesa: te sentamos en la primera libre.</p>`,
       capacityField(),
-      modeDoor('online-collections', modeArt['online-collections'], 'Grandes colecciones', 'Mazos por temas. Marca hasta tres o ninguno y te sentamos en una mesa libre.', false, 'data-online-kind="collections"'),
-      modeDoor('quick-public', modeArt['quick-public'], 'Retos rápidos', 'Tres mazos cortos y sorpresa. Arriesga o plántate.', false, 'data-online-kind="quick"')
+      modeDoor('online-collections', modeArt['online-collections'], 'Grandes colecciones', 'Elige hasta tres temas o juega al azar.', false, 'data-online-kind="collections"', 'Elegir temas'),
+      modeDoor('quick-public', modeArt['quick-public'], 'Retos rápidos', 'Tres mazos cortos y sorpresa. Arriesga o plántate.', false, 'data-online-kind="quick"'),
+      `<section class="public-board" aria-labelledby="public-board-title"><h2 class="mode-section-title" id="public-board-title">Mesas abiertas <small data-board-count></small></h2>
+        <ul class="public-board-list" data-public-board aria-live="polite"><li class="public-board-empty">Buscando mesas…</li></ul></section>`,
+      modeDoor('public-create', modeArt['public-create'], 'Crear mesa', 'Elige el juego, cuántos jugadores y el tiempo. Los demás la verán en la lista y se sentarán.', true, '', 'Crear')
     ].join(''), modeArt['online-hub']);
     watchBoard();
   }
@@ -132,26 +102,23 @@
     .then(([collections, quick]) => ({ collections: collections.CLIENT_VERSION, quick: quick.PUBLIC_VERSION }));
   function watchBoard() {
     stopBoard?.(); stopBoard = null;
+    const box = app.querySelector('[data-public-board]');
+    const unavailable = () => {
+      if (box?.isConnected) box.innerHTML = '<li class="public-board-empty">No se pudo cargar la lista de mesas. Puedes crear una o usar la partida rápida.</li>';
+    };
     Promise.all([import('../online/public-tables.js'), boardVersions()]).then(([tables, versions]) => {
-      if (!app.querySelector('[data-public-board]')) return;
+      // Si se salió y se volvió a entrar durante la carga, solo se suscribe la nueva lista.
+      if (!box?.isConnected) return;
       let lastList = [];
       const draw = () => {
-        const box = app.querySelector('[data-public-board]');
-        if (!box) { stopAll(); if (stopBoard === stopAll) stopBoard = null; return; }
+        if (!box.isConnected) return;
         // Las mesas de quien has bloqueado no se enseñan.
         renderBoard(box, lastList.filter(t => usableTable(t, tables, versions) && !(t.hostUid && window.CONTINUUM.Bloqueos?.has(t.hostUid))));
       };
-      const stopAll = () => { document.removeEventListener('continuum:bloqueos', draw); stop(); };
-      const stop = tables.watchTables(list => { lastList = list; draw(); }, () => {
-        const box = app.querySelector('[data-public-board]');
-        if (box) box.innerHTML = '<li class="public-board-empty">No se pudo cargar la lista de mesas. Puedes crear una o usar la partida rápida.</li>';
-      });
+      const stop = tables.watchTables(list => { lastList = list; draw(); }, unavailable);
       document.addEventListener('continuum:bloqueos', draw);
-      stopBoard = stopAll;
-    }).catch(() => {
-      const box = app.querySelector('[data-public-board]');
-      if (box) box.innerHTML = '<li class="public-board-empty">No se pudo cargar la lista de mesas. Puedes crear una o usar la partida rápida.</li>';
-    });
+      stopBoard = () => { document.removeEventListener('continuum:bloqueos', draw); stop(); };
+    }).catch(unavailable);
   }
   // Solo las mesas en las que se puede entrar desde este móvil: vivas, con sitio y con el
   // mismo mazo y la misma versión del juego.
@@ -178,10 +145,12 @@
       const game = t.kind === 'quick' ? 'Retos rápidos' : CT.MODES[t.mode]?.name || 'Grandes colecciones';
       const host = CT.Moderacion?.visible?.(t.names?.[0] || 'Explorador') ?? (t.names?.[0] || 'Explorador');
       const avatar = CT.Avatares?.markup?.(host, { size: 44, id: t.hostAvatar, seed: 'uid:' + t.hostUid }) || '';
+      const rule = t.kind === 'quick' && typeof t.keep === 'boolean'
+        ? `<small class="public-table-rule">${t.keep ? 'Seguir hasta el final' : 'Arriesgar o plantarse'}</small>` : '';
       const seats = Array.from({ length: t.capacity }, (_, i) => `<i class="${i < t.players ? 'is-taken' : ''}"></i>`).join('');
       return `<li class="public-table">
         <span class="public-table-avatar">${avatar}</span>
-        <span class="public-table-copy"><b>${escapeHtml(game)}</b><small>Mesa de ${escapeHtml(host)} · ${t.kind === 'quick' && t.length ? `${t.length} ${t.length === 1 ? 'reto' : 'retos'} · ` : t.kind !== 'quick' && t.handSize ? `${t.handSize} ${t.handSize === 1 ? 'carta' : 'cartas'} · ` : ''}${tableTime(t.seconds)}</small>
+        <span class="public-table-copy"><b>${escapeHtml(game)}</b><small>Mesa de ${escapeHtml(host)} · ${t.kind === 'quick' && t.length ? `${t.length} ${t.length === 1 ? 'reto' : 'retos'} · ` : t.kind !== 'quick' && t.handSize ? `${t.handSize} ${t.handSize === 1 ? 'carta' : 'cartas'} · ` : ''}${tableTime(t.seconds)}</small>${rule}
           <span class="public-table-seats" aria-label="${t.players} de ${t.capacity} plazas ocupadas">${seats}<em>${t.players}/${t.capacity}</em></span>${t.hostUid && t.hostUid !== CT.Accounts?.user?.uid ? CT.Moderacion?.botonDenuncia(t.hostUid, host, 'mesa') || '' : ''}</span>
         <button type="button" class="btn btn-primary public-table-join" data-action="public-join" data-code="${escapeHtml(t.code)}" data-kind="${t.kind === 'quick' ? 'quick' : 'collections'}" data-capacity="${t.capacity}" aria-label="Unirme a la mesa de ${escapeHtml(host)} · ${escapeHtml(game)}">Unirme</button>
       </li>`;
@@ -264,7 +233,7 @@
       <div class="mode-topic-picker"><p>Marca hasta 3 temas. Buscaremos mesa en esos temas; si no eliges ninguno, buscaremos en todas las colecciones.</p>
       <div class="mode-topic-grid">${modes.map(([key,m])=>`<label class="mode-topic"><input type="checkbox" value="${escapeHtml(key)}" data-public-topic> <span>${escapeHtml(m.name)}</span></label>`).join('')}</div>
       <p class="hint mode-topic-count" data-topic-count aria-live="polite">Ningún tema elegido: buscaremos en todas.</p>
-      <p class="hint">La partida empieza al completarse la mesa o, con al menos 2 personas, cuando pasan 30 s sin que entre nadie más. El tamaño de mesa es el que elegiste en Jugar online.</p>
+      <p class="hint">La partida empieza al completarse la mesa o, con al menos 2 personas, cuando pasan 30 s sin que entre nadie más. El tamaño de mesa es el que elegiste en Mesas públicas.</p>
       ${modeDoor('public-match', modeArt['online-hub'], 'Buscar mesa al azar', 'Un mazo al azar de las Grandes colecciones, en la primera mesa libre.', true, 'data-online-kind="collections-vote"')}</div>`, modeArt['online-collections']);
   }
 
@@ -272,11 +241,22 @@
   // elegir un mazo (jugar solo o preparar una partida en un solo móvil).
   // Pantallas con las colecciones desplegadas al salir de ellas: al volver, siguen así.
   const inlineOpen = {};
-  // La competición va al final de la lista de colecciones, con su misma carátula (app.js).
-  const compAudience = route => route === 'collections' ? 'solo' : route;
-  function inlineCollections(route, texto = 'Mazos por temas: historia, naturaleza y geografía. Tú eliges cuál.') {
+  // Las tres opciones quedan juntas. Abrir la galería no empuja Retos ni Competición
+  // al final de la lista, y cerrar la galería no vuelve a crear sus botones.
+  function gameChoices(route) {
     const open = !!inlineOpen[app.dataset.pendingHub || ''];
-    return `<div class="mode-inline-collections">${modeDoor('jugar', 'menu-collections.webp', 'Grandes colecciones', texto, false, `data-inline-route="${route}" data-solo-route="collections" aria-expanded="${open}" aria-controls="mode-inline-drawer"`, 'Elegir mazo')}<div id="mode-inline-drawer" class="mode-inline-drawer" data-route="${route}"${open ? '' : ' hidden'}>${open ? window.CONTINUUM.collectionsGallery(true, compAudience(route)) : window.CONTINUUM.competitionPanel(compAudience(route))}</div></div>`;
+    const solo = route === 'collections';
+    const audience = solo ? 'solo' : route;
+    const max = window.CONTINUUM?.QuickEngine?.SOLO_CARDS ?? 10;
+    const collections = solo ? 'Ronda o maratón. Elige mazo y dificultad.' : '2 a 10 jugadores. Gana quien vacíe su mano.';
+    const quick = solo ? `4 mazos al día. Hasta ${max} cartas, sin vidas.` : '2 a 4 jugadores. Sumad puntos con cartas comunes.';
+    const competition = solo ? 'Varios temas al azar. Suma tus aciertos.' : 'Varios temas al azar con tus amigos.';
+    return `<div class="mode-family-choices">
+      ${modeDoor('jugar', 'menu-collections.webp', 'Grandes colecciones', collections, false, `data-inline-route="${route}" data-solo-route="collections" aria-expanded="${open}" aria-controls="mode-inline-drawer"`, 'Elegir mazo')}
+      ${modeDoor('quick-challenges', modeArt['quick-challenges'], 'Retos rápidos', quick, false, solo ? 'data-solo-route="quick"' : `data-friend-quick="${route}"`, solo ? 'Ver los mazos de hoy' : 'Preparar partida')}
+      ${modeDoor('competition-menu', modeArt['competition-menu'], 'Competición', competition, false, `data-competition-audience="${audience}"`, 'Preparar partida')}
+      <div id="mode-inline-drawer" class="mode-inline-drawer" data-route="${route}"${open ? '' : ' hidden'}>${open ? window.CONTINUUM.collectionsGallery(true) : ''}</div>
+    </div>`;
   }
 
   // Dos maneras de jugar con amigos: en un solo móvil o cada uno en el suyo. La sala, el
@@ -289,7 +269,7 @@
   let createRoomOpen = false;
   function createRoomGroup(route) {
     return `<div class="mode-create-room"><button type="button" class="mode-entry mode-create-toggle" data-action="create-room-toggle" aria-expanded="${createRoomOpen}" aria-controls="mode-create-list"><span class="mode-entry-art" aria-hidden="true"><img src="assets/menu-wifi.webp" alt="" loading="lazy" decoding="async"></span><span class="mode-entry-copy"><b>Crear partida</b><small>Elige qué jugar y después el ritmo: en directo o por turnos.</small><span class="mode-entry-cta" aria-hidden="true">${createRoomOpen ? 'Ocultar' : 'Elegir qué jugar'} <span>${createRoomOpen ? '↑' : '↓'}</span></span></span></button>
-      <div id="mode-create-list" class="mode-create-list"${createRoomOpen ? '' : ' hidden'}>${inlineCollections(route)}${modeDoor('quick-challenges', modeArt['quick-challenges'], 'Retos rápidos', 'Mazos cortos y sorpresa de cualquier dato. Arriesgad o plantaos.', false, `data-friend-quick="${route}"`, 'Preparar partida')}</div></div>`;
+      <div id="mode-create-list" class="mode-create-list"${createRoomOpen ? '' : ' hidden'}>${gameChoices(route)}</div></div>`;
   }
   function openFriendHub(route) {
     if (!FRIEND_HUBS[route]) route = 'online';
@@ -298,33 +278,49 @@
     hub(screen, title, eyebrow, [
       // Quien se une no elige mazo ni ritmo: la invitación ya lo lleva.
       route === 'online' ? modeDoor('friends-join', 'menu-private.webp', 'Unirme a una partida', 'Escanea el QR o pega el enlace o el código. Por internet o por Wi-Fi.', true, '', 'Unirme') : '',
-      route === 'online' ? createRoomGroup(route) : [
-        inlineCollections(route, 'Mazos por temas: historia, naturaleza y geografía. Elegís cuál.'),
-        modeDoor('quick-challenges', modeArt['quick-challenges'], 'Retos rápidos', 'Mazos cortos y sorpresa de cualquier dato. Arriesgad o plantaos.', false, `data-friend-quick="${route}"`, 'Preparar partida')
-      ].join(''),
+      route === 'online' ? createRoomGroup(route) : gameChoices(route),
       route === 'online' ? modeDoor('duels-list', 'mode-walk-duel.webp', 'Tus duelos', 'Los duelos por turnos en curso y a quién le toca.', false, '', 'Ver') : ''
     ].join(''), art);
   }
   const openLocalHub = () => openFriendHub('local');
 
   // Antes de la lista: seguir una partida a medias de cualquier mazo y volver al último mazo.
-  function soloShortcuts() {
+  function soloShortcuts(home = false) {
     const resumen = window.CONTINUUM?.soloResumen?.();
     if (!resumen) return '';
-    const pendientes = resumen.pendientes.map(p => `<button type="button" class="solo-shortcut solo-shortcut-resume" data-action="solo-open-deck" data-solo-deck="${p.mode}" data-resume="true"><span class="solo-shortcut-copy"><em>Partida guardada</em><b>Continuar ${escapeHtml(p.name)}</b><small>${p.kind === 'marathon' ? 'Maratón' : 'Ronda'} · ${escapeHtml(p.difficulty)}${p.total ? ` · carta ${Math.min(p.played + 1, p.total)} de ${p.total}` : ` · ${p.played} ${p.played === 1 ? "jugada" : "jugadas"}`}</small></span><span class="solo-resume-art" aria-hidden="true"><img class="solo-resume-illustration" src="assets/saved-journey-v1.webp" alt="" width="360" height="240" decoding="async"></span><span class="solo-shortcut-arrow" aria-hidden="true">→</span></button>`);
+    const CT = window.CONTINUUM;
+    const quick = CT.Quick?.pending?.();
+    const competition = CT.pendingCompetition?.();
+    const saved = (action, title, detail, art, extra = '') => `<button type="button" class="solo-shortcut solo-shortcut-resume" data-action="${action}" ${extra}>
+      <span class="solo-shortcut-copy"><em>Continuar</em> <b>${escapeHtml(title)}</b><small>${escapeHtml(detail)}</small></span>
+      <span class="solo-resume-art" aria-hidden="true"><img class="solo-resume-illustration" src="assets/${art}" alt="" width="360" height="240" decoding="async"></span>
+      <span class="solo-shortcut-arrow" aria-hidden="true">→</span>
+    </button>`;
+    const pendientes = [];
+    if (quick && (home || quick.kind === 'free'))
+      pendientes.push(saved('resume-quick', quick.title, `${quick.played} de ${quick.total} cartas jugadas`, modeArt['quick-challenges']));
+    if (competition)
+      pendientes.push(saved('resume-competition', 'Competición', `${competition.played} de ${competition.total} temas completados`, modeArt['competition-menu']));
+    for (const p of resumen.pendientes) {
+      const progress = p.total ? `carta ${Math.min(p.played + 1, p.total)} de ${p.total}` : `${p.played} ${p.played === 1 ? 'jugada' : 'jugadas'}`;
+      const detail = `${p.kind === 'marathon' ? 'Maratón' : 'Ronda'} · ${p.difficulty} · ${progress}`;
+      pendientes.push(saved('solo-open-deck', p.name, detail, 'saved-journey-v1.webp', `data-solo-deck="${escapeHtml(p.mode)}" data-resume="true"`));
+    }
+    if (home && !pendientes.length && !app.querySelector('.quick-actions') && CT.firstPractice && CT.Progreso?.read?.().totals.games === 0)
+      return `<button type="button" class="mode-practice" data-action="first-practice"><b>Aprende jugando</b><span>3 cartas sin reloj</span><i aria-hidden="true">→</i></button>`;
     const lastArt = window.CONTINUUM?.blockOf?.(resumen.ultimo?.mode)?.art;
     const lastCover = { history: 'history', entertainment: 'entertainment', science: 'science', nature: 'nature', globe: 'geography', mixed: 'mixed' }[lastArt] || 'mixed';
     const ultimo = resumen.ultimo && !resumen.pendientes.some(p => p.mode === resumen.ultimo.mode)
       ? `<button type="button" class="solo-shortcut solo-shortcut-last" data-action="solo-open-deck" data-solo-deck="${escapeHtml(resumen.ultimo.mode)}"><span class="solo-last-cover" aria-hidden="true"><img src="assets/hero-${lastCover}-400.webp" alt="" width="64" height="82" decoding="async"></span><span class="solo-shortcut-copy"><em>Último mazo</em><b>${escapeHtml(resumen.ultimo.name)}</b><small>Jugar otra ronda</small></span><span class="solo-shortcut-arrow" aria-hidden="true">→</span></button>` : '';
-    const items = [...pendientes, ultimo].filter(Boolean);
+    // Las demás partidas siguen accesibles desde su modalidad.
+    const items = home ? [pendientes[0] || ultimo].filter(Boolean) : [...pendientes, ultimo].filter(Boolean);
     return items.length ? `<section class="solo-shortcuts" aria-label="Atajos">${items.join('')}</section>` : '';
   }
   function openSoloHub() {
     app.dataset.pendingHub = 'hub-solo';
     hub('hub-solo', 'Jugar solo', 'A tu ritmo', [
       soloShortcuts(),
-      inlineCollections('collections'),
-      modeDoor('quick-challenges', modeArt['quick-challenges'], 'Retos rápidos', `Mazos cortos de cualquier dato. ${window.CONTINUUM?.QuickEngine?.SOLO_CARDS ?? 10} cartas: un fallo no te echa.`, false, 'data-solo-route="quick"', 'Preparar partida')
+      gameChoices('collections')
     ].join(''), modeArt['solo-hub']);
   }
 
@@ -336,43 +332,13 @@
   }
 
   app.addEventListener('click', event => {
-    const playToggle = event.target.closest('[data-action="toggle-modes"]');
-    if (playToggle && app.dataset.screen === 'home') {
+    const shortcut = event.target.closest('.solo-shortcut[data-action="resume-competition"], .solo-shortcut[data-action="resume-quick"], [data-action="first-practice"]');
+    if (shortcut) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      playExpanded = !playExpanded;
-      playToggle.setAttribute('aria-expanded', String(playExpanded));
-      const choices = app.querySelector('#home-mode-choices');
-      const reveal = choices.parentElement;
-      // Todo lo que va debajo del despliegue («Unirme a una partida» y el reto diario) se
-      // desplaza a la vez: si no, «Unirme» saltaba a su sitio al terminar la animación.
-      const below = [app.querySelector('.mode-join-shortcut'), app.querySelector('.mode-daily-zone')].filter(Boolean);
-      choices.setAttribute('aria-hidden', String(!playExpanded));
-      choices.inert = !playExpanded;
-      // El despliegue no anima la altura (recalcular la maquetación en cada fotograma hacía
-      // temblar las tarjetas): la maquetación final se aplica de golpe y solo se anima, con
-      // transformaciones y opacidad, que se componen aparte, el desplazamiento de lo de debajo.
-      const animate = reveal.animate && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      revealAnimations.forEach(animation => animation.cancel());
-      revealAnimations = [];
-      if (!animate) { reveal.classList.toggle('is-open', playExpanded); return; }
-      const OPTIONS = { duration: 380, easing: 'cubic-bezier(.2,.7,.25,1)', fill: 'both' };
-      if (playExpanded) {
-        reveal.classList.add('is-open');
-        const height = reveal.getBoundingClientRect().height + 12;
-        revealAnimations = [
-          reveal.animate([{ opacity: 0, transform: 'translateY(-14px)', clipPath: 'inset(0 0 100% 0)' }, { opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0)' }], OPTIONS),
-          ...below.map(el => el.animate([{ transform: `translateY(${-height}px)` }, { transform: 'none' }], OPTIONS))
-        ];
-        revealAnimations.forEach(animation => { animation.onfinish = () => animation.cancel(); });
-      } else {
-        const height = reveal.getBoundingClientRect().height + 12;
-        revealAnimations = [
-          reveal.animate([{ opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0)' }, { opacity: 0, transform: 'translateY(-14px)', clipPath: 'inset(0 0 100% 0)' }], OPTIONS),
-          ...below.map(el => el.animate([{ transform: 'none' }, { transform: `translateY(${-height}px)` }], OPTIONS))
-        ];
-        revealAnimations[0].onfinish = () => { reveal.classList.remove('is-open'); revealAnimations.forEach(animation => animation.cancel()); revealAnimations = []; };
-      }
+      if (shortcut.dataset.action === 'first-practice') window.CONTINUUM.firstPractice();
+      else if (shortcut.dataset.action === 'resume-competition') window.CONTINUUM.resumeCompetition();
+      else window.CONTINUUM.resumeQuick();
       return;
     }
     const friendsJoin = event.target.closest('[data-action="friends-join"]');
@@ -404,12 +370,17 @@
       sessionStorage.setItem('continuum-entry-route', inlineCollections.dataset.inlineRoute);
       const drawer = document.getElementById('mode-inline-drawer');
       const open = drawer.hidden;
-      const audience = inlineCollections.dataset.inlineRoute === 'collections' ? 'solo' : inlineCollections.dataset.inlineRoute;
-      drawer.innerHTML = open ? window.CONTINUUM.collectionsGallery(false, audience).replaceAll('loading="lazy"', 'loading="eager"') : window.CONTINUUM.competitionPanel(audience);
+      drawer.innerHTML = open ? window.CONTINUUM.collectionsGallery() : '';
       drawer.hidden = !open;
       window.CONTINUUM.Effects?.transition?.(open ? 'unroll' : 'fold');
       inlineOpen[app.dataset.screen] = open;
       inlineCollections.setAttribute('aria-expanded', String(open));
+      if (open) {
+        const first = drawer.querySelector('button');
+        first?.focus({ preventScroll: true });
+        if (first && first.getBoundingClientRect().bottom > window.innerHeight - 80)
+          drawer.scrollIntoView?.({ block: 'start' });
+      }
       return;
     }
     const topicInput=event.target.closest('[data-public-topic]');
@@ -487,7 +458,15 @@
 
   const hubs = {'hub-online': openOnlineHub, 'hub-online-create': openPublicCreate, 'hub-online-collections': openOnlineCollections, 'hub-solo': openSoloHub, 'hub-friends-local': openLocalHub, 'hub-friends-online': () => openFriendHub('online'), 'hub-friends': openFriendsHub};
   // `refreshHome` solo lo usan las pruebas: reordena Inicio sin esperar al observador.
-  if (window.CONTINUUM) window.CONTINUUM.ModeHubs = { open(screen) { (hubs[screen] || openSoloHub)(); }, refreshHome() { restructureHome(); } };
+  function openCollections() {
+    sessionStorage.setItem('continuum-entry-route', 'collections');
+    inlineOpen['hub-solo'] = true;
+    openSoloHub();
+    const drawer = document.getElementById('mode-inline-drawer');
+    drawer?.querySelector('button')?.focus({preventScroll:true});
+    drawer?.scrollIntoView?.({block:'start'});
+  }
+  if (window.CONTINUUM) window.CONTINUUM.ModeHubs = { openCollections, open(screen) { (hubs[screen] || openSoloHub)(); }, refreshHome() { restructureHome(); } };
 
   // El resumen del inicio habla el mismo idioma que el ranking: aciertos de hoy, de esta semana y la racha.
   function rankingSummary() {
@@ -518,7 +497,13 @@
 
   // Si la ventana ya se ha cerrado (pruebas), no queda documento sobre el que trabajar.
   // La lámina de las formas de jugar se va con su pantalla (por ejemplo, con el «atrás» del sistema).
-  const observer = new MutationObserver(()=>{if(typeof document==='undefined'||!document||!app.ownerDocument?.defaultView)return;window.CONTINUUM?.GuiaModos?.follow(app.dataset.screen);restructureHome();addRankingSummary();});
+  const observer = new MutationObserver(() => {
+    if (typeof document === 'undefined' || !app.ownerDocument?.defaultView) return;
+    if (stopBoard && app.dataset.screen !== 'hub-online') { stopBoard(); stopBoard = null; }
+    window.CONTINUUM?.GuiaModos?.follow(app.dataset.screen);
+    restructureHome();
+    addRankingSummary();
+  });
   observer.observe(app, { childList: true, subtree: true });
   restructureHome();
   addRankingSummary();

@@ -180,3 +180,33 @@ console.log('Duelo por turnos: empieza el creador, el amigo entra después y el 
   assert.throws(()=>R.reduce(d,'a',{type:'drop',player:1}));
 }
 console.log('Quién empieza en una sala en directo: sorteo, respuesta única y primer turno; expulsar de la sala de espera; saltar turnos y sacar de la partida en juego: OK');
+
+// Mismo número de jugadas aunque la sala esté a medio llenar o el mazo sea pequeño.
+// La configuración guardada es suficiente para reconstruir el resultado sin cambiar de protocolo.
+for (const n of [2,3,4]) for (const count of [1,3,5]) for (const kind of ['network','duel','public']) {
+  const names=['A','B','C','D'].slice(0,n);
+  const ids=['drinks','poker','consoles','body','oscars'].slice(0,count);
+  const dealt=ids.map(id=>({id,order:E.challenge(id).cards.slice(0,10).map(c=>c.id)}));
+  let t=R.create('A','A',kind==='duel'?n:4);
+  if(kind!=='duel')for(const name of names.slice(1)) t=R.reduce(t,name,{type:'join',name});
+  t=R.reduce(t,'A',{type:'start',rounds:dealt,kind,keep:true});
+  assert.equal(t.config.names.length,n);
+  let live=E.create(t.config);
+  for(const round of t.config.rounds){
+    const deck=E.challenge(round.id);
+    assert.equal(round.order.length,1+n*Math.floor(Math.min(9,deck.cards.length-1)/n));
+    const value=id=>deck.cards.find(c=>c.id===id).value*deck.direction;
+    while(live.phase==='turn') {
+      const cardId=live.remaining[0],index=live.timeline.filter(id=>value(id)<value(cardId)).length;
+      live=E.step(live,{type:'place',cardId,index});
+      assert.equal(live.result.correct,true);
+      live=E.step(live,{type:'ack'});
+    }
+    assert.equal(live.phase,'round-end');
+    assert.ok(live.players.every(p=>p.attempts===(round.order.length-1)/n));
+    assert.equal(new Set(live.players.map(p=>p.score)).size,1,'acertar todas debe dar empate');
+    if(live.index+1<count) live=E.step(live,{type:'next'});
+  }
+  assert.equal(E.create({names,rounds:dealt}).remaining.length,9,'se respeta el reparto histórico de los guardados');
+}
+console.log('Retos rápidos: vueltas completas en los 27 formatos y compatibilidad con los guardados: OK');

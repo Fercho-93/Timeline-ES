@@ -7,17 +7,14 @@ en preparación. Las reglas de cada modo están en [docs/REGLAS_Y_MODOS.md](docs
 
 ## Cómo está organizado el juego
 
-La portada tiene tres puertas y un atajo:
+La portada ofrece una práctica inicial de tres cartas sin reloj, o un acceso para continuar
+si hay una partida pendiente. Las demás partidas en solitario aparecen en **Jugar solo**.
 
-- **Jugar.** Se despliega en la propia portada con tres caminos: **Jugar solo**, **Jugar con
-  amigos** y **Jugar online**. En todos, primero se elige *qué* se juega y después *cómo*:
-  - **Jugar solo:** Grandes colecciones (mazos completos, agrupados por colección, con la
-    **Competición** como último panel de la lista) o Retos rápidos.
-  - **Jugar con amigos:** *Un solo móvil* (pasando el teléfono) o *Cada uno en su móvil*, donde
-    se puede unirse a una partida, crearla (en directo, por turnos o con las mismas cartas) o
-    ver «Tus duelos».
-  - **Jugar online:** mesas públicas. Se crea una mesa, se elige entre las abiertas o se busca
-    una partida rápida, de Grandes colecciones o de Retos rápidos.
+- **Jugar solo** ofrece Grandes colecciones (ronda o maratón), los cuatro Retos rápidos
+  del día y la Competición por temas.
+- **Jugar con amigos** permite compartir un móvil o usar uno por persona. En varios móviles
+  se juega en directo o por turnos. Las invitaciones antiguas con las mismas cartas siguen funcionando.
+- **Mesas públicas** permite crear una mesa, elegir una abierta o buscar una partida rápida.
 - **Unirme a una partida.** Atajo para quien recibe un QR, un enlace o un código.
 - **Reto diario.** Uno para todo el mundo: cada día se sortea un mazo con la fecha como
   semilla y de él salen las mismas 10 cartas en todos los móviles. Un día toca Grandes
@@ -31,8 +28,8 @@ Encima, y solo cuando hay algo pendiente, un aviso de **duelos por turnos**: si 
 directo a él; si son varios, a la lista con el estado de cada uno (tu turno, esperando al
 rival, retos recibidos, invitaciones enviadas, historial).
 
-La barra inferior tiene Inicio, Atlas, Guía y Ajustes. El **Atlas** reúne la colección de
-cartas con la puerta a todas ellas, la racha del reto diario con su calendario, los duelos, las
+La barra inferior tiene Inicio, Atlas, Guía y Ajustes. El **Atlas** reúne las láminas de
+ambas familias, con filtros y búsqueda, la racha del reto diario con su calendario, los duelos, las
 estadísticas, los logros, el ranking y tu cuenta.
 
 ## Dónde vive cada cosa

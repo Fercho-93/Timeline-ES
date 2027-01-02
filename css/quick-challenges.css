@@ -14,7 +14,7 @@
 .quick-guide-modal section{padding:12px 0;border-top:1px solid var(--line,#b7a58b)}
 .quick-guide-modal section h3{margin:0 0 5px;color:var(--accent-dark,#7f4b32)}
 .quick-guide-modal section p{margin:0;line-height:1.55}
-.quick-stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 22px}
+.quick-stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:16px 0 22px}
 .quick-stats-grid span{padding:12px 6px;border-radius:10px;background:var(--paper,#f3eee4);text-align:center}
 .quick-stats-grid b{display:block;font:600 1.5rem/1 var(--font-display);color:var(--accent)}
 .quick-stats-grid small{display:block;margin-top:5px;color:var(--muted);font-size:.68rem}
@@ -22,19 +22,14 @@
 .quick-history li span{color:var(--muted);font-size:.82rem;text-align:right}
 .quick-ready-card{position:relative;isolation:isolate;text-align:center;padding:30px 24px 24px;border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line));background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--accent-soft) 55%,transparent),transparent 62%),var(--surface);box-shadow:var(--shadow)}
 .quick-ready-card::before{content:"";position:absolute;inset:7px;z-index:-1;border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);border-radius:inherit;pointer-events:none}
-.quick-ready-seal{display:grid;place-items:center;width:78px;height:78px;margin:0 auto 14px;border-radius:50%;color:var(--accent);background:color-mix(in srgb,var(--accent-soft) 45%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent),0 6px 18px color-mix(in srgb,var(--accent) 16%,transparent)}
-.quick-ready-seal svg{width:58px;height:58px;fill:none;stroke:currentColor;stroke-width:1.3}
-.quick-ready-seal svg path{fill:color-mix(in srgb,currentColor 18%,transparent);stroke-linejoin:round}
-.quick-ready-seal svg circle:last-child{fill:currentColor;stroke:none}
 .quick-ready-kicker{display:block;margin-bottom:6px;color:var(--accent-dark);font:600 .7rem/1.2 var(--font-display);letter-spacing:.22em;text-transform:uppercase}
 .quick-ready-rule{margin:0;color:var(--ink);font:500 1.4rem/1.3 var(--font-display);text-wrap:balance}
 .quick-ready-divider{display:flex;align-items:center;gap:10px;margin:18px auto 14px;max-width:220px;color:var(--accent);font-size:.625rem}
 .quick-ready-divider i{flex:1;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 55%,transparent),transparent)}
 .quick-ready-card .hint{margin:0 auto;max-width:34ch;line-height:1.55}
 .quick-ready-card .btn{margin-top:20px}
-@media(prefers-reduced-motion:no-preference){.quick-ready-card{animation:quick-ready-in var(--motion-slow) var(--ease-out) both}.quick-ready-seal svg{animation:quick-ready-seal 900ms var(--ease-out) both}}
+@media(prefers-reduced-motion:no-preference){.quick-ready-card{animation:quick-ready-in var(--motion-slow) var(--ease-out) both}}
 @keyframes quick-ready-in{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
-@keyframes quick-ready-seal{from{opacity:0;transform:rotate(-45deg) scale(.7)}to{opacity:1;transform:none}}
 
 /* Reto preparado: cabecera centrada y con el mismo rojizo que el botón «Estoy preparado». */
 .quick-ready{--accent:#8a3f2f;--accent-dark:#7a3a2c;--accent-soft:#f0d3c2;text-align:center}
@@ -121,9 +116,9 @@ html #app[data-screen] .quick-free-setup .quick-mode-head .quick-setup-kicker { 
 /* La lámina pertenece al estuche: llega al borde y se pierde hacia la lectura. */
 html #app[data-screen] .quick-free-setup .quick-day-panel { --quick-frame-inset: clamp(18px, 4vw, 28px); }
 html #app[data-screen] .quick-free-setup .quick-mode-head {
-  isolation: isolate; overflow: hidden; min-height: 136px;
-  margin: calc(-1 * var(--quick-frame-inset)) calc(-1 * var(--quick-frame-inset)) 22px;
-  padding: 26px var(--quick-frame-inset) 24px; border-radius: 22px 22px 0 0;
+  isolation: isolate; overflow: hidden; min-height: 84px;
+  margin: calc(-1 * var(--quick-frame-inset)) calc(-1 * var(--quick-frame-inset)) 0;
+  padding: 12px var(--quick-frame-inset); border-radius: 22px 22px 0 0;
   background: var(--edition-paper);
 }
 html #app[data-screen] .quick-free-setup .quick-mode-head::after {
@@ -145,8 +140,8 @@ html #app[data-screen] .quick-free-setup .quick-day-head::before {
   mask-image: linear-gradient(90deg, transparent, #000 85%);
 }
 html #app[data-screen] .quick-free-setup .quick-day-deck {
-  position: relative; isolation: isolate; overflow: hidden; min-height: 112px;
-  grid-template-columns: minmax(0, 1fr) auto; padding: 16px; gap: 8px;
+  position: relative; isolation: isolate; overflow: hidden; min-height: 98px;
+  grid-template-columns: minmax(0, 1fr) auto; padding: 11px 12px; gap: 8px;
 }
 html #app[data-screen] .quick-free-setup .quick-day-deck > img {
   position: absolute; z-index: -1; inset: 0 0 0 auto; width: 47%; height: 100%;
@@ -162,3 +157,39 @@ html #app[data-screen] .quick-free-setup .quick-day-deck-go {
 html[data-theme="dark"] #app[data-screen] .quick-free-setup .quick-mode-head::after,
 html[data-theme="dark"] #app[data-screen] .quick-free-setup .quick-day-head::before,
 html[data-theme="dark"] #app[data-screen] .quick-free-setup .quick-day-deck > img { opacity: .65; }
+
+/* Elegir mazo primero. El resumen mantiene visible el reloj seleccionado sin ocupar media pantalla. */
+html #app[data-screen] .quick-free-setup .solo-intro { margin-bottom: 12px; }
+html #app[data-screen] .quick-free-setup .solo-intro > .lead { margin: 6px 0; }
+#app .quick-free-setup .quick-day-decks { grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); }
+#app .quick-free-setup .quick-time-choice { margin-bottom:10px; }
+.quick-time-choice summary, .quick-review summary { cursor:pointer; padding:12px 0; min-height:44px; font-weight:700; color:var(--edition-rust); }
+.quick-time-choice summary { border-bottom:1px solid var(--edition-line); }
+#app .quick-free-setup .quick-album-note { margin:4px 0 0; max-width:65%; }
+.quick-ready-art { display:block; object-fit:cover; margin:0 auto 15px; border:1px solid var(--edition-brass); border-radius:12px; }
+.quick-ready-count { font-weight:700; margin:0 auto 6px; }
+.quick-return { display:block; color:var(--edition-muted); margin:4px 0; }
+#app.atlas-board .quick-shell .quick-bar-solo { justify-content:space-between; }
+.quick-solo-hits { display:flex; align-items:center; gap:6px; order:-1; font-weight:700; }
+.quick-risk-label { font:600 .72rem/1.25 var(--ui-font); color:var(--edition-muted); }
+.quick-bar:not(.quick-bar-many) .quick-risk-label { flex-basis:100%; order:1; text-align:right; }
+#app .quick-shell .quick-solo-result { text-align:center; }
+#app .quick-solo-result .quick-final-hits { margin:4px auto; font:700 1.8rem/1.2 var(--font-display); color:var(--edition-rust); }
+#app .quick-solo-result .btn { margin-inline:0; }
+#app .quick-solo-result .quick-review { margin-top:8px; text-align:left; }
+#app .quick-solo-result .quick-review summary { text-align:center; }
+#app .quick-review article { display:grid; grid-template-columns:56px 1fr; gap:12px; border-top:1px solid var(--edition-line); padding:14px 0; overflow-wrap:anywhere; }
+#app .quick-review article img { border-radius:8px; object-fit:cover; }
+#app .quick-review article h3 { margin:0 0 4px; font-size:1.04rem; }
+#app .quick-review article strong { color:var(--edition-rust); }
+#app .quick-review article p { margin:5px 0 0; font:.9rem/1.45 var(--ui-font); }
+#app .quick-review a { color:var(--edition-rust); }
+@media (min-width:355px) and (max-width:640px) {
+  html #app[data-screen] .quick-free-setup .quick-day-decks { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  html #app[data-screen] .quick-free-setup .quick-day-deck { display:flex; padding:12px 10px; align-items:stretch; }
+  html:root #app[data-screen] .quick-free-setup .quick-day-deck > img { width:100%; opacity:.16; }
+  html #app[data-screen] .quick-free-setup .quick-day-deck-go { display:none; }
+  html #app[data-screen] .quick-free-setup .quick-day-deck-copy { width:100%; display:flex; flex-direction:column; overflow-wrap:anywhere; }
+  html #app[data-screen] .quick-free-setup .quick-day-deck-copy > small { margin:5px 0 8px; color:inherit; }
+  html #app[data-screen] .quick-free-setup .quick-deck-progress { margin-top:auto; }
+}

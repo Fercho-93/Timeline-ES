@@ -39,6 +39,28 @@ const colocaHistoriaBien = w => {
 // concreto (`playMenu`), al que se llega desplegando su bloque en la portada.
 const abreMazo = (w, block, mode) => { click(irAJugar(w), `[data-block="${block}"]`); click(w, `[data-mode="${mode}"]`); };
 
+console.log("\nPráctica sin efectos sobre la partida pendiente");
+{
+  const w = boot();
+  abreMazo(w, "historia", "history");
+  click(w, '[data-action="start-free"]');
+  const key = "hilo-solo-history-v1", anterior = w.localStorage.getItem(key);
+  const perfil = w.localStorage.getItem("hilo-perfil-v1");
+  w.CONTINUUM.firstPractice();
+  ok("la práctica entra directamente y no consume vidas", !existe(w, ".solo-lives") && /Práctica/.test(texto(w)));
+  for (let i=0; i<3; i++) {
+    click(w, '[data-action="solo-place"]');
+    click(w, '[data-action="confirm-place"]');
+    click(w, '[data-action="solo-next"]');
+  }
+  ok("se completa en tres jugadas y ofrece empezar una ronda", /Práctica terminada/.test(texto(w)) && existe(w, '[data-action="solo"]'));
+  click(w, '[data-action="solo"]');
+  click(w, '[data-action="start-marathon"]');
+  ok("la maratón no sustituye la ronda sin avisar", existe(w, '[data-ask-stay]'));
+  click(w, '[data-ask-stay]');
+  ok("no se ha sustituido la ronda ni se ha tocado el perfil", !!anterior && anterior === w.localStorage.getItem(key) && perfil === w.localStorage.getItem("hilo-perfil-v1"));
+  w.close();
+}
 console.log("\nConfirmar antes de colocar");
 {
   const w = boot();
@@ -95,6 +117,12 @@ console.log("\nRonda de 10 cartas");
   const marcas = JSON.parse(w.localStorage.getItem("hilo-retos-v1"));
   ok("se guardan los aciertos de la ronda, sin estrellas", marcas?.history?.rondas?.easy?.hits > 0 && marcas.history.rondas.easy.stars === 0);
   ok("la maratón no hereda esa marca", !marcas.history.best);
+  ok("el final distingue intentadas y pendientes", /6 de 9 intentos. Cartas pendientes: 1/.test(texto(w)));
+  ok("se ofrece cambiar de mazo desde los resultados", existe(w, '[data-action="change-solo-deck"]'));
+  click(w, '[data-action="again-solo"]');
+  const otra = JSON.parse(w.localStorage.getItem("hilo-solo-history-v1"));
+  ok("otra partida repite formato y dificultad", otra.kind === "free" && otra.difficulty === "easy" && !otra.played);
+  w.close();
 }
 
 console.log("\nRonda superada: las vidas que quedan son estrellas");
@@ -252,7 +280,7 @@ console.log("\nSalir sin guardar no deja rastro; guardar y salir sí cuenta");
   ok("durante la partida, las cartas se apuntan en ella y no en el perfil", perfil() === antes && JSON.parse(w.localStorage.getItem("hilo-solo-history-v1")).pendientes.length === 2);
   click(w, '[data-action="ui-back"]');
   click(w, '[data-exit-discard]');
-  ok("salir sin guardar no suma nada al perfil", perfil() === antes);
+  ok("descartar no suma aciertos y conserva las dos láminas", perfil() === antes && w.CONTINUUM.Progreso.seenCards().size === 2);
   click(w, '[data-action="start-free"]');
   juegaUna();
   click(w, '[data-action="ui-back"]');
@@ -415,7 +443,7 @@ console.log("\nBloque de geografía");
   ok("el rótulo es el del bloque de geografía", /Geografía/.test(portada) && !/Entretenimiento|Naturaleza|Ciencia|Historia/.test(portada));
   ok("el juego aparece listado bajo la carátula", /Superficie de países/.test(w.document.querySelector(".games").textContent));
   click(w, '[data-mode="population"]');
-  ok("cambiar de juego dentro del bloque cambia el mazo", /Población de países/.test(w.document.querySelector(".solo-intro .eyebrow")?.textContent || ""));
+  ok("cambiar de juego dentro del bloque cambia el mazo", /Población de países/.test(w.document.querySelector(".solo-intro .solo-title")?.textContent || ""));
   click(w, '[data-action="back-menu"]');
   if (!existe(w, '[data-mode="countries"]')) { click(irAJugar(w), '[data-block="geografia"]'); }
   click(w, '[data-mode="countries"]');

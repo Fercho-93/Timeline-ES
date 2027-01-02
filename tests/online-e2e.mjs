@@ -1,4 +1,4 @@
-// Recorrido de extremo a extremo de «Jugar online» con varias personas a la vez, en
+// Recorrido de extremo a extremo de «Mesas públicas» con varias personas a la vez, en
 // Chromium y contra los emuladores (ver online-e2e-harness.mjs). Uso:
 //   npm run test:online-e2e
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ const h = await startHarness();
 let fail = 0;
 const ok = (label, cond) => { if (!cond) fail++; console.log(`  ${cond ? 'ok  ' : 'FALLA'} ${label}`); };
 const flat = t => t.replace(/\s+/g, ' ');
-async function openHub(p) { await p.click('[data-action="toggle-modes"]', { wait: 600 }); await p.click('[data-action="online-hub"]'); }
+async function openHub(p) { await p.click('[data-action="online-hub"]'); }
 async function search(p, kind = 'surprise', capacity = '0') {
   if (await p.screen() !== 'hub-online') { await p.click('[data-action="home-top"]').catch(() => {}); await openHub(p); }
   await p.page.selectOption('#mode-public-capacity', capacity);
@@ -95,7 +95,7 @@ try {
   await search(e, 'surprise', '4');
   await d.page.waitForTimeout(1000);
   await d.click('[data-online-action="leave-public"]', { wait: 1500 });
-  ok('quien se va vuelve a «Jugar online»', await d.screen() === 'hub-online');
+  ok('quien se va vuelve a «Mesas públicas»', await d.screen() === 'hub-online');
   await e.page.waitForTimeout(1500);
   ok('su plaza queda libre en seguida', await seats(e) === 1);
   await e.page.waitForFunction(() => document.querySelector('.public-status')?.textContent.includes('Buscando'), null, { timeout: 30000 });
@@ -112,7 +112,7 @@ try {
   for (const p of [g, i]) await openHub(p);
   await search(g, 'surprise', '3');
   await g.click('#app .topbar .atlas-back, #app .topbar [aria-label="Volver"]', { wait: 1500 });
-  ok('la flecha de volver también deja de buscar y vuelve a «Jugar online»', await g.screen() === 'hub-online');
+  ok('la flecha de volver también deja de buscar y vuelve a «Mesas públicas»', await g.screen() === 'hub-online');
   await search(i, 'surprise', '3');
   ok('la siguiente persona empieza una mesa nueva, sin nadie fantasma', await seats(i) === 1 && !/Gloria/.test(await i.text()));
   for (const p of [g, i]) await p.ctx.close();
@@ -143,13 +143,19 @@ try {
   for (const p of [m1, m2, k1, k2]) await openHub(p);
   const crear = async (p, { kind, capacity, seconds, deck = 1, hand, length, keep }) => {
     await p.click('[data-action="public-create"]');
-    await p.page.locator(`input[data-public-create="kind"][value="${kind}"]`).check({ force: true });
+    // La radio es invisible. Pulsar su etiqueta como en móvil y comprobar que la selección cambió.
+    const elegir = async selector => {
+      const radio = p.page.locator(selector);
+      if (!await radio.isChecked()) await radio.locator('..').click();
+      assert.ok(await radio.isChecked(), selector);
+    };
+    await elegir(`input[data-public-create="kind"][value="${kind}"]`);
     if (kind === 'collections') await p.page.selectOption('#public-create-mode', { index: deck });
-    await p.page.locator(`input[data-public-create="capacity"][value="${capacity}"]`).check({ force: true });
+    await elegir(`input[data-public-create="capacity"][value="${capacity}"]`);
     if (hand) await p.page.selectOption('#public-hand-size', String(hand));
-    if (length) await p.page.locator(`input[data-public-create="length"][value="${length}"]`).check({ force: true });
-    if (keep) await p.page.locator(`input[data-public-create="keep"][value="${keep}"]`).check({ force: true });
-    await p.page.locator(`input[data-tiempo="publica"][value="${seconds}"]`).check({ force: true });
+    if (length) await elegir(`input[data-public-create="length"][value="${length}"]`);
+    if (keep) await elegir(`input[data-public-create="keep"][value="${keep}"]`);
+    await elegir(`input[data-tiempo="publica"][value="${seconds}"]`);
     await p.click('[data-action="public-create-go"]', { wait: 1500 });
   };
   await crear(m1, { kind: 'collections', capacity: 2, seconds: 15, hand: 2 });
@@ -176,6 +182,7 @@ try {
   const filaK = k2.page.locator('.public-table', { hasText: 'Kiko' });
   await filaK.waitFor({ timeout: 20000 }).catch(() => {});
   ok('también se anuncian las mesas de Retos rápidos', (await filaK.count()) === 1 && /Retos rápidos/.test(await filaK.textContent()) && /20 s por carta/.test(await filaK.textContent()) && /1 reto/.test(await filaK.textContent()));
+  ok('la regla de fallo se conoce antes de entrar', (await filaK.locator('.public-table-rule').textContent()) === 'Seguir hasta el final');
   await filaK.locator('[data-action="public-join"]').click();
   // La mesa llena sortea la carta de quién empieza y arranca en cuanto responden las dos personas.
   for (const p of [k1, k2]) { await p.page.locator('#quick-room-starter-input').waitFor({ timeout: 20000 }); await p.page.fill('#quick-room-starter-input', '1900'); await p.click('[data-quick="room-starter-guess"]', { wait: 600 }); }

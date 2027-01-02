@@ -137,10 +137,13 @@ console.log("\nLas reglas se adaptan al mazo");
   click(w, '[data-tv="next"]');
   click(w, '[data-tv="next"]');
   ok("después de la ronda, maratón y competición", el(w, '.tv-scene-name').textContent === 'Maratón y competición');
+  ok("Competición se abre desde Jugar solo", /Jugar solo.*Competición/.test(el(w, '.tv-stage [data-mode="competition"] .tv-path').textContent));
+  click(w, '.tv-seg[aria-label="Mesas públicas"]');
+  ok("la ruta sale de Inicio y buscar mesa es la primera opción", /Inicio.*Mesas públicas/.test(el(w, '.tv-stage .tv-path').textContent) && el(w, '.tv-options span').textContent === 'Partida rápida');
   for (const [anterior, siguiente, capitulo] of [
     ['Retos rápidos', 'Reto diario', 2],
     ['Reto diario', 'Con amigos', 3],
-    ['Jugar online', 'A jugar', 3]
+    ['Mesas públicas', 'A jugar', 3]
   ]) {
     click(w, `.tv-seg[aria-label="${anterior}"]`);
     click(w, '[data-tv="next"]');

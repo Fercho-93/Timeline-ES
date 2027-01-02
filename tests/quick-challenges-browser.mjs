@@ -28,8 +28,7 @@ try {
     }));
     assert.ok(seats.length === 3 && seats.every(row => row.sameRow && row.fits && row.height <= 65), `Jugadores alineados a ${width}px`);
     await page.evaluate(() => { window.CONTINUUM.localNavigate('home'); window.CONTINUUM.ModeHubs.refreshHome(); });
-    // Inicio → Jugar → Jugar con amigos → Un solo móvil → Retos rápidos.
-    await page.locator('[data-action="toggle-modes"]').click();
+    // Inicio → Jugar con amigos → Un solo móvil → Retos rápidos.
     await page.locator('[data-action="friends-hub"]').click();
     await page.locator('[data-action="local-hub"]').click();
     const sizes = await page.locator('.mode-hub-list .mode-entry').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().width)));
@@ -86,7 +85,6 @@ try {
     // la propia pantalla de Retos rápidos.
     await page.reload();
     await page.evaluate(() => window.CONTINUUM_SPLASH?.finish());
-    await page.locator('[data-action="toggle-modes"]').click();
     await page.locator('[data-action="friends-hub"]').click();
     await page.locator('[data-action="local-hub"]').click();
     await page.locator('[data-friend-quick="local"]').click();

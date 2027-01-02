@@ -94,7 +94,7 @@
   function power(ghost, id, size, handSize, action, enabled = true) {
     if (!owns(ghost, id)) return "";
     const ready = enabled && available(ghost, id, size, handSize);
-    const hint = size < 5 ? "Disponible con 5 cartas en el tablero" : ghost.pending.length ? "Ya hay un Fantasma activo" : ghost.cooldown.length ? "Espera una vuelta con valores visibles" : "Oculta los valores durante una vuelta";
+    const hint = size < 5 ? "Disponible con 5 cartas en el tablero" : ghost.pending.length ? "Ya hay un Fantasma activo" : ghost.cooldown.length ? "Espera una vuelta con valores visibles" : "Oculta los valores durante una vuelta sin gastar tu turno";
     return `<button class="ghost-power" ${action} ${ready ? "" : "disabled"}><span aria-hidden="true">◌</span><span><b>Carta Fantasma</b><small>${hint}</small><small>No cuenta para ganar · un uso</small></span></button>`;
   }
   function createPowers(deck, count, handSize, ghostEnabled = true, pulseEnabled = false, random = Math.random) {
@@ -123,7 +123,7 @@
   function pulsePower(pulse, id, handSize, action, enabled = true) {
     if (!ownsPulse(pulse, id)) return "";
     const ready = enabled && handSize >= 2;
-    const hint = handSize < 2 ? "Necesitas dos cartas normales para lanzarlo" : "Reta a otro: los dos colocáis la misma carta del mazo";
+    const hint = handSize < 2 ? "Necesitas dos cartas normales para lanzarlo" : "Usa tu turno para retar. Si solo aciertas tú, pasas una carta. Si fallas, robas una.";
     return `<button class="ghost-power pulse-power" ${action} ${ready ? "" : "disabled"}><span aria-hidden="true">ϟ</span><span><b>Carta Pulso</b><small>${hint}</small><small>No cuenta para ganar · un uso</small></span></button>`;
   }
   function level(key) { return LEVELS[key] || LEVELS.easy; }

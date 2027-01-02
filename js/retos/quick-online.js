@@ -268,7 +268,7 @@ async function watchPublic({uid,code,seconds,length,keep,queueRef:qref=null,onCh
       tx.update(ref,{...R.reduce(data,uid,{type:'leave'}),updatedAt:serverTimestamp()});
     });}catch(error){console.warn('QUICK_PUBLIC_LEAVE',error?.code||error);}
   }
-  const api={kind:'internet',public:true,code,secondsLeft,leave,get seconds(){return tableSeconds;},get host(){return latest?.host===uid;},close,async act(action){if(!latest)throw Error('Espera a que se cargue la mesa.');await actOn(ref,uid,action,latest.revision,fresh=>{if(older(fresh,latest))return;latest=fresh;onChange(latest,uid,code);},'La mesa ya no existe.');}};
+  const api={kind:'internet',public:true,code,secondsLeft,leave,get seconds(){return tableSeconds;},get length(){return tableLength;},get keep(){return tableKeep;},get host(){return latest?.host===uid;},close,async act(action){if(!latest)throw Error('Espera a que se cargue la mesa.');await actOn(ref,uid,action,latest.revision,fresh=>{if(older(fresh,latest))return;latest=fresh;onChange(latest,uid,code);},'La mesa ya no existe.');}};
   return api;
 }
 

@@ -49,7 +49,7 @@ const el = (w, selector) => {
 };
 function click(w, selector) { const element = el(w, selector); element.focus(); element.click(); }
 // El nombre del mazo abierto: en su pantalla de juego o en la puerta cerrada si no es suyo.
-const deckTitle = w => (w.document.querySelector('.solo-intro .eyebrow') || el(w, '#app h1')).textContent.trim();
+const deckTitle = w => (w.document.querySelector('.solo-intro .solo-title') || el(w, '#app h1')).textContent.trim();
 // Un mazo concreto se elige ahora desde la portada antes de llegar al menú de
 // formatos (`playMenu`), donde de verdad viven «setup»/«start»/«ready».
 function abreMazo(w, block, mode) {
@@ -627,12 +627,15 @@ console.log("\nDeslizar de izquierda a derecha para volver");
 // El gesto tiene que hacer exactamente lo que el botón «Volver» de cada pantalla, y no
 // hacer nada donde ese botón no existe: dentro de una partida, en el inicio, o cuando el
 // dedo está desplazando una tira o escribiendo en un campo.
-function swipe(w, { target = el(w, "#app"), from = 30, to = 170, y = 320, dy = 0, pointerType = "touch", steps = 3, cancelado = false } = {}) {
+async function swipe(w, { target = el(w, "#app"), from = 30, to = 170, y = 320, dy = 0, pointerType = "touch", steps = 3, cancelado = false } = {}) {
   pointer(w, "pointerdown", target, from, y, pointerType);
   for (let paso = 1; paso <= steps; paso++) pointer(w, "pointermove", target, from + ((to - from) * paso) / steps, y + (dy * paso) / steps, pointerType);
   pointer(w, cancelado ? "pointercancel" : "pointerup", target, to, y + dy, pointerType);
-  // La pantalla termina de apartarse (unos 220 ms) y la salida se pulsa justo después.
-  return sleep(320);
+  // El último fotograma de la animación (hasta 280 ms) programa la pulsación
+  // de salida con setTimeout. En una máquina ocupada pueden llegar en turnos distintos.
+  await sleep(320);
+  await new Promise(resolve => w.requestAnimationFrame(resolve));
+  await sleep(5);
 }
 const pantalla = w => el(w, "#app").dataset.screen;
 {

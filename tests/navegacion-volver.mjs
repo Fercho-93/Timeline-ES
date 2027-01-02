@@ -45,7 +45,12 @@ async function openFirstDeck(expected = 'solo-home') {
 // Jugar solo → Grandes colecciones → mazo → dificultad, sin repetir formato.
 w = await boot();
 assert.equal(screen(), 'home');
+assert.ok(app().querySelector('[data-action="first-practice"]'), 'la primera práctica es opcional desde Inicio');
 assert.equal(app().querySelector('.topbar .atlas-back'), null, 'el inicio no tiene flecha');
+for (const action of ['solo-hub', 'friends-hub', 'online-hub', 'friends-join', 'daily-start']) {
+  const door = app().querySelector(`[data-action="${action}"]`);
+  assert.ok(door && !door.closest('[inert], [hidden], [aria-hidden="true"]'), action + ' se abre desde Inicio');
+}
 await click('[data-action="solo-hub"]');
 assert.equal(screen(), 'hub-solo');
 await expectBack('home');
@@ -107,7 +112,7 @@ await expectBack('hub-friends');
 await expectBack('home');
 
 // Inicio → Unirme: el acceso directo para quien recibe una invitación en persona.
-await click('[data-action="toggle-modes"]');
+assert.ok(!app().querySelector('[data-action="toggle-modes"]'));
 await click('.mode-join-shortcut[data-action="friends-join"]');
 assert.equal(screen(), 'friends-join');
 await expectBack('home');
@@ -142,10 +147,13 @@ await expectBack('hub-friends-online');
 await expectBack('hub-friends');
 await expectBack('home');
 
-// Jugar online → Grandes colecciones: vuelve a Jugar online, no al inicio.
+// Mesas públicas → Grandes colecciones: vuelve a Mesas públicas, no al inicio.
 await click('[data-action="home-top"]');
 await click('[data-action="online-hub"]');
 assert.equal(screen(), 'hub-online');
+assert.equal(app().querySelector('.mode-hub-title h1').textContent, 'Mesas públicas');
+const actions = [...app().querySelectorAll('.mode-hub-list [data-action]')].map(button => button.dataset.action);
+assert.ok(actions.indexOf('quick-public') >= 0 && actions.indexOf('quick-public') < actions.indexOf('public-create'));
 await click('[data-action="online-collections"]');
 assert.equal(screen(), 'hub-online-collections');
 await expectBack('hub-online');
@@ -154,7 +162,10 @@ await expectBack('home');
 // Competición muestra solo los formatos de la entrada elegida.
 await click('[data-action="solo-hub"]');
 assert.equal(app().querySelectorAll('[data-action="competition-menu"]').length, 1, 'la competición es una sola puerta');
-assert.ok(app().querySelector('#mode-inline-drawer [data-action="competition-menu"]'), 'la competición está dentro de Grandes colecciones');
+assert.ok(!app().querySelector('[data-action="competition-menu"]').closest('[hidden]'), 'la competición está a la vista sin desplegar colecciones');
+await click('[data-inline-route="collections"]');
+assert.equal(app().querySelectorAll('[data-action="competition-menu"]').length, 1, 'abrir las colecciones no duplica la competición');
+assert.equal(app().querySelector('#mode-inline-drawer [data-action="competition-menu"]'), null);
 await click('[data-action="competition-menu"]');
 assert.ok(app().querySelector('[data-action="start-competition"]'));
 assert.equal(app().querySelector('[data-action="competition-local"]'), null);
@@ -238,6 +249,27 @@ const wifi = screen();
 assert.ok(wifi.startsWith('local-'), `Wi-Fi local abierto (${wifi})`);
 await swipe();
 assert.equal(screen(), 'duel-home', 'deslizar en Wi-Fi local vuelve a elegir el ritmo');
+
+// La portada prioriza un solo atajo, aunque se hayan guardado varias partidas.
+const CT = w.CONTINUUM;
+const resumed = [];
+CT.resumeQuick = () => resumed.push('quick');
+CT.resumeCompetition = () => resumed.push('competition');
+CT.pendingCompetition = () => ({ title: 'Historia de España', played: 2, total: 4 });
+CT.Quick.pending = () => ({ kind: 'free', title: 'El espacio', played: 3, total: 9 });
+CT.localNavigate('home');
+await tick();
+assert.equal(app().querySelectorAll('.solo-shortcuts button').length, 1);
+assert.match(app().querySelector('.solo-shortcuts').textContent, /3 de 9 cartas jugadas/);
+await click('[data-action="resume-quick"]');
+await click('[data-action="solo-hub"]');
+assert.ok(app().querySelector('[data-action="resume-quick"]'));
+assert.ok(app().querySelector('[data-action="resume-competition"]'));
+CT.Quick.pending = () => null;
+await expectBack('home');
+assert.match(app().querySelector('.solo-shortcuts').textContent, /2 de 4 temas completados/);
+await click('[data-action="resume-competition"]');
+assert.deepEqual(resumed, ['quick', 'competition']);
 
 console.log('✓ La flecha de volver lleva siempre a la pantalla anterior');
 w.close();

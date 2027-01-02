@@ -52,7 +52,8 @@ console.log("\nEl Atlas y la guía");
 {
   const w = boot();
   const CT = w.CONTINUUM;
-  const catalogo = CT.Enciclopedia.catalogGroups("", { lock: "all" });
+  const catalogo = CT.Enciclopedia.catalogGroups("", { lock: "all", family: "collections" });
+  ok("el álbum completo añade únicamente el cuaderno rápido", iguales(CT.Enciclopedia.catalogGroups().map(b => b.key), [...PUBLICADAS, "quick"]));
   ok("la enciclopedia solo agrupa colecciones publicadas, con todos sus mazos", iguales(catalogo.map(b => b.key), PUBLICADAS) && iguales(catalogo.flatMap(b => b.decks.map(deck => deck.key)), MAZOS_PUBLICADOS));
   const guia = CT.guideMarkup?.("history") || "";
   ok("la guía habla de historia, naturaleza y geografía", /historia, naturaleza y geografía/.test(guia));

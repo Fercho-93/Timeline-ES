@@ -27,8 +27,13 @@
       const raw = CT.Storage.getItem(key);
       if (!raw) return null;
       const saved = JSON.parse(raw);
-      E.restore(saved);
-      return saved;
+      // Inicio consulta el guardado al volver. No reproducir partidas que ya están en el historial.
+      if (key !== DAILY_KEY && saved.historySaved === true) return null;
+      const restored = E.restore(saved);
+      // Las partidas antiguas también pueden haber llegado al final. No basta con mirar
+      // el número de cartas: si falta confirmar el resultado, aún se puede reanudar.
+      if (key !== DAILY_KEY && restored.phase === 'round-end' && restored.index === restored.config.rounds.length - 1) return null;
+      return {saved, restored};
     } catch {error = 'No se pudo recuperar la partida anterior. Puedes empezar una nueva.'; return null;}
   }
   let topTitle = '';
@@ -36,8 +41,9 @@
     const playing=!!state || !!connection || page==='network-lobby';
     // Desde la pantalla por la que se entró, la flecha sale de Retos rápidos a la pantalla
     // anterior del juego; desde cualquier otra, vuelve a esa pantalla de entrada.
-    const back=playing ? 'data-quick="exit"' : page===entry ? 'data-action="ui-back"' : 'data-quick="formats"';
-    paint(`<div class="shell quick-shell">${CT.UI.header(back, state ? 'data-quick="menu"' : '', playing, state ? topTitle : '')}${state ? content : `<div class="quick-content">${content}</div>`}</div>`, playing ? state ? true : 'lobby' : false);
+    const finished=state?.phase==='round-end' && state.index===state.config.rounds.length-1;
+    const back=finished ? 'data-quick="formats"' : playing ? 'data-quick="exit"' : page===entry ? 'data-action="ui-back"' : 'data-quick="formats"';
+    paint(`<div class="shell quick-shell">${CT.UI.header(back, state && !finished ? 'data-quick="menu"' : '', playing, state ? topTitle : '')}${state ? content : `<div class="quick-content">${content}</div>`}</div>`, playing ? state ? true : 'lobby' : false);
     // En una sala, cada jugada ajena repinta la pantalla: la portada del mazo sigue encima hasta que se toque.
     if(splashLayer && !splashLayer.isConnected && !splashLayer.dataset.closed && state && splashLayer.dataset.game===(state.config.historyId||'sin-id') && splashLayer.dataset.index===String(state.index)) app().append(splashLayer);
     if(state && room && !myTurn()) for(const el of app().querySelectorAll('[data-quick="select"],[data-quick="slot"],[data-quick="confirm"],[data-quick="bank"],[data-quick="next"],[data-quick="ack"]')) el.disabled=true;
@@ -48,16 +54,26 @@
   const day = () => CT.RetoDiario.clave();
   function readJSON(key, fallback=null) {try{return JSON.parse(CT.Storage.getItem(key)) || fallback;}catch{return fallback;}}
   function historyId() {return globalThis.crypto?.randomUUID?.() || `quick-${Date.now()}-${Math.random().toString(36).slice(2)}`;}
-  function quickHistory() {return readJSON(HISTORY, []);}
+  const HISTORY_LIMIT = 50;
+  function quickHistory() {
+    const history=readJSON(HISTORY, []);
+    return Array.isArray(history) ? history.filter(item=>item && typeof item==='object').slice(0,HISTORY_LIMIT) : [];
+  }
   function saveHistory() {
     if (!record || state?.phase !== 'round-end' || !record.config || record.historySaved) return;
     const final = state.index + 1 === record.config.rounds.length;
-    if (!final) return;
+    // El historial de Retos rápidos no mezcla los duelos de colección, donde 1 indica
+    // victoria y 0 derrota, no el número de aciertos.
+    if (!final || E.isCollection(record.config.rounds[0].id)) return;
     const key = record.config.historyId || `${record.config.kind}-${record.config.rounds.map(r=>r.id).join(',')}-${record.config.names?.join('|')}`;
     const history = quickHistory();
     if (!history.some(item => item.id === key)) {
-      history.unshift({id:key,date:day(),kind:record.config.kind || 'network',rounds:record.config.rounds.length,score:Math.max(...state.players.map(p=>p.score)),players:state.players.map(p=>p.name)});
-      CT.Storage.setItem(HISTORY, JSON.stringify(history.slice(0, 50)));
+      const scores = state.players.map(p=>p.score);
+      // Los duelos antiguos por enlace guardan los resultados de los demás en la propia invitación.
+      if (Number.isFinite(record.config.rivalScore)) scores.push(record.config.rivalScore);
+      for (const rival of Array.isArray(record.config.rivals) ? record.config.rivals : []) if (Number.isFinite(rival?.[1])) scores.push(rival[1]);
+      history.unshift({id:key,date:day(),kind:record.config.kind || 'network',rounds:record.config.rounds.length,score:Math.max(...scores),players:state.players.map(p=>p.name)});
+      CT.Storage.setItem(HISTORY, JSON.stringify(history.slice(0, HISTORY_LIMIT)));
     }
     // Cuenta en el día en que se empezó (`config.day`), igual que en Grandes colecciones: uno empezado
     // antes de medianoche y acabado después sigue siendo el reto de ese día.
@@ -105,10 +121,10 @@
     return `<article class="timeline-card animal-timeline-card"><div class="card-visual"><img class="animal-card-art" src="${esc(item.image || 'assets/hero-quick-400.webp')}" alt="" width="400" height="600"></div><div class="card-content"><div class="year">${esc(item.label)}</div><h3>${esc(item.title)}${item.artist ? `<small class="quick-card-artist">${esc(item.artist)}</small>` : ''}</h3><p>${esc(item.detail)}</p><p class="quick-sources">${sourceLinks(item)}</p></div></article>`;
   }
   function statsPanel() {
-    const history = quickHistory(), games = history.length, points = history.reduce((n,item)=>n + (Number(item.score)||0),0), best = history.reduce((n,item)=>Math.max(n,Number(item.score)||0),0);
-    const rows = history.slice(0, 12).map(item => `<li><strong>${esc(item.score)} ${Number(item.score) === 1 ? 'acierto' : 'aciertos'}</strong><span>${esc(item.date)} · ${esc(item.kind === 'daily' ? 'Reto diario' : item.kind === 'duel' ? 'Duelo de Retos rápidos' : `${item.rounds} ${item.rounds === 1 ? 'reto' : 'retos'}`)}</span></li>`).join('');
+    const history = quickHistory(), games = history.length, best = history.reduce((n,item)=>Math.max(n,Number(item.score)||0),0);
+    const rows = history.map(item => `<li><strong>${esc(item.score)} ${Number(item.score) === 1 ? 'acierto' : 'aciertos'}</strong><span>${esc(item.date)} · ${esc(item.kind === 'daily' ? 'Reto diario' : item.kind === 'duel' ? 'Duelo de Retos rápidos' : `${item.rounds} ${item.rounds === 1 ? 'reto' : 'retos'}`)}</span></li>`).join('');
     const layer = document.createElement('div'); layer.className='overlay';
-    layer.innerHTML = `<div class="modal quick-stats-modal"><h2>Historial de Retos rápidos</h2><div class="quick-stats-grid"><span><b>${games}</b><small>${games === 1 ? 'partida terminada' : 'partidas terminadas'}</small></span><span><b>${points}</b><small>${points === 1 ? 'acierto acumulado' : 'aciertos acumulados'}</small></span><span><b>${best}</b><small>mejor resultado</small></span></div><h3>Últimas partidas</h3>${rows ? `<ol class="quick-history">${rows}</ol>` : '<p class="hint">Todavía no hay partidas terminadas. Tu historial aparecerá aquí.</p>'}<button type="button" class="btn btn-primary btn-block" data-close-stats>Cerrar</button></div>`;
+    layer.innerHTML = `<div class="modal quick-stats-modal"><h2>Historial de Retos rápidos</h2><div class="quick-stats-grid"><span><b>${games}</b><small>${games === 1 ? 'partida terminada' : 'partidas terminadas'}</small></span><span><b>${best}</b><small>mejor resultado</small></span></div><p class="hint">Se guardan las últimas ${HISTORY_LIMIT} partidas. En grupo se muestra el mejor resultado de la mesa.</p><h3>Últimas partidas</h3>${rows ? `<ol class="quick-history">${rows}</ol>` : '<p class="hint">Todavía no hay partidas terminadas. Tu historial aparecerá aquí.</p>'}<button type="button" class="btn btn-primary btn-block" data-close-stats>Cerrar</button></div>`;
     layer.querySelector('[data-close-stats]').addEventListener('click',()=>CT.closeDialog());
     app().append(layer); CT.openDialog(layer,true);
   }
@@ -126,11 +142,11 @@
       sec('Turnos','<p>Empieza quien crea el duelo y después se juega por orden, cada uno desde su móvil y cuando pueda. Si dos cartas tienen el mismo valor, cualquier orden es correcto.</p>')
     ] : [
       sec('Un reto, una línea','<p>Cada reto es un mazo corto con su propia regla de orden (por ejemplo, de oeste a este), que ves antes de empezar. La línea empieza con una carta ya descubierta, que no cuenta como acierto. Las cartas del reto están a la vista: eliges una, la colocas en un hueco y, al confirmar, se revela su dato. Si fallas, la carta pasa a su sitio correcto en la línea. Si dos cartas tienen el mismo valor, cualquier orden es correcto.</p>'),
-      sec('Si juegas solo','<p>Cada día salen cuatro mazos al azar, los mismos para todo el mundo, y al día siguiente otros. Puedes jugarlos las veces que quieras mientras sean los de hoy. Cada partida son 10 cartas, primero las que aún no tienes en tu colección. Cada carta bien colocada suma un acierto; un fallo no suma, pero sigues hasta el final: no hay vidas. Si se acaba el tiempo, el juego coloca una carta por ti. Cuenta como fallo salvo que la carta encaje en todos los huecos.</p>'),
+      sec('Si juegas solo','<p>Cada día salen cuatro mazos al azar, los mismos para todo el mundo, y al día siguiente otros. Puedes jugarlos las veces que quieras mientras sean los de hoy. Cada partida tiene hasta 10 cartas, primero las que aún no tienes en tu colección. Cada carta bien colocada suma un acierto; un fallo no suma, pero sigues hasta el final: no hay vidas. Si se acaba el tiempo, el juego coloca una carta por ti. Cuenta como fallo salvo que la carta encaje en todos los huecos.</p>'),
       sec('Tu colección','<p>Cada carta que colocas bien por primera vez queda en «Ver tu colección», donde ves todos los mazos en tres grupos: Empezados, Nuevos y Completos. Cuentan tus aciertos jugando solo, en el reto diario y en las partidas desde tu móvil (salas, mesas y duelos); en un solo móvil que os pasáis no se sabe quién acertó, así que no cuentan. Un mazo que hoy no sale se juega el día que vuelva a tocar.</p>'),
       sec('Si juegas con amigos','<p>De 2 a 4 jugadores: en un solo móvil (también por equipos), en una sala por internet o en la misma Wi-Fi, o por turnos. Quien prepara la partida elige cuántos retos (1, 3 o 5; en un solo móvil, también partidas más largas), el tiempo por carta y qué pasa al fallar:</p><ul><li><b>«Arriesgar o plantarse»</b>: cada acierto es provisional. En tu turno, antes de jugar, puedes plantarte: aseguras los aciertos de ese reto y ya no juegas más en él. Si fallas, pierdes los provisionales de ese reto y quedas fuera hasta el siguiente. Al acabarse las cartas, lo que siga en juego se asegura solo. Lo asegurado en retos anteriores nunca se pierde.</li><li><b>«Seguir hasta el final»</b>: un fallo no suma, pero sigues jugando hasta que se acaban las cartas del reto.</li></ul><p>Si se acaba el tiempo, el juego coloca una carta por ti. Cuenta como fallo salvo que la carta encaje en todos los huecos. Gana quien más aciertos haya asegurado al terminar todos los retos; un empate se comparte.</p>'),
       sec('Retos sorpresa','<p>Con más gente, los retos se sortean: solo sabes de qué va cada uno cuando empieza, y los siguientes siguen ocultos.</p>'),
-      sec('Turnos justos','<p>Se juega por turnos sobre la misma línea. Antes del primer reto, un minijuego decide quién empieza: cada uno escribe la cifra que cree que tiene una carta y empieza quien más se acerque. Después, el primer turno rota en cada reto. En un duelo por turnos empieza quien lo crea.</p>'),
+      sec('Turnos justos','<p>Se juegan vueltas completas mientras nadie se retire. Antes del primer reto, un minijuego decide quién empieza: cada uno escribe la cifra que cree que tiene una carta y empieza quien más se acerque. Después, el primer turno rota en cada reto. En un duelo por turnos empieza quien lo crea.</p>'),
       sec('Mesa pública','<p>La partida rápida son tres retos sorpresa con desconocidos, arriesgando o plantándote. Quien crea una mesa elige cuántos jugadores (de 2 a 4), cuántos retos, qué pasa al fallar y el tiempo por carta. La partida empieza al llenarse la mesa o, con al menos dos personas, cuando pasan 30 segundos sin que entre nadie más.</p>'),
       sec('Si alguien no juega','<p>Quien crea una sala puede echar a alguien mientras esperan, con la «×» de su plaza. Ya en partida, puede saltar el turno de quien no juega o expulsarlo: conserva lo que tenía asegurado y deja de jugar. En una mesa pública lo hace el juego solo con quien deja de responder.</p>')
     ];
@@ -163,23 +179,31 @@
   // como en una ronda de Grandes colecciones; así cada partida de 10 cartas avanza la colección.
   function rounds(count=3, selectedId=null, seed=null, limit=0, fresh=false) {
     const seen=fresh?quickSeen():null;
-    const random=seed===null?Math.random:CT.seededRandom(CT.seedFrom(seed)), deal=c=>{const all=CT.shuffleWith(c.cards.map(x=>x.id),random),ids=seen?[...all.filter(id=>!seen.has(id)),...all.filter(id=>seen.has(id))]:all;return limit?ids.slice(0,limit):ids;};
+    const random=seed===null?Math.random:CT.seededRandom(CT.seedFrom(seed)), deal=c=>{const all=CT.shuffleWith(c.cards.map(x=>x.id),random),ids=seen?E.soloOrder(all,seen):all;return limit?ids.slice(0,limit):ids;};
     if (selectedId) return [E.challenge(selectedId)].map(c=>({id:c.id,order:deal(c)}));
     const catalog=CT.shuffleWith(CT.QuickCatalog.challenges,random);
     const list=Array.from({length:count},(_,i)=>catalog[i % catalog.length]);
     return list.map(c=>({id:c.id,order:deal(c)}));
   }
-  function begin(config) {pendingConfig=null;config.historyId ||= historyId();record={version:CT.QuickCatalog.version,config,commands:[],startedAt:Date.now()};state=E.create(config);selected=null;slot=null;save();render();}
+  function begin(config, confirmed=false) {
+    if (!confirmed && ['free','local'].includes(config.kind) && pending()) {
+      CT.UI.confirmReplace(() => begin(config,true));
+      return;
+    }
+    pendingConfig = null;
+    config.historyId ||= historyId();
+    record = {version:CT.QuickCatalog.version, config, commands:[], startedAt:Date.now()};
+    state = E.create(config);
+    selected = null; slot = null;
+    save(); render();
+  }
   function prepare(config) {
     pendingConfig=config; page='prepare'; state=null; record=null;
     const c=E.challenge(config.rounds[0].id);
-    shell(`<section class="setup-section quick-ready"><div class="eyebrow"><span class="eyebrow-line"></span> Reto preparado</div><h2 data-focus tabindex="-1">${esc(c.title)}</h2>${config.rounds.length === 1 ? '' : `<p class="lead">${config.rounds.length} mazos sorpresa, uno detrás de otro.</p>`}<div class="panel quick-ready-card"><div class="quick-ready-seal" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29"/><circle cx="32" cy="32" r="23"/><path d="M32 9l3.2 19.8L55 32l-19.8 3.2L32 55l-3.2-19.8L9 32l19.8-3.2z"/><circle cx="32" cy="32" r="3.2"/></svg></div><span class="quick-ready-kicker">La regla del mazo</span><p class="quick-ready-rule">${esc(c.rule)}</p>${c.asOf ? `<p class="quick-ready-asof">Datos a ${esc(c.asOf)}</p>` : ''}<div class="quick-ready-divider" aria-hidden="true"><i></i><b>◆</b><i></i></div><p class="hint">Cuando estés preparado, empieza el reto.${config.rounds.length === 1 ? '' : ' Los siguientes mazos seguirán ocultos hasta que lleguen.'}</p>${button('ready','Estoy preparado <span>→</span>','btn btn-primary btn-block')}<p id="quick-error" role="alert"></p></div></section>`);
-    // El reto diario ya tuvo su portada (la ruleta del reto diario, la misma de los días de colecciones).
-    if(config.kind!=='daily')deckSplash(config);
+    shell(`<section class="setup-section quick-ready"><div class="eyebrow"><span class="eyebrow-line"></span> Reto preparado</div><h2 data-focus tabindex="-1">${esc(c.title)}</h2>${config.rounds.length === 1 ? '' : `<p class="lead">${config.rounds.length} mazos sorpresa, uno detrás de otro.</p>`}<div class="panel quick-ready-card"><img class="quick-ready-art" src="${esc(deckArt(c))}" alt="" width="90" height="110"><span class="quick-ready-kicker">La regla del mazo</span><p class="quick-ready-rule">${esc(c.rule)}</p>${c.asOf ? `<p class="quick-ready-asof">Datos a ${esc(c.asOf)}</p>` : ''}<div class="quick-ready-divider" aria-hidden="true"><i></i><b>◆</b><i></i></div><p class="quick-ready-count">${config.rounds[0].order.length - 1} cartas para jugar</p><p class="hint">Cuando estés preparado, empieza el reto.${config.rounds.length === 1 ? '' : ' Los siguientes mazos seguirán ocultos hasta que lleguen.'}</p>${button('ready','Estoy preparado <span>→</span>','btn btn-primary btn-block')}<p id="quick-error" role="alert"></p></div></section>`);
+    // La portada y la regla se muestran juntas. El reloj comienza con «Estoy preparado».
   }
-  // Antes de la explicación, una portada breve con el mazo que toca. Es una capa sobre la
-  // pantalla «Reto preparado» (que ya está pintada debajo): solo se retira con un toque.
-  // También se usa al pasar al siguiente reto de una partida, con `index` el número de ese reto.
+  // La portada independiente se mantiene en las salas y al pasar al siguiente reto.
   let splashLayer=null;
   function deckSplash(config, index=0) {
     const c=E.challenge(config.rounds[index].id), total=config.rounds.length;
@@ -237,18 +261,50 @@
   // mundo. El catálogo se baraja una vez con semilla fija y cada día toma el tramo siguiente, así que
   // en una semana larga salen todos y ninguno se repite de un día al siguiente.
   const QUICK_DAY_DECKS=4;
-  function todayDecks(dayValue=day()) {
+  function rotation(dayValue) {
     const order=CT.shuffleWith(CT.QuickCatalog.challenges,CT.seededRandom(CT.seedFrom('quick-rotation-v1')));
     const count=Math.min(QUICK_DAY_DECKS,order.length), start=(CT.RetoDiario.numero(dayValue)*count)%order.length;
+    return {order, count, start};
+  }
+  function todayDecks(dayValue=day()) {
+    const {order, count, start}=rotation(dayValue);
     return Array.from({length:count},(_,i)=>order[(start+i)%order.length]);
+  }
+  // Los mazos forman una rueda. La distancia al primero de hoy indica cuántos días faltan.
+  function daysUntil(id) {
+    const {order, count, start}=rotation(day());
+    const index=order.findIndex(c=>c.id===id);
+    return index<0 ? null : Math.floor(((index-start+order.length)%order.length)/count);
+  }
+  function returnLabel(id) {
+    const n = daysUntil(id);
+    return n === 1 ? 'Vuelve mañana' : `Vuelve en ${n} días`;
   }
   // Horas que faltan para que cambien (a medianoche), redondeando hacia arriba.
   function hoursLeft(now=new Date()) {const next=new Date(now);next.setHours(24,0,0,0);return Math.max(1,Math.ceil((next-now)/3600000));}
+  function pending() {
+    const s = load()?.restored;
+    if (!s) return null;
+    const round = s.config.rounds[s.index];
+    const total = round.order.length - 1;
+    return {title:E.challenge(round.id).title, played:total - s.remaining.length, total, kind:s.config.kind};
+  }
+  function resume(renderPage) {
+    const game = load();
+    if (!game) { CT.Quick.openSolo(renderPage); return; }
+    stopNetwork();
+    paint = renderPage; backTo = null;
+    record = game.saved; state = game.restored;
+    format = record.config.kind || 'local';
+    entry = format === 'local' ? 'setup' : format === 'duel' ? 'duel-setup' : 'free-setup';
+    selected = null; slot = null;
+    render();
+  }
   // La partida a medias, para enseñarla con su mazo y lo que lleva en vez de un botón suelto.
-  function resumeCard(saved) {
-    let c=null, done=0, total=0;
-    try {const s=E.restore(saved);const r=saved.config.rounds[s.index];c=E.challenge(r.id);total=r.order.length-1;done=Math.max(0,total-s.remaining.length);} catch {/* partida ilegible: solo el botón */}
-    return `<section class="quick-resume" aria-labelledby="quick-resume-title">${c?`<img src="${esc(deckArt(c))}" alt="" aria-hidden="true" decoding="async">`:''}<div class="quick-resume-copy"><span class="quick-setup-kicker">Partida a medias</span><b id="quick-resume-title">${c?esc(c.title):'Partida guardada'}</b>${c?`<small>${done} de ${total} cartas jugadas</small>`:''}</div>${button('resume','Continuar <span>→</span>','btn btn-primary quick-resume-go')}</section>`;
+  function resumeCard({restored}) {
+    const round = restored.config.rounds[restored.index], c = E.challenge(round.id);
+    const total = round.order.length - 1, done = total - restored.remaining.length;
+    return `<section class="quick-resume" aria-labelledby="quick-resume-title"><img src="${esc(deckArt(c))}" alt="" aria-hidden="true" decoding="async"><div class="quick-resume-copy"><span class="quick-setup-kicker">Partida a medias</span><b id="quick-resume-title">${esc(c.title)}</b><small>${done} de ${total} cartas jugadas</small></div>${button('resume','Continuar <span>→</span>','btn btn-primary quick-resume-go')}</section>`;
   }
   // Los mazos de la colección van en tres grupos, cada uno en el orden del catálogo: empezados (lo que estás
   // completando, arriba), nuevos y completos. Igual en «Jugar solo» y en «Tu colección».
@@ -263,24 +319,29 @@
       return `<section class="quick-deck-group" data-deck-group="${key}" aria-labelledby="quick-group-${key}"><h4 class="quick-deck-group-title" id="quick-group-${key}">${title} <small>${list.length}</small></h4><div class="${wrap}">${list.map(item).join('')}</div></section>`;
     }).join('');
   }
+  function prepareDeck(id, seconds, replay=false) {
+    if (!todayDecks().some(c=>c.id === id)) {freeSetup(); return;}
+    const config={names:['Tú'],rounds:rounds(1,id,null,E.SOLO_CARDS+1,true),kind:'free',length:1,seconds};
+    if (replay) begin(config); else prepare(config);
+  }
   function freeSetup() {
     stopNetwork(); page='free-setup'; format='free'; state=null; record=null; selected=null; slot=null;
     const decks=CT.QuickCatalog.challenges, seen=quickSeen();
     const cards=decks.reduce((n,c)=>n+c.cards.length,0), found=decks.reduce((n,c)=>n+deckProgress(c,seen).done,0);
     const complete=decks.length-incompleteDecks(seen).length;
-    const deckTile=c=>`<button type="button" class="quick-day-deck" data-quick="play-deck" data-deck="${esc(c.id)}" aria-label="Jugar ${esc(c.title)}. ${esc(c.rule)}. ${deckProgress(c,seen).done} de ${c.cards.length} cartas descubiertas"><img src="${esc(deckArt(c))}" alt="" aria-hidden="true" decoding="async" loading="lazy"><span class="quick-day-deck-copy"><b>${esc(c.title)}</b><small>${esc(c.rule)} · ${c.cards.length} cartas</small>${progressBar(deckProgress(c,seen))}</span><span class="quick-day-deck-go" aria-hidden="true">→</span></button>`;
-    const pendiente=load(), hoy=todayDecks();
+    const deckTile=c=>`<button type="button" class="quick-day-deck" data-quick="play-deck" data-deck="${esc(c.id)}" aria-label="Jugar ${esc(c.title)}. ${esc(c.rule)} · ${Math.min(c.cards.length-1,E.SOLO_CARDS)} cartas. ${deckProgress(c,seen).done} de ${c.cards.length} cartas descubiertas"><img src="${esc(deckArt(c))}" alt="" aria-hidden="true" decoding="async" loading="lazy"><span class="quick-day-deck-copy"><b>${esc(c.title)}</b><small>${esc(c.rule)} · ${Math.min(c.cards.length-1,E.SOLO_CARDS)} cartas</small>${progressBar(deckProgress(c,seen))}</span><span class="quick-day-deck-go" aria-hidden="true">→</span></button>`;
+    const pendiente=load(), hoy=todayDecks(), timer=CT.Tiempo.get('quick-solo');
     shell(`<section class="setup-section solo-home quick-free-setup"><div class="solo-intro"><div class="eyebrow"><span class="eyebrow-line"></span> Retos rápidos</div><h2 class="solo-title" data-focus tabindex="-1">Jugar solo</h2>
-        <p class="lead">${E.SOLO_CARDS} cartas en cada reto: un fallo no te echa.</p>
-        <p class="hint solo-dominadas">Tu colección: ${found} de ${cards} cartas · ${complete} de ${decks.length} mazos completos.</p>${button('collection','Ver tu colección','btn btn-ghost quick-collection-link')}</div>
+        <p class="lead">Hasta ${E.SOLO_CARDS} cartas por reto. Juega sin vidas y repite cuando quieras.</p></div>
         ${pendiente ? resumeCard(pendiente) : ''}
         <div class="panel solo-panel quick-day-panel">
-          <div class="solo-panel-head quick-mode-head"><span class="quick-setup-kicker">Mazos de hoy</span><h3>Elige uno de los ${hoy.length}</h3></div>
-          ${CT.Tiempo.field('quick-solo')}
-          <p class="hint quick-album-note">Cambian cada día (dentro de ${hoursLeft()} h). Cada carta que aciertes queda en tu colección; salen primero las que aún te faltan.</p>
+          <div class="solo-panel-head quick-mode-head"><h3>Mazos de hoy</h3><p class="hint quick-album-note">Cambian cada día (dentro de ${hoursLeft()} h).</p></div>
+          <details class="quick-time-choice"><summary>${timer ? `${timer} s por carta` : 'Sin tiempo'}</summary>${CT.Tiempo.field('quick-solo')}</details>
           <div class="quick-day-decks">${hoy.map(deckTile).join('')}</div>
           <p id="quick-error" role="alert">${esc(error)}</p>
-        </div></section>`);
+        </div>
+        <p class="hint solo-dominadas">Tu colección: ${found} de ${cards} cartas · ${complete} de ${decks.length} mazos completos.</p>${button('collection','Ver tu colección','btn btn-secondary btn-block quick-collection-link')}
+      </section>`);
   }
   // Tu colección de Retos rápidos: todos los retos con lo descubierto de cada uno. Las cartas
   // acertadas enseñan su lámina y su dato; las que faltan, solo el título y un candado.
@@ -294,8 +355,8 @@
     const card=(c,item)=>seen.has(item.id)
       ? `<li class="quick-album-card is-found">${item.image?`<img src="${esc(item.image)}" alt="" aria-hidden="true" loading="lazy" decoding="async">`:''}<b>${esc(item.title)}</b><small>${esc(item.label)}</small></li>`
       : `<li class="quick-album-card is-locked"><span class="quick-album-lock" aria-hidden="true">?</span><b>${esc(item.title)}</b><small>Por descubrir</small></li>`;
-    const deck=c=>{const pr=deckProgress(c,seen);return `<details class="quick-album-deck"${c.id===open?' open':''}><summary><img src="${esc(deckArt(c))}" alt="" aria-hidden="true" loading="lazy" decoding="async"><span><b>${esc(c.title)}</b>${hoy.has(c.id)?'<em class="quick-album-today">Hoy</em>':''}${progressBar(pr)}</span></summary>
-      <p class="hint">${esc(c.rule)}.</p>${hoy.has(c.id)?button('play-deck',pr.done===pr.total?'Volver a jugarlo':'Jugarlo ahora','btn btn-primary btn-block',`data-deck="${esc(c.id)}"`):'<p class="hint">Se juega el día que salga entre los mazos de hoy.</p>'}
+    const deck=c=>{const pr=deckProgress(c,seen);return `<details class="quick-album-deck"${c.id===open?' open':''}><summary><img src="${esc(deckArt(c))}" alt="" aria-hidden="true" loading="lazy" decoding="async"><span><b>${esc(c.title)}</b>${hoy.has(c.id)?'<em class="quick-album-today">Hoy</em>':`<small class="quick-return">${returnLabel(c.id)}</small>`}${progressBar(pr)}</span></summary>
+      <p class="hint">${esc(c.rule)}.</p>${hoy.has(c.id)?button('play-deck',pr.done===pr.total?'Volver a jugarlo':'Jugarlo ahora','btn btn-primary btn-block',`data-deck="${esc(c.id)}"`):''}
       <ul class="quick-album-cards">${[...c.cards].sort((a,b)=>Number(seen.has(b.id))-Number(seen.has(a.id))).map(item=>card(c,item)).join('')}</ul></details>`;};
     shell(`<section class="setup-section quick-album"><div class="eyebrow"><span class="eyebrow-line"></span> Retos rápidos</div><h2 data-focus tabindex="-1">Tu colección</h2>
       <p class="lead">${found} de ${cards} cartas descubiertas · ${complete} ${complete===1?'mazo completo':'mazos completos'}.</p>
@@ -566,6 +627,7 @@
     const draft=app().querySelector('#quick-room-starter-input')?.value||'';
     const count=room.members.length, cap=room.capacity, left=()=>connection?.secondsLeft?.() ?? 30;
     const clock=CT.Tiempo.minutos;
+    const length=connection?.length ?? 3;
     const status=()=>count<2
       ? `<div class="public-status-title">Buscando jugadores…</div><p>En cuanto entre alguien más, empieza una cuenta atrás de 30 s.</p>`
       : left()===0 || count>=cap ? `<div class="public-status-title">Empezando la partida…</div><p>Preparando los retos.</p>`
@@ -575,7 +637,7 @@
       return name ? `<li class="public-seat${mine?' is-you':''}"><span class="public-seat-avatar">${playerAvatar({name},i)}</span><span class="public-seat-copy"><b>${esc(name)}${mine?' <span class="public-you">tú</span>':''}</b><small>En la mesa</small>${mine?'':CT.Moderacion?.botonDenuncia(room.members[i],name,'mesa')||''}</span></li>`
         : `<li class="public-seat is-empty"><span class="public-seat-avatar" aria-hidden="true">+</span><span class="public-seat-copy"><b>Plaza libre</b><small>Esperando a alguien…</small></span></li>`;
     }).join('');
-    shell(`<section class="setup-section public-lobby"><div class="eyebrow"><span class="eyebrow-line"></span> Mesa pública · hasta ${cap} jugadores</div><h2 data-focus tabindex="-1">Retos rápidos</h2><p class="hint">Tres retos con las mismas cartas para toda la mesa. Arriesga para sumar aciertos o plántate para asegurarlos. ${connection?.seconds ? `${connection.seconds} s por carta.` : 'Sin límite de tiempo.'}</p>
+    shell(`<section class="setup-section public-lobby"><div class="eyebrow"><span class="eyebrow-line"></span> Mesa pública · hasta ${cap} jugadores</div><h2 data-focus tabindex="-1">Retos rápidos</h2><p class="hint"><span>${length} ${length === 1 ? 'reto' : 'retos'}</span> · <span>${connection?.keep ? 'Seguir hasta el final' : 'Arriesgar o plantarse'}</span> · <span>${connection?.seconds ? `${connection.seconds} s por carta` : 'Sin tiempo'}</span></p>
       <div class="panel public-status" role="status" aria-live="polite">${status()}</div>
       <div class="panel public-roster"><div class="section-label">Jugadores <small>${count}/${cap}</small></div><ul class="public-seats">${seats}</ul></div>
       <div class="panel public-starter">${roomStarterMarkup(true)}</div>
@@ -1028,6 +1090,7 @@
       ${solo ? '' : keepField()}
       ${CT.Tiempo.field(solo ? 'quick-solo' : 'quick-local')}
       <p class="hint">${solo ? "Juegas todas las cartas del reto; al final cuentan tus aciertos." : "Empieza quien gane el minijuego; el primer turno rota en cada reto."}</p></div>
+      ${solo ? '' : '<p class="hint">Al compartir móvil, los aciertos no se añaden al álbum personal.</p>'}
       ${button('start', 'Empezar <span>→</span>', 'btn btn-primary btn-block')}
       ${saved ? button('resume', 'Continuar partida guardada', 'btn btn-secondary btn-block') : ''}
       <p id="quick-error" role="alert">${esc(error)}</p></div></section>
@@ -1056,6 +1119,10 @@
   // ha fallado (✕) lo lleva marcado; el nombre y las cifras se recortan solos, nunca se salen de la ficha.
   function scores() {
     const keep = E.keepPlaying(state), n = state.players.length;
+    if (n === 1) {
+      const me = state.players[0], hits = me.score + me.points;
+      return `<span class="quick-solo-hits"><i class="quick-score-avatar">${playerAvatar(me, 0)}</i>${hits} ${hits===1 ? 'acierto' : 'aciertos'}</span>`;
+    }
     const scoreNameAttr = (p, i) => n > 1 && !pendingAt(i) ? namesAttr([p.name]) : '';
     // En un duelo de colección el marcador son las cartas que le quedan a cada uno: gana quien se queda sin ninguna.
     if (isCol()) return `<div class="quick-scores" data-n="${n}" style="--cols:${Math.min(n, 4)}" role="group" aria-label="Cartas que le quedan a cada jugador">${state.players.map((p, i) => `<span class="quick-score${i === state.current ? ' is-active' : ''}"${i === state.current ? ' aria-current="true"' : ''}${scoreNameAttr(p, i)} role="group" aria-label="${esc(`${playerName(p, i)}: ${p.hand.length} ${p.hand.length === 1 ? 'carta' : 'cartas'}`)}"><i class="quick-score-avatar">${playerAvatar(p, i)}</i><span class="quick-score-copy"><b>${esc(playerName(p, i))}</b><em><strong>${p.hand.length}</strong><small class="quick-score-open">${p.hand.length === 1 ? 'carta' : 'cartas'}</small></em></span></span>`).join('')}</div>`;
@@ -1178,8 +1245,8 @@
       ${faltan ? `<p>${faltan === 1 ? 'Falta 1 persona' : `Faltan ${faltan} personas`} de ${group}: pásale el reto a la siguiente. Jugará las mismas cartas y verá esta clasificación.</p>${button('share-duel', rivals.length ? 'Pasar el reto' : 'Retar a tus amigos', 'btn btn-primary btn-block')}<div class="field"><label for="quick-result-link">Enlace del reto</label><input id="quick-result-link" readonly value="${esc(duelLink())}"></div>` : `<p>Ya habéis jugado los ${group}.</p>`}
       ${collectionSummary()}
       ${button('duels-list', 'Volver a Tus duelos', 'btn btn-secondary btn-block')}
-      <button class="btn btn-secondary" data-action="home">Guardar y volver al inicio</button>${button('abandon','Salir sin guardar','btn btn-ghost exit-discard')}</section>
-      <details class="panel quick-panel"><summary>Ver el orden completo y las fuentes</summary><ol>${c.cards.filter(item => state.config.rounds[state.index].order.includes(item.id)).sort((a, b) => (a.value - b.value) * c.direction).map(item => `<li><strong>${esc(item.title)} · ${esc(item.label)}</strong><p>${esc(item.detail)} ${sourceLinks(item)}</p></li>`).join('')}</ol></details>`);
+      <button class="btn btn-secondary" data-action="home">Ir al inicio</button></section>
+        ${orderedCards(c)}`);
   }
   // La final de desempate de un duelo de colección: varios se quedaron sin cartas a la vez; cada finalista escribe en secreto
   // su cifra de una carta neutral y gana quien más se acerca (si empatan, otra carta).
@@ -1202,7 +1269,7 @@
       <ul class="quick-group-ranking">${rows}</ul>
       ${room && room.members.length === room.capacity ? rematchButton() : ''}
       ${button('duels-list', 'Volver a Tus duelos', 'btn btn-secondary btn-block')}
-      <button class="btn btn-secondary" data-action="home">Guardar y volver al inicio</button></section>
+      <button class="btn btn-secondary" data-action="home">Ir al inicio</button></section>
       <details class="panel quick-panel"><summary>Ver el orden completo de la línea y las fuentes</summary><ol>${[...state.timeline].map(id => c.cards.find(item => item.id === id)).map(item => `<li><strong>${esc(item.title)} · ${esc(item.label)}</strong><p>${esc(item.detail)} ${sourceLinks(item)}</p></li>`).join('')}</ol></details>`);
   }
   // Lo que hizo el rival desde la última vez que miraste este duelo (cada jugada, porque acertar
@@ -1229,7 +1296,8 @@
     const news=recent.map(playLine).filter(Boolean);
     if(!news.length)return '';
     const title=new Set(recent.map(x=>x.by)).size > 1 ? 'Lo que han hecho tus rivales' : 'Lo que ha hecho tu rival';
-    return `<section class="panel turn-duel-rival-move" aria-labelledby="quick-rival-title"><h2 id="quick-rival-title">${title}</h2><ul>${news.map(x=>`<li>${x}</li>`).join('')}</ul>${button('seen-rival','Seguir','btn btn-primary btn-block')}</section>`;
+    const goal = isCol() ? 'Gana quien se queda sin cartas al acabar la vuelta, cuando todos han jugado.' : E.keepPlaying(state) ? 'Suma aciertos. Si fallas sigues jugando.' : 'Plántate para asegurar tus puntos. Si fallas pierdes los que están en juego.';
+    return `<section class="panel turn-duel-rival-move" aria-labelledby="quick-rival-title"><h2 id="quick-rival-title">${title}</h2><ul>${news.map(x=>`<li>${x}</li>`).join('')}</ul><p class="hint">${goal}</p>${button('seen-rival','Seguir','btn btn-primary btn-block')}</section>`;
   }
   function lastNote() {
     if(!room||!record||state.phase!=='turn')return '';
@@ -1262,6 +1330,12 @@
       if(saved?.key===key&&saved.at<=Date.now())return saved.at;
     }catch{}
     const at=Date.now();try{CT.Storage.setItem(TURN_START,JSON.stringify({key,at}));}catch{}return at;
+  }
+  // La regla depende del formato y de la versión que se pactó al crear el duelo.
+  function timeoutHint() {
+    if (isCol() && state.config.reglas === E.REGLAS) return 'Sin tiempo pierdes el turno y conservas la mano.';
+    if (!isCol() && !E.keepPlaying(state)) return 'Al agotarse el reloj pierdes los puntos en juego y sales de este reto.';
+    return 'Al agotarse el reloj la carta cuenta como fallo.';
   }
   function timedTurn(){return !!state&&state.phase==='turn'&&!state.final&&myTurn()&&Number(state.config.seconds)>0&&!(room&&room.members.length<state.players.length&&state.current!==0);}
   function turnKey(){return `${state.config.historyId||'sin-id'}:${state.index}:${record?.commands?.length||0}`;}
@@ -1319,6 +1393,27 @@
     const placed = [...app().querySelectorAll('.timeline .timeline-card[data-id]')].find(el => el.dataset.id === String(r.cardId));
     if (placed) CT.celebrateCard?.(placed);
   }
+  function orderedCards(c) {
+    return `<details class="panel quick-panel"><summary>Ver el orden completo y las fuentes</summary><ol>${c.cards.filter(item => state.config.rounds[state.index].order.includes(item.id)).sort((a, b) => (a.value - b.value) * c.direction).map(item => `<li><strong>${esc(item.title)} · ${esc(item.label)}</strong><p>${esc(item.detail)} ${sourceLinks(item)}</p></li>`).join('')}</ol></details>`;
+  }
+  function soloResult(c) {
+    const me=state.players[0], failed=plays(record).filter(play=>!play.correct);
+    const review=failed.map(play=>{
+      const item=c.cards.find(card=>card.id===play.cardId);
+      return `<article><img src="${esc(item.image || 'assets/hero-quick-400.webp')}" loading="lazy" alt="" width="56" height="84"><div><h3>${esc(item.title)}${item.artist ? `<small class="quick-card-artist">${esc(item.artist)}</small>` : ''}</h3>
+        <strong>${esc(item.label)}</strong><p>${esc(item.detail)}</p><p class="quick-sources">${sourceLinks(item)}</p></div></article>`;
+    }).join('');
+    const replay=todayDecks().some(deck=>deck.id===c.id);
+    shell(`<section class="panel quick-panel quick-solo-result">
+      <h2 data-focus tabindex="-1">Tu resultado</h2>
+      <p class="quick-final-hits">${me.score} de ${me.attempts}.</p>
+      ${collectionSummary()}
+      ${replay ? button('replay', 'Otra partida', 'btn btn-primary btn-block') : `<p class="hint">${returnLabel(c.id)}</p>`}
+      ${failed.length ? `<details class="quick-review"><summary>Ver lo que se falló (${failed.length})</summary>${review}</details>` : ''}
+      ${button('formats', 'Cambiar mazo', 'btn btn-secondary btn-block')}
+      <button class="btn btn-ghost btn-block" data-action="home">Ir al inicio</button>
+    </section>${orderedCards(c)}`);
+  }
   function render() {
     page="game";
     stopClock();
@@ -1335,7 +1430,9 @@
     // Plantarse: botón a todo el ancho bajo la barra, para verlo a la primera. Siempre dice con cuántos puntos
     // te plantas (los aciertos provisionales de este reto); con ninguno va más discreto, con el mismo alto.
     const pass = keep ? '' : `<button class="quick-bank${p.points ? ' has-points' : ''}" data-quick="bank">${p.points ? '<span class="quick-bank-mark" aria-hidden="true">✓</span>' : ''}Plantarme con ${p.points} ${p.points === 1 ? 'acierto' : 'aciertos'}</button>`;
-    const heading = `${room && outboxHere() ? '<p class="hint" role="status">Sin conexión: tu jugada está guardada en este móvil y se enviará sola al volver.</p>' : ''}${room ? `<p class="hint">${room.members.length < state.players.length ? (room.capacity === 2 ? 'Duelo por turnos: juega tu primera carta y después invita a tu rival con el enlace' : `Duelo por turnos · ${room.members.length} de ${room.capacity}: comparte el enlace para que entren los demás`) : myTurn() ? "Tu turno" : `Turno de ${esc(p.name)}`}${record?.config?.kind === 'duel' ? '' : ` · ${connection?.kind==='local' ? 'Misma Wi-Fi' : 'Sala por internet'}`}</p>` : ''}<h1 class="solo-lectores" data-focus tabindex="-1">${esc(c.title)}${!room && state.players.length === 1 ? '' : ` · Turno de ${esc(p.name)}`}</h1><div class="quick-bar${state.players.length > 2 ? ' quick-bar-many' : ''}"><span class="quick-left"><b>${handIds().length}</b> ${isCol() ? (handIds().length === 1 ? 'carta en tu mano' : 'cartas en tu mano') : 'por colocar'}</span>${scores()}</div>${state.phase === 'turn' && myTurn() ? pass : ''}`;
+    const riskLabel = !keep && state.phase === 'turn'
+      ? '<small class="quick-risk-label">Asegurados · + en juego</small>' : '';
+    const heading = `${room && outboxHere() ? '<p class="hint" role="status">Sin conexión: tu jugada está guardada en este móvil y se enviará sola al volver.</p>' : ''}${room ? `<p class="hint">${room.members.length < state.players.length ? (room.capacity === 2 ? 'Duelo por turnos: juega tu primera carta y después invita a tu rival con el enlace' : `Duelo por turnos · ${room.members.length} de ${room.capacity}: comparte el enlace para que entren los demás`) : myTurn() ? "Tu turno" : `Turno de ${esc(p.name)}`}${record?.config?.kind === 'duel' ? '' : ` · ${connection?.kind==='local' ? 'Misma Wi-Fi' : 'Sala por internet'}`}</p>` : ''}<h1 class="solo-lectores" data-focus tabindex="-1">${esc(c.title)}${!room && state.players.length === 1 ? '' : ` · Turno de ${esc(p.name)}`}</h1><div class="quick-bar${state.players.length===1 ? ' quick-bar-solo' : ''}${state.players.length > 2 ? ' quick-bar-many' : ''}"><span class="quick-left"><b>${handIds().length}</b> ${isCol() ? (handIds().length === 1 ? 'carta en tu mano' : 'cartas en tu mano') : 'por colocar'}</span>${riskLabel}${scores()}</div>${state.phase === 'turn' && myTurn() ? pass : ''}`;
     if (room?.resigned) {
       const yo = room.resigned === myId, name = state.players.find((_, i) => room.members[i] !== myId)?.name;
       const rival = esc(name || 'Tu rival'), attr = name ? namesAttr([name]) : '';
@@ -1350,6 +1447,10 @@
     if (isCol() && state.phase === 'round-end') {colEndView(heading, c); return;}
     if (state.phase === 'round-end') {
       const final = state.index + 1 === state.config.rounds.length;
+      if (final && state.config.kind === 'free' && !room && state.config.rounds.length === 1) {
+        soloResult(c);
+        return;
+      }
       const best = Math.max(...state.players.map(player => player.score));
       const topNames = state.players.filter(player => player.score === best).map(player => player.name);
       const winners = topNames.map(esc);
@@ -1359,15 +1460,15 @@
         ? namesAttr(record.config.rivalName ? [record.config.rivalName] : [])
         : final && state.players.length > 1 && winners.length === 1 ? namesAttr(topNames) : '';
       shell(`${heading}<section class="panel quick-panel"><h2${winnerAttr}>${final ? duelo ? (best>record.config.rivalScore ? '¡Has ganado el duelo!' : best===record.config.rivalScore ? 'Empate' : `${esc(record.config.rivalName||'Tu rival')} gana`) : state.players.length===1 ? 'Tu resultado' : winners.length > 1 ? 'Victoria compartida' : `Gana ${winners[0]}` : R_('Reto terminado','Ronda terminada')}</h2>
-        ${final ? `<p${state.players.length > 1 ? namesAttr(topNames) : ''}>${E.keepPlaying(state) && state.config.rounds.length === 1 ? `${best} de ${state.config.rounds[0].order.length - 1}` : `${winners.join(' y ')} · ${best} ${best === 1 ? 'acierto' : 'aciertos'}`}.</p>` : `<p>Los aciertos de ${R_('este reto','esta ronda')} ya están asegurados.</p>`}
-        <ul>${state.players.map(player => E.keepPlaying(state) ? `<li>${state.players.length === 1 ? '' : `${esc(player.name)}: `}${player.roundScore} de ${state.config.rounds[state.index].order.length - 1} cartas bien colocadas en ${R_('este reto','esta ronda')}.</li>` : `<li>${esc(player.name)}: ${player.roundScore} ${player.roundScore === 1 ? 'acierto' : 'aciertos'} en ${R_('este reto','esta ronda')}.</li>`).join('')}</ul>
+        ${final ? `<p${state.players.length > 1 ? namesAttr(topNames) : ''}>${state.players.length === 1 && E.keepPlaying(state) && state.config.rounds.length === 1 ? `${best} de ${state.config.rounds[0].order.length - 1}` : `${winners.join(' y ')} · ${best} ${best === 1 ? 'acierto' : 'aciertos'}`}.</p>` : `<p>Los aciertos de ${R_('este reto','esta ronda')} ya están asegurados.</p>`}
+        <ul>${state.players.map(player => E.keepPlaying(state) ? `<li>${state.players.length === 1 ? '' : `${esc(player.name)}: `}${player.roundScore} de ${player.attempts} cartas bien colocadas en ${R_('este reto','esta ronda')}.</li>` : `<li>${esc(player.name)}: ${player.roundScore} ${player.roundScore === 1 ? 'acierto' : 'aciertos'} en ${R_('este reto','esta ronda')}.</li>`).join('')}</ul>
         ${final ? collectionSummary() : ''}
         ${final && Number.isFinite(record.config.rivalScore) ? `<p${record.config.rivalName ? namesAttr([record.config.rivalName]) : ''}>${esc(record.config.rivalName||'Tu rival')}: ${record.config.rivalScore} ${record.config.rivalScore===1?'acierto':'aciertos'}. Tú: ${best}. ${best > record.config.rivalScore ? '¡Has superado su resultado!' : best === record.config.rivalScore ? 'Habéis empatado.' : 'Ha asegurado más aciertos.'}</p>` : ''}
         ${final ? (record.config.kind==='duel' && !room ? '' : button('formats', 'Elegir otra partida')) : button('next', R_('Siguiente reto','Siguiente ronda'))}
         ${final && record.config.kind==='duel' && !room ? button('duels-list', 'Volver a Tus duelos', 'btn btn-primary btn-block') : ''}
         ${final && room && record.config.kind==='duel' && room.members.length===room.capacity ? rematchButton() : ''}
-        <button class="btn btn-secondary" data-action="home">Guardar y volver al inicio</button>${button('abandon','Salir sin guardar','btn btn-ghost exit-discard')}</section>
-        <details class="panel quick-panel"><summary>Ver el orden completo y las fuentes</summary><ol>${c.cards.filter(item => state.config.rounds[state.index].order.includes(item.id)).sort((a, b) => (a.value - b.value) * c.direction).map(item => `<li><strong>${esc(item.title)} · ${esc(item.label)}</strong><p>${esc(item.detail)} ${sourceLinks(item)}</p></li>`).join('')}</ol></details>`);
+        <button class="btn btn-secondary" data-action="home">${final ? 'Ir al inicio' : 'Guardar y volver al inicio'}</button>${final || room ? '' : button('abandon','Salir sin guardar','btn btn-ghost exit-discard')}</section>
+          ${orderedCards(c)}`);
       return;
     }
     if (state.phase === 'result') {
@@ -1390,7 +1491,7 @@
     // se ve llena y el reloj arranca cuando se toca la portada. Antes corría debajo de ella.
     const covered=nextDeck||(!!splashLayer&&!splashLayer.dataset.closed&&splashLayer.dataset.game===(state.config.historyId||'sin-id')&&splashLayer.dataset.index===String(state.index))||(myTurn()&&!!rivalNews());
     const ms=Number(state.config.seconds)*1000, timed=timedTurn(), startedAt=timed&&!covered?turnStartedAt(turnKey()):0;
-    shell(`${heading}${timed?CT.Tiempo.bar(covered?ms:ms-(Date.now()-startedAt),ms):''}${lastNote()}<section><div class="hand-title"><h3>${room && !isCol() ? 'Cartas comunes' : 'Tus cartas'}</h3><small class="solo-lectores">${handIds().length} en mano</small></div><div class="hand">${handIds().filter(id => !(slot !== null && selected === id)).map(id => `<button class="hand-card${selected === id ? ' selected' : ''}" data-quick="select" data-id="${id}" aria-pressed="${selected === id}"${room && !myTurn() ? ' disabled' : ''}><span class="hidden-date">Valor oculto</span>${CT.cardBack('quick')}<strong>${esc(get(id).title)}${get(id).artist?`<small class="quick-card-artist">${esc(get(id).artist)}</small>`:""}</strong><span class="card-arrow">→</span></button>`).join('')}</div>
+    shell(`${heading}${timed?CT.Tiempo.bar(covered?ms:ms-(Date.now()-startedAt),ms):''}${timed ? `<p class="hint quick-timeout-hint">${timeoutHint()}</p>` : ""}${lastNote()}<section><div class="hand-title"><h3>${state.players.length > 1 && !isCol() ? 'Cartas comunes' : 'Tus cartas'}</h3><small class="solo-lectores">${handIds().length} en mano</small></div><div class="hand">${handIds().filter(id => !(slot !== null && selected === id)).map(id => `<button class="hand-card${selected === id ? ' selected' : ''}" data-quick="select" data-id="${id}" aria-pressed="${selected === id}"${room && !myTurn() ? ' disabled' : ''}><span class="hidden-date">Valor oculto</span>${CT.cardBack('quick')}<strong>${esc(get(id).title)}${get(id).artist?`<small class="quick-card-artist">${esc(get(id).artist)}</small>`:""}</strong><span class="card-arrow">→</span></button>`).join('')}</div>
       <p class="hint">${selected ? 'Toca un hueco y confirma, o arrastra la carta hasta su lugar.' : 'Toca una carta o mantenla pulsada para arrastrarla hasta un hueco.'}</p></section>
       <section class="board-timeline-section"><div class="hand-title"><h3>${esc(timelineTitle(c))}</h3></div>${timelineEnds(c)}${CT.timelineMap(null, state.timeline)}
       <div class="timeline-wrap"><div class="timeline" aria-label="${esc(timelineTitle(c))}: orden de izquierda a derecha">${state.timeline.map((id, i) => gap(i) + cardMarkup(c, get(id))).join('')}${gap(state.timeline.length)}</div></div></section>`);
@@ -1436,8 +1537,8 @@
     if(connection?.kind==='internet'){toEntry();return;}
     const hadRoom=!!room;
     stopNetwork();
-    CT.Storage.removeItem(slotOf(record?.config));
-    if (hadRoom) CT.Storage.removeItem(NET);
+    // La sala Wi-Fi no usa el guardado de las partidas locales.
+    CT.Storage.removeItem(hadRoom ? NET : slotOf(record?.config));
     pendingConfig=null; state=null; record=null; selected=null; slot=null;
     toEntry();
   }
@@ -1516,6 +1617,11 @@
       app().querySelectorAll('.segmented-option').forEach(o => o.classList.toggle('is-on', o.querySelector('input').checked));
       return;
     }
+    if (event.target.dataset?.tiempo === 'quick-solo') {
+      const summary=event.target.closest('.quick-time-choice')?.querySelector('summary');
+      const value=Number(event.target.value), label=value ? `${value} s por carta` : 'Sin tiempo';
+      if(summary) summary.textContent=window.ContinuumLanguage?.t?.(label) || label;
+    }
     if (event.target.name === 'quick-keep') {
       CT.Storage.setItem(DUEL_KEEP, event.target.value === 'fuera' ? 'fuera' : 'seguir');
       app().querySelectorAll('.segmented-option').forEach(o => o.classList.toggle('is-on', o.querySelector('input').checked));
@@ -1570,16 +1676,17 @@
       const input = target.closest('.field')?.querySelector('[data-quick-length-input]') || app().querySelector('[data-quick-length-input]'); if (input) input.value = target.dataset.length; return;
     }
     if (action === 'collection') {collectionPage(target.dataset.deck || null); return;}
-    // Un mazo de hoy: 10 cartas de ese reto (E.SOLO_CARDS), más la que abre la línea.
-    if (action === 'play-deck') {
-      const id=target.dataset.deck;
-      if(!todayDecks().some(c=>c.id===id)){freeSetup();return;}
-      prepare({names:['Tú'],rounds:rounds(1,id,null,E.SOLO_CARDS+1,true),kind:'free',length:1,seconds:CT.Tiempo.chosen('quick-solo')}); return;
+    // Hasta diez cartas más la que abre la línea. Repetir usa las mismas reglas incluso con reloj.
+    if (action === 'replay' && state?.config.kind === 'free' && state.phase === 'round-end') {
+      prepareDeck(state.config.rounds[state.index].id, state.config.seconds, true); return;
     }
-    if (action === 'exit') {CT.UI.confirmExit(connection?.kind==='local' ? 'Al salir se cierra la conexión con la sala local.' : connection?.kind==='internet'&&room&&!isDuel(room)?'La partida sigue: vuelve con «Volver a la partida», en el inicio o en «Jugar online», aunque cierres el juego. Si se acaba tu tiempo, la mesa juega tu turno por ti.':'La partida se conserva para que puedas continuar después.', toEntry, undefined, undefined, record?.config?.kind==='daily' ? null : (state || room) && connection?.kind!=='internet' ? {label:'Salir sin guardar', proceed:abandonQuick} : duelDiscard()); return;}
+    if (action === 'play-deck') {
+      prepareDeck(target.dataset.deck, CT.Tiempo.chosen('quick-solo')); return;
+    }
+    if (action === 'exit') {CT.UI.confirmExit(connection?.kind==='local' ? 'Al salir se cierra la conexión con la sala local.' : connection?.kind==='internet'&&room&&!isDuel(room)?'La partida sigue: vuelve con «Volver a la partida», en el inicio o en «Jugar online», aunque cierres el juego. Si se acaba tu tiempo, la mesa juega tu turno por ti.':record?.config?.kind==='free'?'Si descartas la partida, conservarás las cartas descubiertas.':'La partida se conserva para que puedas continuar después.', toEntry, undefined, undefined, record?.config?.kind==='daily' ? null : (state || room) && connection?.kind!=='internet' ? {label:'Salir sin guardar', proceed:abandonQuick} : duelDiscard()); return;}
     // El reto diario es un solo intento: no se descarta para volver a empezarlo.
     if (action === 'abandon' && record?.config?.kind === 'daily') return;
-    if (action === 'abandon') {CT.UI.confirmExit('Se borrará esta partida y no podrás continuarla después.', abandonQuick, '¿Salir sin guardar?', 'Salir sin guardar'); return;}
+    if (action === 'abandon') {CT.UI.confirmExit(record?.config?.kind==='free' ? 'Se descartará la partida. Conservarás las cartas descubiertas.' : 'Se borrará esta partida y no podrás continuarla después.', abandonQuick, '¿Salir sin guardar?', 'Salir sin guardar'); return;}
     if (action === 'setup') {setup(); return;}
     if (action === 'starter-guess') {starterGuess(); return;}
     if (action === 'starter-go') {starterClose(); app().querySelector('[data-quick="start"]')?.click(); return;}
@@ -1598,10 +1705,10 @@
       const count = Number(app().querySelector('#quick-length').value);
       const list = rounds(count).map(round => E.challenge(round.id)), multi = format === 'local' && names.length > 1;
       const config = {names: ordered, rounds: list.map(c => ({id: c.id, order: CT.shuffle(c.cards.map(item => item.id)).slice(0, multi ? E.MULTI_CARDS : E.SOLO_CARDS + 1)})),kind:format,historyId:historyId(),seconds:CT.Tiempo.chosen(format === 'local' ? 'quick-local' : 'quick-solo'),...(format === 'local' && names.length > 1 ? {keep: duelKeep()} : {})};
-      record = {version: CT.QuickCatalog.version, config, commands: []}; state = E.create(config);
-      save(); selected = null; slot = null; render(); return;
+      if (multi) config.rounds = E.fairRounds(config.rounds, ordered.length);
+      begin(config); return;
     }
-    if (action === 'resume') {record = load(); format=record?.config?.kind || 'local'; if (!record) {setup(); return;} state = E.restore(record); selected = null; slot = null; render(); return;}
+    if (action === 'resume') {resume(paint); return;}
     if (!state || !myTurn()) return;
     if (action === 'select' && state.phase === 'turn' && handIds().includes(target.dataset.id)) {selected = target.dataset.id; slot = null; CT.Effects?.tap(); render(); focusPlacement();}
     else if (action === 'slot' && selected && state.phase === 'turn') {slot = Number(target.dataset.index); CT.Effects?.tap(); render(); focusPlacement();}
@@ -1641,8 +1748,12 @@
     leave:stopNetwork,
     openPublic,
     // El historial de Retos rápidos vive en el Atlas, junto al resto de estadísticas.
-    stats:statsPanel,
-    openSolo(renderPage){paint=renderPage;backTo=null;entry='free-setup';format='free';freeSetup();},
+    stats:statsPanel, historyCount:()=>quickHistory().length,
+    pending, resume, daysUntil,
+    openSolo(renderPage, deckId=null) {
+      paint=renderPage;backTo=null;entry='free-setup';format='free';
+      if (deckId) {stopNetwork(); prepareDeck(deckId, CT.Tiempo.get('quick-solo'));} else freeSetup();
+    },
     // Los mazos que se ofrecen hoy en solitario y la colección de cartas descubiertas.
     todayDecks,
     openCollection(renderPage,deck=null){paint=renderPage;backTo=null;entry='free-setup';format='free';collectionPage(deck);},
@@ -1663,13 +1774,13 @@
     // El mazo y la regla del reto rápido de un día, para enseñarlos en la guía sin empezar la partida.
     dailyChallenge(dayValue) {const c=E.challenge(dailyQuick(dayValue).rounds[0].id);return {id:c.id,title:c.title,rule:c.rule,asOf:c.asOf,cards:dailyQuick(dayValue).rounds[0].order.length};},
     // ¿Hay un reto diario rápido de ese día empezado y sin terminar? Entonces se retoma sin portada.
-    dailyPending(dayValue) {const saved=load(DAILY_KEY);return !!(saved?.config?.kind==='daily' && saved.config.day===dayValue && !saved.historySaved);},
+    dailyPending(dayValue) {const saved=load(DAILY_KEY)?.saved;return !!(saved?.config?.kind==='daily' && saved.config.day===dayValue && !saved.historySaved);},
     // `onEnd` recibe el resumen al colocar la última carta y pinta el final.
     startDaily(dayValue, renderPage, onEnd) {
       paint=renderPage; dailyEnd=onEnd; entry='prepare'; stopNetwork(); page='prepare'; state=null; record=null; selected=null; slot=null;
-      const saved=load(DAILY_KEY);
+      const {saved, restored}=load(DAILY_KEY) || {};
       if(saved?.config?.kind==='daily' && saved.config.day===dayValue && !saved.historySaved){
-        record=saved;state=E.restore(record);render();return;
+        record=saved;state=restored;render();return;
       }
       prepare(dailyQuick(dayValue));
     },

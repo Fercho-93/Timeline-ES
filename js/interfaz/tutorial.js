@@ -220,7 +220,7 @@
       // Ronda: 10 cartas y 3 vidas; con 0 vidas, «Se acabaron las vidas»; al final, una estrella
       // por vida (js/juego/app.js, SOLO_ROUND_CARDS y SOLO_LIVES).
       { chapter: 1, title: "Una ronda", duration: 11900,
-        html: `<div class="tv-board">${path(["Jugar", "Jugar solo", "Grandes colecciones", "un mazo"])}
+        html: `<div class="tv-board">${path(["Inicio", "Jugar solo", "Grandes colecciones", "un mazo"])}
           <div class="tv-round" data-round="main"><div class="tv-round-head"><b>Ronda · 10 cartas</b><span class="tv-stars">★★<i>★</i></span></div>
             <div class="tv-round-row">${hearts()}${dots("✓✓✓✗✓✓✓✓✓✓")}</div></div>
           <div class="tv-round tv-round-out" data-round="out"><span class="tv-tag">Otra ronda</span><div class="tv-round-row">${hearts(3)}${dots("✓✗✓✗✗·····")}</div><small>Se acabaron las vidas</small></div></div>`,
@@ -232,12 +232,12 @@
           [8100, c => { c.say("Si llegas al final, cada vida que te queda es una estrella."); c.add(".tv-stars", "is-in"); c.pulse('[data-round="main"] .tv-lives'); }]
         ] },
       // Maratón: en la pantalla del mazo («Empezar maratón»), el mazo entero hasta acabarlo o
-      // perder las 3 vidas. Competición: el último panel de Grandes colecciones; 10 cartas y
+      // perder las 3 vidas. Competición: su propia opción en Jugar solo, 10 cartas y
       // 3 vidas por tema; también se juega con amigos (js/juego/app.js).
       { chapter: 1, title: "Maratón y competición", duration: 8700,
         html: `<div class="tv-board"><div class="tv-modes">
           <div class="tv-mode" data-mode="marathon"><b>Maratón</b>${path(["un mazo", "Empezar maratón"])}<span class="tv-mode-row">${hearts(0, "is-in")}${dots("✓✓✓✓✗✓✓✓✓✓✓✗", "tv-dots-run")}</span><small>Tu marca: los aciertos</small></div>
-          <div class="tv-mode" data-mode="competition"><b>Competición</b>${path(["Grandes colecciones", "Competición"])}
+          <div class="tv-mode" data-mode="competition"><b>Competición</b>${path(["Jugar solo", "Competición"])}
             <span class="tv-topics">${["Tema 1", "Tema 2", "Tema 3"].map(t => `<span><em>${t}</em>${hearts(0, "is-in")}<i>10 cartas</i></span>`).join("")}</span><small>Suma los aciertos de todos · también con amigos</small></div></div></div>`,
         steps: [
           [0, c => { c.add('[data-mode="marathon"]', "is-in"); c.say("Maratón: todo el mazo, hasta acabarlo o perder las 3 vidas."); }],
@@ -263,10 +263,10 @@
           [14300, c => c.remove(".tv-diff-demo .tv-card", "is-ghost")],
           [15000, c => { c.focus(".tv-levels", 3); c.clock(`${LEVELS()[3]?.seconds || 15} s`); c.add(".tv-diff-demo .tv-card", "is-ghost"); }]
         ] },
-      // Retos rápidos en solitario: 4 mazos al día, iguales para todos y repetibles; las 10
+      // Retos rápidos en solitario: 4 mazos al día, iguales para todos y repetibles; hasta 10
       // cartas a la vista y sin vidas (js/retos/quick-challenges.js y quick-challenges-engine.js).
       { chapter: 1, title: "Retos rápidos", duration: 13400,
-        html: `<div class="tv-board">${path(["Jugar", "Jugar solo", "Retos rápidos"])}<div class="tv-phases">
+        html: `<div class="tv-board">${path(["Inicio", "Jugar solo", "Retos rápidos"])}<div class="tv-phases">
           <div class="tv-phase is-on" data-phase="1"><span class="tv-tag">Mazos de hoy</span><div class="tv-deck-tiles">${todayDecks.map(deckTile).join("")}</div></div>
           <div class="tv-phase tv-quick" data-phase="2">${quick ? `<span class="tv-rule">${esc(quick.deck.rule)}</span>
             ${lineMarkup([qcard(Q[1], { extra: "tv-sm" }), qcard(Q[3], { hidden: true, extra: "tv-sm tv-extra" })], { gaps: false })}
@@ -276,7 +276,7 @@
           [0, c => { c.say("Retos rápidos: 4 mazos al día, los mismos para todos; repítelos cuando quieras."); c.stagger(".tv-deck-tile", 260); }],
           [2900, c => c.fingerTo(".tv-deck-tile")],
           [3400, c => { c.tap(); c.add(".tv-deck-tile:first-child", "is-picked"); }],
-          [5800, c => { c.fingerHide(); c.phase(2); c.say("Ves tus 10 cartas a la vez y eliges cuál colocar."); }],
+          [5800, c => { c.fingerHide(); c.phase(2); c.say("Ves hasta 10 cartas. Elige cuál colocar."); }],
           [6600, c => c.fingerTo(".tv-pool .tv-card")],
           [7100, c => { c.tap(); c.add(".tv-pool .tv-card:first-child", "is-out"); c.add(".tv-quick .tv-extra", "is-in"); }],
           [7700, c => { c.fingerHide(); c.flip(".tv-quick .tv-extra", true); }],
@@ -303,7 +303,7 @@
       // o por turnos (con internet). Grandes colecciones de 2 a 10, Retos rápidos de 2 a 4
       // (js/juego/app.js y js/retos/quick-challenges.js).
       { chapter: 3, title: "Con amigos", duration: 14300,
-        html: `<div class="tv-board">${path(["Jugar", "Jugar con amigos"])}<div class="tv-ways">
+        html: `<div class="tv-board">${path(["Inicio", "Jugar con amigos"])}<div class="tv-ways">
           <div class="tv-way tv-way-one"><b>Un solo móvil</b><span class="tv-pass"><span class="tv-people"><b>Ana</b><b>Luis</b><b>Sara</b></span></span><small>Os lo pasáis · sin conexión</small></div>
           <div class="tv-way tv-way-many"><b>Cada uno en su móvil</b><span class="tv-rhythms"><span><b>En directo</b>Todos a la vez · internet o la misma Wi-Fi</span><span><b>Por turnos</b>Cada uno cuando pueda · con internet</span></span></div></div>
           <div class="tv-join"><b>Crear partida</b><i aria-hidden="true">→</i><small>código · enlace · QR</small><i aria-hidden="true">→</i><b>Unirme a una partida</b></div>
@@ -313,7 +313,7 @@
           [500, c => c.cycle(".tv-people b", 700, 3)],
           [2100, c => { c.add(".tv-way-many", "is-in"); c.add(".tv-note", "is-in"); }],
           [4500, c => { c.say("Cada uno en el suyo: en directo, a la vez, o por turnos, cuando podáis."); c.stagger(".tv-rhythms > span", 1500, "is-on"); }],
-          [9700, c => { c.say("Quien crea la partida os invita, y entráis con «Unirme a una partida»."); c.add(".tv-join", "is-in"); }]
+          [9700, c => { c.say("Si os invitan, pulsad «Unirme a una partida» en Inicio."); c.add(".tv-join", "is-in"); }]
         ] },
       // El minijuego de salida (js/juego/final.js): cifra secreta de la misma carta, y empieza
       // quien más se acerca; por turnos no se juega y empieza quien crea la partida.
@@ -394,23 +394,23 @@
         ] },
       // Mesas públicas: con desconocidos, de 2 a 4, sin poderes; empieza al llenarse o a los
       // 30 s sin que entre nadie (js/online/online.js y js/interfaz/home-modes-v1.js).
-      { chapter: 3, title: "Jugar online", duration: 12600,
-        html: `<div class="tv-board">${path(["Jugar", "Jugar online"])}
+      { chapter: 3, title: "Mesas públicas", duration: 12600,
+        html: `<div class="tv-board">${path(["Inicio", "Mesas públicas"])}
           <div class="tv-mesa"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tv-mesa-table" cx="60" cy="60" r="30"/><circle class="tv-mesa-ring" cx="60" cy="60" r="38"/><text class="tv-mesa-time" x="60" y="64">30 s</text>
             ${[[60, 12, "A", 1], [108, 60, "B", 1], [60, 108, "C", 0], [12, 60, "D", 0]].map(([x, y, letter, taken]) => `<g class="tv-chair${taken ? " is-taken" : ""}" data-chair="${letter}"><circle cx="${x}" cy="${y}" r="10"/><text x="${x}" y="${y + 3.6}">${letter}</text></g>`).join("")}</svg>
             <b class="tv-mesa-go">¡Empieza!</b></div>
-          <div class="tv-options"><span>Crear mesa</span><span>Mesas abiertas</span><span>Partida rápida</span></div>
+          <div class="tv-options"><span>Partida rápida</span><span>Mesas abiertas</span><span>Crear mesa</span></div>
           <p class="tv-note">Grandes colecciones o Retos rápidos · sin poderes</p></div>`,
         steps: [
-          [0, c => { c.say("En «Jugar online» te sientas con desconocidos, de 2 a 4."); c.add(".tv-mesa", "is-in"); }],
+          [0, c => { c.say("En «Mesas públicas» juegan de 2 a 4 personas."); c.add(".tv-mesa", "is-in"); }],
           [1400, c => { c.stagger(".tv-options span", 300); c.add(".tv-note", "is-in"); }],
-          [4200, c => c.say("Crea una mesa, elige una abierta o pide una partida rápida.")],
-          [8600, c => { c.say("Empieza al llenarse o a los 30 s sin que entre nadie más."); c.add(".tv-mesa-ring", "is-run"); }],
+          [4200, c => c.say("Pide partida rápida, elige una mesa o crea la tuya.")],
+          [8600, c => { c.say("Con dos o más, empieza al llenarse o tras 30 s sin nuevos jugadores."); c.add(".tv-mesa-ring", "is-run"); }],
           [9500, c => { c.add('[data-chair="C"]', "is-taken"); c.restart(".tv-mesa-ring", "is-run"); }],
           [11700, c => c.add(".tv-mesa", "is-go")]
         ] },
       { chapter: 3, title: "A jugar", duration: 5000, last: true,
-        html: `<div class="tv-center tv-end"><div class="tv-logo">A jugar</div>${path(["Jugar", "Jugar solo", "Grandes colecciones", "un mazo", "Fácil"])}<div class="tv-end-actions"><button type="button" class="tv-end-btn is-main" data-tv="replay">Ver otra vez</button>${portada ? "" : '<button type="button" class="tv-end-btn" data-tv="manual">Ver la Guía completa</button>'}</div></div>`,
+        html: `<div class="tv-center tv-end"><div class="tv-logo">A jugar</div>${path(["Inicio", "Jugar solo", "Grandes colecciones", "un mazo", "Fácil"])}<div class="tv-end-actions"><button type="button" class="tv-end-btn is-main" data-tv="replay">Ver otra vez</button>${portada ? "" : '<button type="button" class="tv-end-btn" data-tv="manual">Ver la Guía completa</button>'}</div></div>`,
         steps: [
           [0, c => { c.say("Para empezar: una ronda en Fácil de Grandes colecciones."); c.add(".tv-end", "is-in"); }]
         ] }

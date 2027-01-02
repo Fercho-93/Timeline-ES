@@ -130,6 +130,7 @@ console.log('\nRetos rápidos: el plazo viaja en la partida y agotarlo falla la 
   elige(w, 'quick-solo', 15);
   click(w, '[data-quick="play-deck"]'); click(w, '[data-quick="ready"]');
   ok('la partida enseña la cuenta atrás', !!$(w, '.reloj-bar'));
+  ok('se entiende la penalización antes de colocar', /cuenta como fallo/.test($(w, '.quick-timeout-hint').textContent));
   w.adelanta(16000); await sleep(350);
   const guardada = JSON.parse(w.localStorage.getItem('continuum-quick-challenges-v1'));
   ok('al agotarse se juega una carta, y falla', guardada.config.seconds === 15 && guardada.commands.length === 1 && !!$(w, '[data-quick="ack"]'));

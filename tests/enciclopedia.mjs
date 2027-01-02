@@ -217,7 +217,7 @@ console.log("\nCatálogo completo desde el Atlas");
   // Gran mezcla no aporta cartas propias y un mazo cerrado no enseña las suyas, así que
   // lo que tiene que estar es exactamente lo de los demás mazos abiertos, sin repetir.
   const propios = Object.values(w.CONTINUUM.MODES).filter(mode => mode.key !== "mixed" && w.CONTINUUM.Cartera.tiene(mode.key));
-  const allIds = new Set(propios.flatMap(mode => mode.cards).map(card => card.id));
+  const allIds = new Set([...propios, ...w.CONTINUUM.QuickCatalog.challenges].flatMap(mode => mode.cards).map(card => card.id));
   ok("el catálogo contiene todas las cartas de los mazos que son suyos, sin duplicar Gran mezcla", catalog.length === allIds.size && new Set(catalog.map(card => card.id)).size === allIds.size);
   ok("las temáticas y los mazos tienen sus propios apartados", doc.querySelectorAll('.enc-topic').length === groups.length && doc.querySelectorAll('[data-enc-deck]').length === groups.flatMap(group => group.decks).length);
   ok("cada mazo se presenta con portada y separador de cuaderno", doc.querySelectorAll('.enc-deck-cover img').length === doc.querySelectorAll('[data-enc-deck]').length && doc.querySelectorAll('.enc-topic-divider').length === groups.length);
@@ -371,6 +371,87 @@ console.log("\nFiltro de láminas en la pantalla");
   elegir(w, '#enc-mode-select', 'languages');
   ok("Idiomas enseña sus láminas y el filtro de colección",
     chips().length === 3 && activo() === "all" && cartas() === CT.cards("languages").length);
+  w.close();
+}
+
+console.log("\nEl álbum común, con identificadores de cada familia y sin tocar los guardados");
+{
+  const w = arrancarJuego();
+  const {CONTINUUM: ct, document: d} = w;
+  const E = ct.Enciclopedia, profile = ct.Progreso;
+  const today = ct.Quick.todayDecks();
+  const quick = today[0], locked = ct.QuickCatalog.challenges.find(deck => !today.includes(deck));
+  const card = quick.cards[0], other = quick.cards[1];
+  const quickKey = "quick:" + quick.id;
+  const classics = E.albumProgress("collections"), short = E.albumProgress("quick");
+  ok("el álbum no duplica ni revela colecciones no publicadas", E.albumProgress().total === classics.total + short.total &&
+    classics.cards === ct.Cartera.abiertos().reduce((n, k) => n + ct.cards(k).length, 0) &&
+    short.total === ct.QuickCatalog.challenges.reduce((n, deck) => n + deck.cards.length, 0));
+  profile.discoverQuick(card.id);
+  profile.discoverQuick(card.id);
+  profile.record({mode: "history", cardId: ct.cards("history")[0].id, correct: true});
+  const stored = ct.Storage.getItem(profile.KEY);
+  irAlAtlas(w);
+  ok("las dos láminas aparecen una sola vez en el mapa y el detalle", d.querySelector(".atlas-stop-collection small").textContent === "2 descubiertas" &&
+    d.querySelector(".perfil-collection b").textContent === "2/" + (classics.total + short.total));
+  ok("ambas familias tienen su propio contador", d.querySelector('[data-family="quick"] strong').textContent === "1/" + short.total &&
+    d.querySelector('[data-family="collections"] strong').textContent === "1/" + classics.total);
+  click(w, '[data-action="home-encyclopedia"]');
+  ok("últimas incorporaciones por familia, sin inventar el orden entre ambas", d.querySelectorAll(".enc-recent-card").length === 2);
+  click(w, '.enc-recent-card[data-id="' + card.id + '"]');
+  ok("la ficha rápida muestra la imagen y la curiosidad del acierto", d.querySelector(".enc-card-modal img")?.getAttribute("src") === card.image &&
+    d.querySelector(".enc-card-modal").textContent.includes(card.curiosity));
+  click(w,'[data-action="enc-card-close"]');
+  escribir(w,"#enc-search-input",card.title);
+  ok("se puede encontrar una rápida por título en la búsqueda común", existe(w,'[data-enc-card="' + card.id + '"]'));
+  ok("solo se encuentra la explicación de una carta rápida tras acertarla",
+    E.filterCards(quickKey, {query: card.curiosity}).some(c => c.id === card.id) &&
+    !E.filterCards(quickKey, {query: other.curiosity}).some(c => c.id === other.id));
+  elegir(w,"#enc-mode-select","quick");
+  ok("la familia rápida tiene un cuaderno por reto", d.querySelectorAll("[data-enc-deck]").length === ct.QuickCatalog.challenges.length);
+  const expanded = d.querySelector('[data-enc-deck="' + quickKey + '"]');
+  expanded.open = true; expanded.dispatchEvent(new w.Event("toggle"));
+  ok("carga diferida con acciones de juego en el mazo disponible", expanded.querySelectorAll(".enc-tile").length === quick.cards.length && !!expanded.querySelector(".enc-play"));
+  click(w,'[data-action=enc-lock][data-lock=seen]');
+  ok("el filtro de aciertos mantiene las cadenas de Retos", d.querySelectorAll(".enc-tile").length === 1 && existe(w, '.enc-tile[data-id="' + card.id + '"]'));
+  elegir(w, "#enc-mode-select", quickKey);
+  const hidden = d.querySelector('[data-enc-card="' + other.id + '"]');
+  ok("una carta rápida pendiente no carga su imagen ni adelanta su explicación", !hidden.querySelector("img") && !hidden.textContent.includes(other.curiosity));
+  elegir(w, "#enc-mode-select", "quick:" + locked.id);
+  ok("los mazos fuera de rotación informan de su regreso sin habilitar el inicio", !existe(w, ".enc-play") && existe(w, ".enc-next-day"));
+  elegir(w, "#enc-mode-select", "collections");
+  ok("el filtro de Grandes colecciones descarta las rápidas", !existe(w, '[data-enc-deck^="quick:"]') && existe(w, '[data-enc-deck="history"]'));
+  ok("explorar no cambia el progreso", ct.Storage.getItem(profile.KEY) === stored);
+  click(w, '[data-action="enc-back"]');
+  click(w, '[data-action="enc-family"][data-family="quick"]');
+  ok("el desglose del Atlas enlaza al catálogo ya filtrado", d.querySelector("#enc-mode-select").value === "quick");
+  elegir(w, "#enc-mode-select", quickKey);
+  click(w, ".enc-play");
+  ok("se prepara el mazo de hoy elegido desde el Atlas", d.querySelector(".quick-ready h2")?.textContent === quick.title && !existe(w, ".enc-modal"));
+  w.close();
+}
+{
+  const w = arrancarJuego({almacen:{
+    "continuum-language-v1":"en",
+    "continuum-quick-history-v1":JSON.stringify([{id:"old", date:"2025-03-16", kind:"free", score:5, rounds:1}])
+  }});
+  const ct = w.CONTINUUM;
+  irAlAtlas(w);
+  await new Promise(resolve => setImmediate(resolve));
+  const activity = w.document.querySelector("#atlas-journey");
+  ok("el historial rápido inglés se encuentra aunque no se hayan jugado colecciones",
+    /Quick Challenges history.*\(1\)/.test(activity.textContent) && activity.textContent.includes("Collections and Daily Challenge") &&
+    !activity.textContent.includes("Nothing to show yet") && ct.Progreso.summary().games === 0);
+  click(w, '[data-action="home-encyclopedia"]');
+  elegir(w, "#enc-mode-select", "quick");
+  const deck = ct.QuickCatalog.challenges.find(c => c.id === "sports-players");
+  const card = deck.cards.find(item => w.ContinuumLanguage.cardView(item)?.title !== item.title);
+  escribir(w, "#enc-search-input", w.ContinuumLanguage.cardView(card).title);
+  await new Promise(resolve => setImmediate(resolve));
+  ok("en inglés se buscan títulos rápidos traducidos", existe(w, '[data-enc-card="' + card.id + '"]') && /cards · .* decks/.test(w.document.querySelector("#enc-count").textContent));
+  elegir(w, "#enc-mode-select", "history");
+  click(w, ".enc-play");
+  ok("al jugar desde el Atlas se abre ese mazo en solitario", existe(w, '[data-action=start-free]') && !existe(w, ".enc-modal"));
   w.close();
 }
 

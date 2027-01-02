@@ -90,7 +90,7 @@
     navigatingBack = false;
     previousView = {screen, mode: selectedModeKey, block: selectedBlockKey, html, tournament: pendingTournament, collectionOpen, collectionDetails, collectionIndexExpanded, jugarSection, homeDestination, profileReturn};
     lastPaintedScreen = screen;
-    const sceneMode = screen === "enciclopedia" && encMode !== "all" ? encMode : selectedModeKey;
+    const sceneMode = screen === "enciclopedia" && CT.has(encMode) ? encMode : selectedModeKey;
     CT.Scene.apply(sceneMode, screen);
     CT.paint(app, html, screen);
   };
@@ -368,18 +368,20 @@
     const medidas = (more ? COMP_SOLO_THEMES : [3, 5]).filter(n => n < todos).map(n => [n, `${n} temas`]);
     return `<div class="field"><label for="competition-length">Temas a jugar</label><select id="competition-length">${[...medidas, [todos, "Todos los temas"]].map(([n, label]) => `<option value="${n}"${n === todos ? " data-comp-all" : ""}${n === todos && !all ? " hidden disabled" : ""}${n === rounds ? " selected" : ""}>${label}</option>`).join("")}</select></div>`;
   }
+  const compLimit = n => `Hasta ${Math.min(Number(n), CT.Tournament.modes().length) * COMP_SOLO_CARDS} jugadas`;
   function competitionMenu() {
     const audience = sessionStorage.getItem('continuum-competition-audience') || 'solo';
     if (audience === 'local') { prepareMultiCompetition(); return; }
     if (audience === 'online' || audience === 'friends') { competitionFriends(); return; }
     screen = 'competition-menu';
     paint(`<div class="shell">${header("back-menu")}
-      <section class="setup-section solo-home"><div class="solo-intro"><div class="eyebrow"><span class="eyebrow-line"></span> Competición</div><h2 class="solo-title" data-focus tabindex="-1">Competición en solitario</h2>
+      <section class="setup-section solo-home solo-tournament"><div class="solo-intro"><div class="eyebrow"><span class="eyebrow-line"></span> Competición</div><h2 class="solo-title" data-focus tabindex="-1">Competición en solitario</h2>
         <p class="lead">Temas al azar de las Grandes colecciones, uno detrás de otro, sin repetir. ${COMP_SOLO_CARDS} cartas en cada tema.</p>${vidasAviso("por tema")}<p class="solo-intro-rule">Al final cuentan todos tus aciertos.</p></div>
         ${loadCompetition() ? '<button class="btn btn-secondary btn-block" data-action="resume-competition">Continuar competición en solitario <span>→</span></button>' : ''}
         <div class="panel solo-panel">
           <div class="solo-panel-head"><h3>Qué juegas</h3></div>
           ${lengthField(competitionConfig.rounds, { more: true })}
+          <p class="hint" data-comp-limit aria-live="polite">${compLimit(competitionConfig.rounds)}</p>
           ${CT.Ghost.difficultyCards("competition-difficulty", competitionDifficulty).replace('class="field difficulty-field', 'class="field difficulty-field competition-difficulty')}
           <button class="btn btn-primary btn-block" style="margin-top:10px" data-action="start-competition">Empezar competición <span aria-hidden="true">→</span></button>
         </div>
@@ -448,7 +450,7 @@
           <div class="field"><label for="competition-cards">Cartas por persona en cada tema</label><select id="competition-cards">${[1, 2, 3, 4, 5, 6].map(n => `<option${n === cartas ? " selected" : ""}${n > topeCartas ? " hidden disabled" : ""}>${n}</option>`).join("")}</select>
             <div style="margin-bottom:14px" data-comp-turn-field${soloTurnos}><small class="field-help" data-comp-cards-help>${compCardsHelp(temas)}</small></div></div>
           <div class="solo-panel-head"><h3>Cómo jugáis</h3></div>
-          ${grupo("comp-pace", "comp-pace-label", "Ritmo", [["directo", "En directo", "Todos a la vez, en una sala", "directo"], ["turnos", "Por turnos", "Cada uno cuando pueda", "turnos"]], ritmo)}
+          ${grupo("comp-pace", "comp-pace-label", "Ritmo", [["directo", "En directo", "Por turnos en una sala", "directo"], ["turnos", "Por turnos", "Cada uno cuando pueda", "turnos"]], ritmo)}
           ${grupo("live-net", "comp-net-label", "Conexión", [["internet", "Por internet", "Cada uno donde esté", "internet"], ["wifi", "Sin internet", "Cerca, en la misma Wi-Fi", "wifi"]], red, ` data-comp-net-field${soloDirecto}`)}
           ${sinRed ? `<p class="hint" data-offline-note data-comp-net-field${soloDirecto}>No hay internet: jugaréis por la Wi-Fi.</p>
           <p class="hint" data-offline-turnos data-comp-turn-field${soloTurnos}>${SIN_RED_COMP_TURNOS}</p>` : ""}
@@ -469,7 +471,7 @@
   function compLead(ritmo) {
     return ritmo === "turnos"
       ? "Cada uno en su móvil. Varios temas al azar de las Grandes colecciones, por turnos entre dos; gana quien más acierte en total."
-      : "Cada uno en su móvil. Varios temas al azar de las Grandes colecciones, todos a la vez; cada tema ganado suma un punto y gana quien más sume al final.";
+      : "Cada uno en su móvil. Varios temas al azar de las Grandes colecciones, por turnos en una sala. Ganas un punto por tema ganado y pierdes uno por cada carta que te quede después de la primera.";
   }
   const compStartLabel = () => "Empezar competición";
   // Un duelo o una competición por turnos se guarda en el servidor entre jugada y jugada: sin
@@ -504,6 +506,10 @@
     app.querySelector('.setup-section > .eyebrow')?.remove();
     app.querySelector('.setup-section h2').outerHTML = '<div class="eyebrow"><span class="eyebrow-line"></span> Competición</div><h2 data-focus tabindex="-1">Competición en un solo móvil</h2>';
     app.querySelector('.setup-section .lead').textContent = `Temas al azar de las Grandes colecciones, uno detrás de otro. ${CT.Tournament.PUNTOS}`;
+    const cap = document.getElementById("competition-cap");
+    const lead = app.querySelector(".setup-section .lead");
+    const original = lead.textContent;
+    cap.addEventListener("change", () => { lead.textContent = cap.checked ? CT.Tournament.LIMITADOS : original; });
     const etiquetaCartas = app.querySelector('label[for="hand-size"]');
     if (etiquetaCartas) etiquetaCartas.innerHTML = 'Cartas por persona en cada tema<small>En la mano de cada jugador</small>';
   }
@@ -623,7 +629,8 @@
   function quickChallenges(target) {
     screen = "quick-challenges";
     const render=(html, playing) => {screen = playing === "lobby" ? "quick-lobby" : playing ? "quick-game" : "quick-challenges"; paint(html);};
-    if (target?.quickLocal) CT.Quick.joinLocal(render, target.quickLocal);
+    if (target?.resume) CT.Quick.resume(render);
+    else if (target?.quickLocal) CT.Quick.joinLocal(render, target.quickLocal);
     else if (target?.quickRoom || target?.quickDuel) CT.Quick.open(render, target);
     else if(sessionStorage.getItem('continuum-entry-route')==='quick') CT.Quick.openSolo(render);
     else if(sessionStorage.getItem('continuum-entry-route')==='local-quick') CT.Quick.openLocal(render);
@@ -785,12 +792,12 @@
   function dailyDoor() {
     const dia = today();
     const records = dailyRecords(), hecho = records.days?.[dia], racha = dailyStreak(records);
-    const pendiente = !hecho && loadDaily();
+    const pendiente = !hecho && (dailyFamily(dia) === 'quick' ? CT.Quick.dailyPending(dia) : loadDaily());
     // Sin racha no se dice nada: la línea solo aparece cuando hay días que contar.
     const rachaTexto = racha ? `<span class="home-daily-streak">${glyph(GLYPHS.racha)}<span>${racha} ${racha === 1 ? "día seguido" : "días seguidos"}</span></span>` : "";
     const detalle = hecho
       ? `${hecho.family === 'quick' ? 'Reto rápido' : escapeHtml(CT.mode(dailyModeKey(dia)).name)}: <strong>${hecho.hits} de ${hecho.total}</strong>`
-      : "Un mazo sorpresa cada día.";
+      : `${dailyFamily(dia) === "quick" ? CT.Quick.dailyChallenge(dia).cards - 1 : DAILY_CARDS} cartas · un intento`;
     const copy = `<b>Reto diario</b>
       <small>${detalle}</small>
       ${rachaTexto}`;
@@ -1080,6 +1087,9 @@
             <button class="btn btn-ghost" data-action="add-player"><span aria-hidden="true">+</span> Añadir participante</button>
             <section id="recent-players" class="recent-players" aria-label="Participantes recientes" hidden></section>
           </div>
+          ${pendingTournament ? '<label class="opt-row"><span>Limitar pérdidas <small>Como máximo, pierdes un punto por tema.</small></span><input type="checkbox" id="competition-cap"></label>' : `
+            <button type="button" class="btn btn-secondary btn-block" data-action="simple-local">Jugar con 4 cartas, sin reloj ni poderes</button>
+            <p class="hint">Gana quien se quede sin cartas. Para conseguir láminas, usa tu nombre de perfil sin repetirlo en la mesa.</p>`}
           <div class="setup-block">
             <div class="setup-block-head"><span class="eyebrow"><span class="eyebrow-line"></span> Cómo empezar</span></div>
             <div class="setup-grid">
@@ -1248,6 +1258,7 @@
     lastLocalSetup = { names, handSize: requestedHand, ghost, pulse };
     if (pendingTournament) {
       const t=CT.Tournament.create(Number(document.getElementById('competition-length')?.value)||pendingTournament.rounds,requestedHand);pendingTournament=null;
+      if (document.getElementById("competition-cap")?.checked) t.capped = true;
       startTournamentRound(t,names.map((name,i)=>({id:i+1,name})),starter,starterDraw.cardId);return;
     }
     // Las cartas que se sacaron para decidir quién empieza ya se han visto: se apartan
@@ -1862,34 +1873,25 @@
   }
 
   // ── Enciclopedia ───────────────────────────────────────────────────────────────────
-  // El desplegable de mazos agrupado por bloque, igual que la portada los agrupa en la
-  // galería: así la enciclopedia no inventa un segundo orden de los quince juegos.
-  // Un mazo que no es suyo no se ofrece: elegirlo acabaría en «Todas las cartas» sin
-  // decir por qué. Y un bloque que se queda sin mazos ofrecibles no pinta su grupo vacío.
+  const encFamilies = { all: "Todas las cartas", collections: "Grandes colecciones", quick: "Retos rápidos" };
+  const encIsCatalog = key => Object.hasOwn(encFamilies, key);
   function encModeOptions(modeKey) {
-    return `<option value="all"${modeKey === "all" ? " selected" : ""}>Todas las cartas</option>` + Object.values(CT.BLOCKS).map(item => {
-      const games = item.games.filter(key => CT.Cartera.tiene(key));
-      if (!games.length) return "";
-      return `<optgroup label="${escapeHtml(item.name)}">${games.map(key => {
-        const mode = CT.mode(key);
-        return `<option value="${key}"${key === modeKey ? " selected" : ""}>${escapeHtml(mode.name)} (${mode.cards.length})</option>`;
-      }).join("")}</optgroup>`;
-    }).join("");
+    const option = (key, name) => `<option value="${key}"${modeKey === key ? " selected" : ""}>${escapeHtml(name)}</option>`;
+    return Object.entries(encFamilies).map(([key, name]) => option(key, name)).join("") +
+      CT.Enciclopedia.albumBlocks().map(block => `<optgroup label="${escapeHtml(block.name)}">${block.games.map(key =>
+        option(key, `${CT.Enciclopedia.deckName(key)} (${CT.Enciclopedia.deckCards(key).length})`)).join("")}</optgroup>`).join("");
   }
 
   function encCountText(modeKey, count) {
-    if (modeKey === "all") {
-      // El total del catálogo se cuenta sin filtros: es el denominador, y con el filtro de
-      // láminas puesto diría «12 de 12 cartas» en vez de decir cuántas hay en total.
-      const groups = CT.Enciclopedia.catalogGroups();
-      const decks = groups.flatMap(group => group.decks);
-      // Y las láminas de todo el juego, que es el recuento que da sentido al filtro aquí.
-      const laminas = decks.reduce((suma, deck) => {
-        const progreso = CT.Enciclopedia.seenProgress(deck.key);
-        return { seen: suma.seen + progreso.seen, total: suma.total + progreso.total };
-      }, { seen: 0, total: 0 });
-      const descubiertas = laminas.total ? ` · ${laminas.seen} de ${laminas.total} láminas descubiertas` : "";
-      return `${count} de ${decks.reduce((sum, deck) => sum + deck.cards.length, 0)} cartas · ${decks.length} mazos · ${groups.length} temáticas${descubiertas}`;
+    if (encIsCatalog(modeKey)) {
+      const p = CT.Enciclopedia.albumProgress(modeKey);
+      const topics = p.topics > 1 ? ` · ${p.topics} temáticas` : "";
+      return `${count} de ${p.cards} cartas · ${p.decks} mazos${topics} · ${p.seen} de ${p.total} láminas descubiertas`;
+    }
+    const quick = CT.Enciclopedia.quickDeck(modeKey);
+    if (quick) {
+      const p = CT.Enciclopedia.seenProgress(modeKey);
+      return `${count} de ${quick.cards.length} cartas · ${quick.rule} · ${p.seen} de ${p.total} láminas descubiertas`;
     }
     const mode = CT.mode(modeKey);
     // Las láminas descubiertas van aquí y no en cada carta: es un recuento del mazo, y
@@ -1897,6 +1899,31 @@
     const laminas = CT.Enciclopedia.seenProgress(modeKey);
     const descubiertas = laminas.total ? ` · ${laminas.seen} de ${laminas.total} láminas descubiertas` : "";
     return `${count} de ${mode.cards.length} ${escapeHtml(mode.cardLabel)} · ${escapeHtml(CT.axis(modeKey).timelineTitle)}${descubiertas}`;
+  }
+
+  // Una misma búsqueda para la vista inicial y para cada cambio de texto.
+  function encMatches() {
+    const E = CT.Enciclopedia;
+    if (encIsCatalog(encMode)) {
+      const groups = E.catalogGroups(encQuery, { lock: encLock, family: encMode });
+      const count = groups.flatMap(group => group.decks).reduce((sum, deck) => sum + deck.cards.length, 0);
+      return { count, html: E.catalogMarkup(encQuery, { lock: encLock, family: encMode, groups }) };
+    }
+    const cards = E.filterCards(encMode, { query: encQuery, band: encBand, lock: encLock });
+    return { count: cards.length, html: E.resultsMarkup(encMode, cards, { highlight: encHighlight }) };
+  }
+
+  function playAtlasDeck(modeKey) {
+    const quick = CT.Enciclopedia.quickDeck(modeKey);
+    if (quick && !CT.Quick.todayDecks().some(deck => deck.id === quick.id)) {
+      enciclopediaView(); // Si cambió el día mientras estaba abierto, actualiza la rotación.
+      return;
+    }
+    if (!quick && (!CT.has(modeKey) || !CT.Cartera.tiene(modeKey))) return;
+    CT.closeDialog(true);
+    try { sessionStorage.setItem("continuum-entry-route", quick ? "quick" : "collections"); } catch { /* sin almacenamiento */ }
+    if (!quick) { openMode(modeKey); return; }
+    CT.Quick.openSolo((html, playing) => { screen = playing ? "quick-game" : "quick-challenges"; paint(html); }, quick.id);
   }
 
   // Solo se entra aquí desde la portada o desde un repaso: nunca desde dentro de una
@@ -1907,12 +1934,10 @@
       encBackgroundScreen = screen;
     }
     screen = "enciclopedia";
-    const all = encMode === "all";
-    const mode = all ? {name: "Todas las cartas"} : CT.mode(encMode);
+    const all = encIsCatalog(encMode);
+    const name = all ? encFamilies[encMode] : CT.Enciclopedia.deckName(encMode);
     const bands = []; // No se filtra el álbum por la respuesta oculta.
-    const cards = all
-      ? CT.Enciclopedia.catalogGroups(encQuery, { lock: encLock }).flatMap(group => group.decks.flatMap(deck => deck.cards))
-      : CT.Enciclopedia.filterCards(encMode, { query: encQuery, band: encBand, lock: encLock });
+    const matches = encMatches();
     // El filtro de láminas está en el catálogo completo y en cualquier mazo que tenga
     // ilustraciones. Donde no aparece es en un mazo sin ninguna: no habría nada que
     // bloquear y las dos opciones saldrían vacías.
@@ -1921,7 +1946,7 @@
     paint(`<div class="enc-background" data-background-screen="${encBackgroundScreen}" inert aria-hidden="true">${encBackground}</div><div class="overlay" data-overlay="encyclopedia"><div class="modal settings-modal enc-modal">
       <button class="icon-btn" data-action="enc-back" data-dialog-focus aria-label="Volver a la pantalla anterior">Volver</button>
       <section class="setup-section enc-section">
-        <header class="atlas-page-heading illustrated-heading"><img class="illustrated-heading-art" src="assets/voyage-collection-v1.webp" alt="" aria-hidden="true" decoding="async"><div class="eyebrow">Tu Atlas</div><h1 data-focus tabindex="-1">Enciclopedia</h1><p>Explora las cartas. Completa tu colección, una partida a la vez.</p></header><div class="enc-selection-heading"><h2>${escapeHtml(mode.name)}</h2><p id="enc-count" role="status">${encCountText(encMode, cards.length)}</p></div>
+        <header class="atlas-page-heading illustrated-heading"><img class="illustrated-heading-art" src="assets/voyage-collection-v1.webp" alt="" aria-hidden="true" decoding="async"><div class="eyebrow">Tu Atlas</div><h1 data-focus tabindex="-1">Enciclopedia</h1><p>Explora las cartas. Completa tu colección, una partida a la vez.</p></header><div class="enc-selection-heading"><h2>${escapeHtml(name)}</h2><p id="enc-count" role="status">${encCountText(encMode, matches.count)}</p>${all ? "" : CT.Enciclopedia.playMarkup(encMode)}</div>
         <div class="panel enc-toolbar enc-toolbar-compact">
           <div class="field enc-topic-select">
             <label for="enc-mode-select">Explorar temática</label>
@@ -1933,7 +1958,7 @@
               ${chipLock("all", "Todas")}${chipLock("seen", "Descubiertas")}${chipLock("locked", "Por descubrir")}
             </div>
           </div>` : ''}
-          <details class="enc-advanced-filters">
+          <details class="enc-advanced-filters"${encQuery ? " open" : ""}>
             <summary>Buscar cartas</summary>
             <div class="enc-advanced-body">
               <div class="field">
@@ -1947,9 +1972,10 @@
             </div>
           </details>
         </div>
-        ${all && !encQuery && encLock === "all" ? CT.Enciclopedia.recentMarkup() : ""}
-        ${all && encLock === "all" ? '<p class="hint" data-enc-browse-hint>Explora una temática y despliega un mazo, o busca entre todas las cartas.</p>' : ''}
-        <div id="enc-results">${all ? CT.Enciclopedia.catalogMarkup(encQuery, { lock: encLock }) : CT.Enciclopedia.resultsMarkup(encMode, cards, { highlight: encHighlight })}</div>
+        ${all && encLock === "all" ? `<div data-enc-browse-hint${encQuery.trim() ? " hidden" : ""}>
+          ${CT.Enciclopedia.recentMarkup(6, encMode)}
+          <p class="hint">Explora una temática y despliega un mazo, o busca entre todas las cartas.</p></div>` : ""}
+        <div id="enc-results">${matches.html}</div>
         <button type="button" class="btn btn-primary btn-block" data-action="enc-back">Volver</button>
       </section>
     </div></div>`);
@@ -1965,22 +1991,21 @@
   }
 
   function openEnciclopediaCard(modeKey, id) {
-    if (!CT.has(modeKey)) return;
-    const card = CT.cards(modeKey).find(item => item.id === Number(id));
+    if (!CT.Enciclopedia.quickDeck(modeKey) && (!CT.has(modeKey) || !CT.Cartera.tiene(modeKey))) return;
+    const card = CT.Enciclopedia.deckCards(modeKey).find(item => String(item.id) === String(id));
     if (!card) return;
-    const descubiertas = CT.Progreso?.seenCards?.() || new Set();
     overlay(`<div class="overlay enc-card-overlay" data-overlay="encyclopedia-card"><div class="modal enc-card-modal" role="dialog" aria-modal="true" aria-labelledby="enc-card-title">
       <button type="button" class="enc-card-close" data-action="enc-card-close" data-dialog-focus aria-label="Cerrar carta">×</button>
-      <div class="eyebrow">${escapeHtml(CT.mode(modeKey).name)}</div>
+      <div class="eyebrow">${escapeHtml(CT.Enciclopedia.deckName(modeKey))}</div>
       <h2 id="enc-card-title">${escapeHtml(card.title)}</h2>
-      <div class="enc-card-large">${CT.Enciclopedia.cardMarkup(modeKey, card, { descubiertas, interactive: false })}</div>
+      <div class="enc-card-large">${CT.Enciclopedia.cardMarkup(modeKey, card, { interactive: false })}</div>
       <button type="button" class="btn btn-secondary btn-block" data-action="enc-card-close">Volver a la enciclopedia</button>
     </div></div>`, true);
   }
 
   function openEnciclopedia(modeKey, { highlight = null, band = "all", returnTo = "home" } = {}) {
     // Abrir la enciclopedia de un mazo cerrado la abre entera, no ese mazo.
-    encMode = modeKey === "all" || (CT.has(modeKey) && CT.Cartera.tiene(modeKey)) ? modeKey : "all";
+    encMode = encIsCatalog(modeKey) || CT.Enciclopedia.quickDeck(modeKey) || (CT.has(modeKey) && CT.Cartera.tiene(modeKey)) ? modeKey : "all";
     encQuery = "";
     encBand = "all";
     // Cada mazo entra por «todas»: llegar a uno nuevo con el filtro de otro puesto —y con
@@ -2040,8 +2065,8 @@
 
   // El Atlas junta lo que antes eran el perfil y la enciclopedia: arriba la colección,
   // con la puerta a todas las cartas, y debajo el recorrido de quien juega.
-  function atlasColeccion() {
-    return `<section class="panel atlas-collection"><div>${perfilColeccion()}</div>
+  function atlasColeccion(progress) {
+    return `<section class="panel atlas-collection"><div>${perfilColeccion(progress)}</div>
       <button class="btn btn-primary" data-action="home-encyclopedia">Explorar las cartas <span aria-hidden="true">→</span></button></section>`;
   }
 
@@ -2123,12 +2148,12 @@
       ${CT.Accounts?.ready ? `<div class="atlas-ranking"><h3>Ranking</h3><p class="hint">Quién ganó cada día y cada semana. Usa ‹ › para ver los anteriores.</p><div class="actions"><button class="btn btn-secondary" data-account-action="ranking-day">Por días</button><button class="btn btn-secondary" data-account-action="ranking-week">Por semanas</button></div></div>` : ""}</section>`;
   }
 
-  function perfilColeccion() {
-    const keys = Object.keys(CT.MODES || {}).filter(key => key !== "mixed" && (!CT.Cartera || CT.Cartera.tiene(key)));
-    const total = keys.reduce((sum, key) => sum + (CT.Enciclopedia?.seenProgress(key)?.total || 0), 0);
-    const seen = keys.reduce((sum, key) => sum + (CT.Enciclopedia?.seenProgress(key)?.seen || 0), 0);
-    const decks = keys.length;
-    return `<div class="perfil-collection"><div><b>${seen}/${total}</b><span>láminas descubiertas</span></div><small>${decks} ${decks === 1 ? "mazo disponible" : "mazos disponibles"} · juega una carta para completar tu álbum</small></div>`;
+  function perfilColeccion({ collections, quick }) {
+    const row = (key, p) => `<button type="button" class="atlas-album-family" data-action="enc-family" data-family="${key}">
+      <span>${encFamilies[key]}</span><strong>${p.seen}/${p.total}</strong><i aria-hidden="true">→</i>
+      <progress value="${p.seen}" max="${p.total || 1}" aria-hidden="true"></progress></button>`;
+    return `<div class="perfil-collection"><div><b>${collections.seen + quick.seen}/${collections.total + quick.total}</b><span>láminas descubiertas</span></div>
+      ${row("collections", collections)}${row("quick", quick)}</div>`;
   }
 
   function perfilLogros(logros) {
@@ -2176,13 +2201,17 @@
   function perfilView() {
     if (screen !== "perfil" && screen !== "enciclopedia") profileReturn = screen;
     screen = "perfil";
-    const resumen = CT.Progreso.summary();
-    const filas = CT.Progreso.modeRows();
-    const logros = CT.Progreso.achievements();
-    const descubiertas = Object.keys(CT.MODES || {})
-      .filter(key => key !== "mixed" && (!CT.Cartera || CT.Cartera.tiene(key)))
-      .reduce((sum, key) => sum + (CT.Enciclopedia?.seenProgress(key)?.seen || 0), 0);
-    const estrenado = resumen.cards > 0 || resumen.games > 0;
+    const profile = CT.Progreso.read();
+    const resumen = CT.Progreso.summary(profile);
+    const filas = CT.Progreso.modeRows(profile);
+    const logros = CT.Progreso.achievements(profile);
+    const seen = CT.Enciclopedia.seen(profile);
+    const album = { collections: CT.Enciclopedia.albumProgress("collections", seen), quick: CT.Enciclopedia.albumProgress("quick", seen) };
+    const descubiertas = album.collections.seen + album.quick.seen;
+    // El historial rápido conserva hasta 50 resultados e incluye los retos diarios.
+    // Sumarlo a las partidas del perfil duplicaría los diarios y perdería las antiguas.
+    const quickCount = CT.Quick?.historyCount?.() || 0;
+    const estrenado = resumen.cards > 0 || resumen.games > 0 || quickCount > 0 || descubiertas > 0;
     paint(`<div class="shell">${header("back-menu")}
       <section class="setup-section perfil-section">
         <header class="atlas-page-heading"><h1 data-focus tabindex="-1">Tu Atlas</h1></header>
@@ -2194,21 +2223,22 @@
           <a class="atlas-chart-stop atlas-stop-collection" href="#atlas-collection"><i aria-hidden="true">01</i><b>Las láminas</b><small>${descubiertas} descubiertas</small></a>
           <a class="atlas-chart-stop atlas-stop-daily" href="#atlas-daily"><i aria-hidden="true">02</i><b>El reto diario</b><small>Racha y ranking</small></a>
           <a class="atlas-chart-stop atlas-stop-duels" href="#atlas-duels"><i aria-hidden="true">03</i><b>Duelos</b><small>Tu marcador</small></a>
-          <a class="atlas-chart-stop atlas-stop-journey" href="#atlas-journey"><i aria-hidden="true">04</i><b>Tu recorrido</b><small>${resumen.games} ${resumen.games === 1 ? "partida" : "partidas"}</small></a>
+          <a class="atlas-chart-stop atlas-stop-journey" href="#atlas-journey"><i aria-hidden="true">04</i><b>Tu recorrido</b><small>Ver actividad</small></a>
           <a class="atlas-chart-stop atlas-stop-achievements" href="#atlas-achievements"><i aria-hidden="true">05</i><b>Los logros</b><small>${resumen.unlocked} de ${resumen.total}</small></a>
           <span class="atlas-chart-landfall" aria-hidden="true">Rumbo al Nuevo Mundo</span>
           <span class="atlas-chart-seal" aria-hidden="true">C<br><small>CONTINUUM</small></span>
         </nav>
         <div class="atlas-territories">
-          <div class="atlas-territory" id="atlas-collection"><div class="atlas-territory-caption"><span>01 / HALLAZGOS DE LA TRAVESÍA</span><h2>Las láminas</h2></div>${atlasColeccion()}</div>
+          <div class="atlas-territory" id="atlas-collection"><div class="atlas-territory-caption"><span>01 / HALLAZGOS DE LA TRAVESÍA</span><h2>Las láminas</h2></div>${atlasColeccion(album)}</div>
           <div class="atlas-territory" id="atlas-daily"><div class="atlas-territory-caption"><span>02 / EL RUMBO DE CADA DÍA</span><h2>El reto diario</h2></div>${atlasRetoDiario()}</div>
           <div class="atlas-territory" id="atlas-duels"><div class="atlas-territory-caption"><span>03 / TRAVESÍAS COMPARTIDAS</span><h2>Tu marcador de duelos</h2></div><section class="panel atlas-duels"><div><h3>Cara a cara</h3><p>Cuántas veces has ganado tú y cuántas cada amigo en los duelos por turnos.</p></div><div id="atlas-standings" aria-live="polite">${CT.Accounts?.ready ? '<p class="hint">Cargando tus duelos…</p>' : '<p class="hint">Necesitas conexión para ver tus duelos.</p>'}</div><button class="btn btn-secondary" data-action="duels-list">Ver Tus duelos <span aria-hidden="true">→</span></button></section></div>
           <div class="atlas-territory" id="atlas-journey"><div class="atlas-territory-caption"><span>04 / CUADERNO DE BITÁCORA</span><h2>Tu recorrido</h2></div>
-            ${estrenado
-              ? `<p class="lead">${resumen.hits} ${resumen.hits === 1 ? "acierto" : "aciertos"} de ${resumen.cards} ${resumen.cards === 1 ? "carta colocada" : "cartas colocadas"}.</p>`
-              : `<p class="lead">Todavía no hay nada que contar. Tu primera partida será el comienzo de tu recorrido.</p>`}
+            ${!estrenado ? '<p class="lead">Todavía no hay nada que contar. Tu primera partida será el comienzo de tu recorrido.</p>' : ''}
+            ${CT.Quick?.stats ? `<button class="btn btn-secondary" data-action="quick-history">Historial de Retos rápidos${quickCount ? ` <span>(${quickCount})</span>` : ""} <span aria-hidden="true">→</span></button>` : ""}
+            <h3>Grandes colecciones y reto diario</h3>
+            ${resumen.cards ? `<p class="lead">${resumen.hits} ${resumen.hits === 1 ? "acierto" : "aciertos"} de ${resumen.cards} ${resumen.cards === 1 ? "carta colocada" : "cartas colocadas"}.</p>` : ""}
             ${perfilResumen(resumen)}
-            ${CT.Quick?.stats ? '<button class="btn btn-secondary" data-action="quick-history">Historial de Retos rápidos <span aria-hidden="true">→</span></button>' : ""}
+            <p class="hint">Las partidas incluyen el reto diario. Los aciertos y la precisión corresponden a Grandes colecciones.</p>
             <div class="perfil-main">${perfilPorJuego(filas)}</div>
           </div>
           <div class="atlas-territory" id="atlas-achievements"><div class="atlas-territory-caption"><span>05 / NUEVOS HORIZONTES</span><h2>Logros</h2></div><div class="perfil-main">${perfilLogros(logros)}</div></div>
@@ -2311,7 +2341,7 @@
 
   // Sin vidas: el duelo y el reto diario se juegan siempre hasta el final de sus cartas (un fallo no corta
   // el reto: el resultado es «7 de 10»). El resto de partidas en solitario sí tienen tres vidas.
-  function sinVidas() { return solo?.kind === "duel" || solo?.kind === "daily" || enCompDuelo(); }
+  function sinVidas() { return solo?.kind === "practice" || solo?.kind === "duel" || solo?.kind === "daily" || enCompDuelo(); }
   // La competición con las mismas cartas (por enlace) es la competición en solitario con las
   // reglas del duelo: en Fácil, sin vidas, con el reparto de la semilla y sin que la carta
   // fallada entre en la línea. Lo que la distingue vive en `comp.duelo`.
@@ -2530,6 +2560,7 @@
   }
 
   function saveSolo() {
+    if (solo?.kind === "practice") return;
     // La competición usa su propio guardado y conserva las partidas por mazo.
     if (solo && solo.kind === "comp") { saveCompetition(); return; }
     if (solo) CT.Storage.setItem(soloKey(), JSON.stringify(CT.Saves.prepare(solo, selectedModeKey)));
@@ -2643,6 +2674,9 @@
     const cartas = CT.cards(modeKey);
     return { hechas: cartas.filter(card => vistas.has(card.id)).length, total: cartas.length };
   }
+  function marathonBest(records, level) {
+    return records.bestByDifficulty?.[level] || (level === "easy" ? records.best || 0 : 0);
+  }
   function soloHome() {
     screen = "solo-home";
     solo = loadSolo();
@@ -2652,21 +2686,25 @@
     const pendiente = solo && (solo.kind === "free" || solo.kind === "marathon");
     const progreso = dominadas(selectedModeKey);
     paint(`<div class="shell">${header("back-menu")}
-      <section class="setup-section solo-home"><div class="solo-intro"><div class="eyebrow"><span class="eyebrow-line"></span> ${mode.name}</div><h2 class="solo-title" data-focus tabindex="-1">Jugar solo</h2>
-        <p class="lead">Ordena, descubre y supera tu marca.</p><p class="hint solo-dominadas" data-solo-dominadas>Dominadas ${progreso.hechas} de ${progreso.total} ${mode.cardLabel}.</p></div>${vidasAviso("por ronda")}
+      <section class="setup-section solo-home solo-choice">
+        <div class="solo-intro"><div class="eyebrow"><span class="eyebrow-line"></span> Jugar solo</div>
+          <h2 class="solo-title" data-focus tabindex="-1">${mode.name}</h2>
+          <p class="hint solo-dominadas" data-solo-dominadas>Dominadas ${progreso.hechas} de ${progreso.total} ${mode.cardLabel}.</p>
+        </div>
         ${pendiente ? `<button class="btn btn-primary btn-block" data-action="resume-solo">Continuar ${solo.kind === "marathon" ? "la maratón" : "la ronda"} · ${CT.Ghost.level(solo.difficulty).name} <span>→</span></button>` : ""}
-        <div class="panel solo-panel">
-          <div class="solo-panel-head"><h3>Ronda de ${SOLO_ROUND_CARDS} cartas</h3></div>
-          ${CT.Ghost.difficultyCards("solo-difficulty", selectedDifficulty)}
-          <p class="hint" data-level-record>${textoRondaRecord(records, selectedDifficulty)}</p>
-          <button class="btn ${pendiente ? "btn-secondary" : "btn-primary"} btn-block" data-action="start-free">${pendiente ? "Empezar otra ronda" : "Empezar ronda"}</button>
+        <div class="panel solo-launch">
+          ${vidasAviso("por partida")}
+          <div class="solo-format">
+            <div><h3>Ronda de ${SOLO_ROUND_CARDS} cartas</h3><p class="hint" data-level-record>${textoRondaRecord(records, selectedDifficulty)}</p></div>
+            <button class="btn btn-primary" data-action="start-free">${pendiente ? "Empezar otra ronda" : "Empezar ronda"}</button>
+          </div>
+          <div class="solo-format">
+            <div><h3>Maratón</h3><p class="hint">Hasta agotar el mazo o las vidas.</p><p class="hint" data-marathon-record>${textoMaratonRecord(records, selectedDifficulty)}</p></div>
+            <button class="btn btn-secondary" data-action="start-marathon">Empezar maratón</button>
+          </div>
         </div>
-        <div class="panel solo-panel-maraton">
-          <div class="solo-panel-head"><h3>Maratón</h3></div>
-          <p>El mazo entero, hasta perder las tres vidas o agotarlo, con la misma dificultad de arriba.</p>
-          <p class="hint" data-marathon-record>${textoMaratonRecord(records, selectedDifficulty)}</p>
-          <button class="btn btn-secondary btn-block" data-action="start-marathon">Empezar maratón</button>
-        </div>
+        ${CT.Ghost.difficultyCards("solo-difficulty", selectedDifficulty)}
+        <button class="btn btn-ghost btn-block" data-action="practice-deck">Practicar con 3 cartas sin reloj</button>
       </section>
     </div>`);
   }
@@ -2833,7 +2871,7 @@
       <div class="field duel-kind-field">
         <span class="field-label" id="duel-pace-label">Ritmo</span>
         <div class="segmented" role="radiogroup" aria-labelledby="duel-pace-label">
-          ${[["directo", "En directo", "Todos a la vez, en una sala"], ["turnos", "Por turnos", "Cada uno cuando pueda"]]
+          ${[["directo", "En directo", "Por turnos en una sala"], ["turnos", "Por turnos", "Cada uno cuando pueda"]]
             .map(([clave, titulo, pie]) => `<label class="segmented-option${clave === ritmo ? " is-on" : ""}">
               <input type="radio" name="duel-pace" value="${clave}"${clave === ritmo ? " checked" : ""}>
               <i class="duel-option-mark" aria-hidden="true">${glyph(GLYPHS[clave])}</i>
@@ -3025,12 +3063,13 @@
   // `duel` recibe el duelo ya descodificado cuando se acepta un reto ajeno; si no viene,
   // se estrena uno propio con semilla nueva. En los dos casos el reparto sale de la misma
   // función, que es justo lo que garantiza que los dos móviles jueguen lo mismo.
-  function startSolo(kind, duel = null) {
-    if (solo?.pendientes?.length) vuelcaCartas(solo);
+  function startSolo(kind, duel = null, repeat = false) {
+    if (kind !== "daily") soloSlot = "mode";
+    if (kind !== "practice" && solo?.pendientes?.length) vuelcaCartas(solo);
     cardsById = new Map(CT.cards(selectedModeKey).map(card => [card.id, card]));
     // El duelo se juega siempre en Fácil, como el reto diario: si cada parte lo jugara en
     // una dificultad, el marcador compararía dos cosas distintas.
-    const difficulty = kind === "daily" || kind === "duel" ? "easy" : selectedDifficulty;
+    const difficulty = kind === "practice" || kind === "daily" || kind === "duel" ? "easy" : selectedDifficulty;
     const ids = currentMode().cards.map(card => card.id);
     let barajado;
     let duelo = null;
@@ -3043,6 +3082,10 @@
     } else if (kind === "daily") {
       const azar = seededRandom(seedFrom(`${today()}:${selectedModeKey}`));
       barajado = shuffleWith(CT.uniqueValueIds(selectedModeKey, ids, azar), azar).slice(0, DAILY_CARDS + 1);
+    } else if (kind === "practice") {
+      // Una referencia y tres decisiones variadas. No toca guardados, perfil ni clasificación.
+      const sorted = CT.uniqueValueIds(selectedModeKey, ids).map(id => cardsById.get(id)).sort((a,b) => sortValue(a) - sortValue(b));
+      barajado = [0.46, 0.1, 0.92, 0.67].map(f => sorted[Math.floor(f * sorted.length)].id);
     } else if (kind === "free") {
       barajado = repartoRonda(selectedModeKey, ids);
     } else {
@@ -3062,8 +3105,9 @@
       kind, difficulty, ghostTurns: difficulty === "hard" ? CT.Ghost.soloSchedule(turnos) : [], ms,
       mode: selectedModeKey, day: today(), deck: barajado, timeline, reserve,
       current: barajado.shift(), lives: SOLO_LIVES, hits: 0, played: 0,
-      total: kind === "daily" ? DAILY_CARDS : kind === "duel" ? duelo.total : kind === "free" ? SOLO_ROUND_CARDS : null,
+      total: kind === "practice" ? 3 : kind === "daily" ? DAILY_CARDS : kind === "duel" ? duelo.total : kind === "free" ? SOLO_ROUND_CARDS : null,
       duelo, finished: false, newDiscoveries: 0,
+      ...(kind === "marathon" ? { personalBest: marathonBest(modeRecords(), difficulty) } : {}),
       cartaEmpezadaEn: (duelo?.ms || ms) > 0 ? Date.now() : null,
       // Cuánto se tarda en el reto diario desempata el ranking: se mide desde que empieza hasta que acaba.
       empezadoEn: kind === "daily" ? Date.now() : null
@@ -3073,9 +3117,10 @@
     result = null;
     saveSolo();
     soloView();
-    // La portada del mazo, como en Retos rápidos. El reloj de la primera carta empieza al retirarla.
+    if (kind === "practice" || kind === "daily" || repeat) return;
+    // La portada se enseña solo al estrenar partida. El reloj de la primera carta empieza al retirarla.
     const partida = solo;
-    CT.UI.deckSplash(selectedModeKey, { lead: kind === "daily" ? "Reto diario" : "Vas a jugar a", key: `solo:${Date.now()}`, onClose: () => {
+    CT.UI.deckSplash(selectedModeKey, { lead: "Vas a jugar a", key: `solo:${Date.now()}`, onClose: () => {
       if (solo !== partida || !solo.cartaEmpezadaEn || solo.played) return;
       solo.cartaEmpezadaEn = Date.now(); if (solo.empezadoEn) solo.empezadoEn = Date.now(); saveSolo(); soloView();
     } });
@@ -3134,11 +3179,15 @@
     // ponga el tablero): cuántas pondrá el tablero depende de tus aciertos.
     const restantes = solo.total ? solo.total - solo.played : (solo.pendingResult ? 0 : 1) + solo.deck.length;
     const etiqueta = soloLabel();
+    const practiceHint = solo.kind === "practice" && !solo.pendingResult
+      ? pendingIndex !== null ? "Confirma tu elección o cambia de hueco."
+        : ["Elige una carta y toca el hueco donde crees que va.", "Usa el dato revelado como pista para la siguiente carta.", "Última carta. También puedes arrastrarla al hueco."][solo.played] : "";
     paint(`<div class="shell">${header()}
       <h1 class="solo-lectores" data-focus tabindex="-1">${etiqueta}: ${solo.hits} ${solo.hits === 1 ? "acierto" : "aciertos"}${sinVidas() ? "" : `, ${solo.lives} ${solo.lives === 1 ? "vida" : "vidas"}`}</h1>
       ${solo.kind === "comp" ? `<div class="comp-topic">${escapeHtml(CT.mode(solo.mode).name)}</div>` : ""}
       <div class="game-head"><div><div class="turn-label" aria-hidden="true">${solo.kind === "comp" ? etiqueta : `${escapeHtml(CT.mode(solo.mode).name)} · ${etiqueta}`}</div><div class="turn-name" aria-hidden="true">${solo.hits} ${solo.hits === 1 ? "acierto" : "aciertos"}</div></div><div class="deck-count"><strong>${restantes}</strong><span>por colocar</span></div></div>
  ${sinVidas() ? "" : vidasMarkup()}
+      ${practiceHint ? `<p class="practice-hint" role="status">${practiceHint}</p>` : ""}
       ${enDueloConReloj() && solo.cartaEmpezadaEn && !solo.pendingResult ? relojMarkup(Math.min(plazoDuelo(), Math.max(0, plazoDuelo() - (Date.now() - solo.cartaEmpezadaEn))), plazoDuelo()) : ""}
       ${soloHidden() ? `<div class="ghost-banner" role="status"><span aria-hidden="true">◌</span><div><b>Fantasma ${solo.difficulty === "expert" ? "permanente" : "· esta jugada"}</b><small>${CT.mode(selectedModeKey).axis === "time" ? "Fechas" : "Cifras"} ocultas ${solo.difficulty === "expert" ? "toda la partida. Guíate por las ilustraciones." : "solo esta jugada."}</small></div></div>` : ""}
       <section><div class="hand-title"><h3>Tus cartas</h3><small>${mano.length} en mano</small></div><div class="hand">${mano.filter(id => !(pendingIndex !== null && id === elegida)).map(id => cardsById.get(id)).map(c => `<button class="hand-card ${pendingIndex === null && elegida === c.id ? "selected" : ""}" data-action="select-card" data-id="${c.id}" aria-pressed="${pendingIndex === null && elegida === c.id}">${categoryBadge(c)}<span class="hidden-date">${currentAxis().hiddenLabel}</span>${cardBack()}<strong>${escapeHtml(c.title)}</strong><span class="card-arrow">→</span></button>`).join("")}</div><p class="hint">${pendingIndex !== null ? "Confirma el hueco elegido o toca otro" : mano.length > 1 ? "Toca una carta y después un hueco +, o mantenla pulsada y arrástrala hasta el hueco" : "Toca el hueco donde quieres colocar la carta, o mantén pulsada la carta y arrástrala hasta él"}</p></section>
@@ -3227,8 +3276,10 @@
     };
     CT.Effects.feedback(correct);
     solo.pendingResult = { correct, cardId: card.id, attemptedIndex: result.attemptedIndex, correctIndex: result.correctIndex };
-    const nuevaLamina=correct&&!CT.Progreso.seenCards().has(card.id)&&!!CT.cardArt(solo.mode,card);
-    anotaCarta(solo, { mode: solo.mode, cardId: card.id, correct, kind: solo.kind, hidden: soloHidden() });
+    const practice = solo.kind === "practice";
+    const nuevaLamina = !practice && correct && !!CT.cardArt(solo.mode,card) &&
+      CT.Progreso.discover({mode: solo.mode, cardId: card.id, correct, mine:true});
+    if (!practice) anotaCarta(solo, { mode: solo.mode, cardId: card.id, correct, kind: solo.kind, hidden: soloHidden() });
     if(nuevaLamina){solo.newDiscoveries=(solo.newDiscoveries||0)+1;CT.Effects.discovery?.();}
     saveSolo();
     soloResult();
@@ -3309,6 +3360,18 @@
   }
 
   function soloFinish() {
+    if (solo.kind === "practice") {
+      const hits = solo.hits;
+      solo = null;
+      screen = "solo-end";
+      paint(`<div class="shell">${header()}<section class="pass-screen"><div class="panel final-composition">
+        <div class="eyebrow">Práctica terminada</div><h1 data-focus tabindex="-1">${hits} de 3</h1>
+        <p>En una ronda tienes tres vidas. Cada vida que conserves te dará una estrella.</p>
+        <button class="btn btn-primary btn-block" data-action="solo">Preparar una ronda</button>
+        <button class="btn btn-secondary btn-block" data-action="home">Ir al inicio</button>
+      </div></section></div>`);
+      return;
+    }
     vuelcaCartas(solo);
     if (solo.kind === "comp") return compRoundFinish();
     screen = "solo-end";
@@ -3356,7 +3419,9 @@
     });
     if (logros.length) CT.Effects.achievement?.();
     const rondaSuperada = solo.kind === "free" && superado;
-    const resumen = enDueloEsta
+    const resumen = solo.kind === "free" && !rondaSuperada
+      ? `Aciertos: ${solo.hits} de ${solo.played} intentos. Cartas pendientes: ${total - solo.played}.`
+      : enDueloEsta
       ? `Has colocado bien <strong>${solo.hits}</strong> de ${total} cartas.`
       : solo.kind === "free"
         ? `Has colocado bien <strong>${solo.hits}</strong> de ${total} cartas en ${CT.Ghost.level(solo.difficulty).name}. ${rondaSuperada ? `Ronda superada con ${solo.lives} ${solo.lives === 1 ? "vida" : "vidas"}: ${estrellas(solo.lives)}.` : "Has agotado las tres vidas antes de acabarla."}`
@@ -3380,7 +3445,7 @@
       return;
     }
     const fallosUnicos = new Set(soloFailedForReview.map(item => item.id)).size;
-    paint(`<div class="shell">${header()}<section class="pass-screen"><div class="panel final-composition"><div class="eyebrow">${duelo ? duelo.eyebrow : soloKind === "free" ? (superado ? `Ronda superada · ${estrellas(finalLives)}` : "Se acabaron las vidas") : superado ? "Reto completado" : "Se acabaron las vidas"}</div><h1 class="final-title" data-focus tabindex="-1">${duelo ? duelo.titular : 'Tu resultado'}</h1>${finalMetrics(finalHits,finalHits===1?'acierto':'aciertos',bestNow,bestLabel,newDiscoveries,sessionLogros.length)}${duelo ? duelo.cuerpo : `<p class="final-lead">${resumen}</p>`}${logrosMarkup(sessionLogros)}<div class="actions final-actions">${duelo ? duelo.acciones : ""}${fallosUnicos ? `<button class="btn btn-ghost" data-action="review-solo">Ver lo que se falló (${fallosUnicos})</button>` : ""}<button class="btn ${duelo ? "btn-secondary" : "btn-primary"}" data-action="${duelo ? "duel-home" : "solo"}">${duelo ? "Preparar otro duelo" : "Elegir otra partida"}</button><button class="btn btn-secondary" data-action="home">Ir al inicio</button></div></div></section></div>`);
+    paint(`<div class="shell">${header()}<section class="pass-screen"><div class="panel final-composition"><div class="eyebrow">${duelo ? duelo.eyebrow : soloKind === "free" ? (superado ? `Ronda superada · ${estrellas(finalLives)}` : "Se acabaron las vidas") : superado ? "Reto completado" : "Se acabaron las vidas"}</div><h1 class="final-title" data-focus tabindex="-1">${duelo ? duelo.titular : 'Tu resultado'}</h1>${finalMetrics(finalHits,finalHits===1?'acierto':'aciertos',bestNow,bestLabel,newDiscoveries,sessionLogros.length)}${duelo ? duelo.cuerpo : `<p class="final-lead">${resumen}</p>`}${logrosMarkup(sessionLogros)}<div class="actions final-actions">${duelo ? duelo.acciones : `<button class="btn btn-primary" data-action="again-solo" data-kind="${soloKind}" data-level="${difficulty}">Otra partida</button>`}${fallosUnicos ? `<button class="btn btn-ghost" data-action="review-solo">Ver lo que se falló (${fallosUnicos})</button>` : ""}<button class="btn btn-secondary" data-action="${duelo ? "duel-home" : "solo"}">${duelo ? "Preparar otro duelo" : "Cambiar dificultad o formato"}</button>${duelo ? "" : '<button class="btn btn-secondary" data-action="change-solo-deck">Cambiar mazo</button>'}<button class="btn btn-ghost" data-action="home">Ir al inicio</button></div></div></section></div>`);
   }
 
   // El final de un duelo tiene dos caras. Si lo has creado tú, todavía no hay con quién
@@ -4090,13 +4155,17 @@
   let previousModeKey = null;
 
   function soloLabel() {
+    if (solo.kind === "practice") return "Práctica";
     if (solo.kind === "daily") return "Reto diario";
     if (solo.kind === "duel") return solo.duelo?.rival ? `Duelo · contra ${escapeHtml(solo.duelo.rival.nombre || "quien te reta")}` : "Duelo · tu tirada";
     // El tema no va aquí: lo lleva su propio rótulo encima del marcador, que es lo que
     // recuerda a qué se está jugando cuando el cartel del principio ya se ha ido.
     if (enCompDuelo()) return `Competición · tema ${comp.totalThemes - comp.queue.length} de ${comp.totalThemes} · ${comp.duelo.rival ? `contra ${escapeHtml(comp.duelo.rival.nombre || "quien te reta")}` : "tu tirada"}`;
     if (solo.kind === "comp") return `Competición · ${CT.Ghost.level(comp.difficulty).name} · tema ${(comp.totalThemes || TOTAL_TEMAS) - comp.queue.length} de ${comp.totalThemes || TOTAL_TEMAS}`;
-    if (solo.kind === "marathon") return `Maratón · ${CT.Ghost.level(solo.difficulty).name}`;
+    if (solo.kind === "marathon") {
+      const best = solo.personalBest ?? marathonBest(modeRecords(), solo.difficulty);
+      return `Maratón · ${CT.Ghost.level(solo.difficulty).name} · ${solo.hits > best ? "Nueva marca" : "Récord " + best}`;
+    }
     return `Ronda · ${CT.Ghost.level(solo.difficulty).name}`;
   }
 
@@ -4385,6 +4454,12 @@
   // pero también aquí, en la flecha de volver: es la salida que de verdad se usa más a
   // menudo, así que no debería hacer falta abrir otro menú para encontrarla.
   function requestPlayExit() {
+    if (screen === "solo" && solo?.kind === "practice") {
+      CT.UI.confirmExit("La práctica no afecta a tus marcas ni al álbum.", () => {
+        solo = null; result = null; pendingIndex = null; selectedCardId = null; home();
+      }, "¿Salir de la práctica?", "Ir al inicio");
+      return;
+    }
     if (screen === "cifras") { salirDeCifras(); return; }
     // El reto diario es un solo intento: no se puede descartar para volver a empezarlo.
     const discard = screen === 'solo' && solo?.kind === 'daily'
@@ -4401,6 +4476,7 @@
     const cartaDeDuelo = screen === 'solo' && (solo?.kind === 'duel' || enCompDuelo()) && enDueloConReloj() && solo.cartaEmpezadaEn && !solo.pendingResult;
     CT.UI.confirmExit(cartaDeDuelo
       ? `${enCompDuelo() ? 'Tu competición quedará guardada' : 'Tu duelo quedará guardado'}, pero su reloj no se para: la carta que tienes delante contará como fallada.`
+      : screen === 'solo' && discard ? 'Con «Guardar y salir» tu partida quedará guardada. Si la descartas, conservarás tus láminas.'
       : 'Tu partida quedará guardada para continuar después.', returnFromPlay, undefined, undefined, discard);
   }
   function uiBack() {
@@ -4424,6 +4500,7 @@
     </div></div>`, true);
   }
   function soloOptions() {
+    if (solo?.kind === "practice") { requestPlayExit(); return; }
     // En la competición, salir sin guardar borra el progreso de todas las rondas, no solo
     // del intento actual (`abandon-solo` lo pregunta con su propio mensaje).
     const vidas = solo && !sinVidas() && Number.isFinite(solo.lives) ? solo.lives : null;
@@ -4455,7 +4532,7 @@
   // Un logro puede caer a mitad de partida, y ahí no hay pantalla donde ponerlo: se avisa
   // y se sigue jugando. En una pantalla de fin, en cambio, hay sitio para enseñarlo
   // entero, así que ahí se usa `logrosMarkup` en vez de esto.
-  // Lo de cada carta (cartas colocadas, aciertos, láminas, puntos débiles y los logros que
+  // Las láminas de solitario se descubren al acertar. El resto (aciertos, puntos débiles y logros que
   // traigan) se apunta en la propia partida y pasa al perfil al terminarla o al «Guardar y
   // salir». «Salir sin guardar» la descarta entera, con todo lo apuntado: no cuenta nada.
   function anotaCarta(partida, evento) {
@@ -4599,6 +4676,10 @@
       app.querySelectorAll(".segmented-option").forEach(opcion => opcion.classList.toggle("is-on", opcion.querySelector("input").checked));
       return;
     }
+    if (event.target.id === "competition-length" && screen === "competition-menu") {
+      app.querySelector("[data-comp-limit]").textContent = compLimit(event.target.value);
+      return;
+    }
     // Competición con amigos: con más temas caben menos cartas por persona si se juega por turnos.
     if (event.target.id === "competition-length" && screen === "competition-friends") { compSyncCards(); return; }
     if (event.target.id === "duel-group") { CT.Storage.setItem(DUEL_GROUP_KEY, event.target.value); return; }
@@ -4641,7 +4722,7 @@
 
   app.addEventListener("toggle", event => {
     const deck = event.target;
-    if (screen !== "enciclopedia" || encMode !== "all" || !deck.matches?.("[data-enc-deck]") || !deck.open || deck.dataset.loaded) return;
+    if (screen !== "enciclopedia" || !encIsCatalog(encMode) || !deck.matches?.("[data-enc-deck]") || !deck.open || deck.dataset.loaded) return;
     deck.querySelector(".enc-deck-cards").innerHTML = CT.Enciclopedia.resultsMarkup(deck.dataset.encDeck, CT.Enciclopedia.filterCards(deck.dataset.encDeck, { query: encQuery, lock: encLock }), { compact: true });
     deck.dataset.loaded = "true";
   }, true);
@@ -4652,13 +4733,11 @@
       // Se actualiza solo el resultado, sin repintar la pantalla entera: repintarla
       // destruiría el campo justo mientras se escribe en él.
       encQuery = event.target.value;
-      app.querySelectorAll('.enc-recent, [data-enc-browse-hint]').forEach(element => { element.hidden = !!encQuery.trim(); });
-      const all = encMode === "all";
-      const cards = all
-        ? CT.Enciclopedia.catalogGroups(encQuery, { lock: encLock }).flatMap(group => group.decks.flatMap(deck => deck.cards))
-        : CT.Enciclopedia.filterCards(encMode, { query: encQuery, band: encBand, lock: encLock });
-      document.getElementById("enc-results").innerHTML = all ? CT.Enciclopedia.catalogMarkup(encQuery, { lock: encLock }) : CT.Enciclopedia.resultsMarkup(encMode, cards, { highlight: encHighlight });
-      document.getElementById("enc-count").textContent = encCountText(encMode, cards.length);
+      const browse = app.querySelector('[data-enc-browse-hint]');
+      if (browse) browse.hidden = !!encQuery.trim();
+      const matches = encMatches();
+      document.getElementById("enc-results").innerHTML = matches.html;
+      document.getElementById("enc-count").textContent = encCountText(encMode, matches.count);
     }
   });
 
@@ -4821,6 +4900,13 @@
       target.closest(".player-row").remove(); syncStarterOptions(); renderRecentPlayers();
     } else if (action === "draw-starter") beginStarterDraw();
     else if (action === "starter-guess-submit") starterGuessSubmit();
+    else if (action === "simple-local") {
+      document.getElementById("hand-size").value = "4";
+      document.getElementById("ghost-toggle").checked = false;
+      document.getElementById("pulse-toggle").checked = false;
+      app.querySelector('input[data-tiempo="local"][value="0"]').click();
+      startGame();
+    }
     else if (action === "start") startGame();
     else if (action === "ready") {
       if (game.pulseGift && game.pulseGift.to === currentPlayer().id) { game.pulseGift = null; saveGame(); }
@@ -4850,8 +4936,19 @@
     else if (action === "final-next") nextLocalFinal();
     else if (action === "solo") soloHome();
     else if (action === "duel-home") duelHome();
-    else if (action === "start-free") startSolo("free");
-    else if (action === "start-marathon") startSolo("marathon");
+    else if (action === "change-solo-deck" && screen === "solo-end") {
+      CT.ModeHubs.openCollections();
+    }
+    else if (action === "again-solo" && screen === "solo-end") {
+      selectedDifficulty = target.dataset.level;
+      startSolo(target.dataset.kind, null, true);
+    }
+    else if (action === "practice-deck") startSolo("practice");
+    else if (action === "start-free" || action === "start-marathon") {
+      const start = () => startSolo(action === "start-free" ? "free" : "marathon");
+      if (solo && !solo.finished && solo.mode === selectedModeKey) CT.UI.confirmReplace(start);
+      else start();
+    }
     // Atajos del hub de Jugar solo: abrir un mazo en solitario (y, si hay partida a medias, seguirla).
     else if (action === "solo-open-deck") {
       try { sessionStorage.setItem('continuum-entry-route', 'collections'); } catch { /* sin espacio: se abre igual */ }
@@ -4937,9 +5034,9 @@
     else if (action === "starter-start") { CT.closeDialog(); startGame(); }
     else if (action === "abandon" && screen === "cifras") salirDeCifras();
     else if (action === "abandon") CT.UI.confirmExit('Se borrará la partida actual y no contará nada de ella: ni cartas, ni aciertos, ni láminas. Esta acción no se puede deshacer.', game?.tournament ? discardMultiCompetition : () => { game = null; saveGame(); home(); }, '¿Salir sin guardar?', 'Salir sin guardar');
-    else if (action === "abandon-solo" && solo?.kind === "comp") CT.UI.confirmExit('Se borrará la competición en curso, con todos sus temas, y no podrás continuarla después. Esta acción no se puede deshacer.', discardCompetition, '¿Salir sin guardar?', 'Salir sin guardar');
+    else if (action === "abandon-solo" && solo?.kind === "comp") CT.UI.confirmExit('Se borrará la competición. Conservarás las láminas y los temas ya terminados.', discardCompetition, '¿Salir sin guardar?', 'Salir sin guardar');
     else if (action === "abandon-solo" && solo?.kind === "daily") return;
-    else if (action === "abandon-solo") CT.UI.confirmExit('Se borrará el intento actual y no contará nada de él: ni cartas, ni aciertos, ni láminas, ni la racha. Esta acción no se puede deshacer.', abandonSolo, '¿Salir sin guardar?', 'Salir sin guardar');
+    else if (action === "abandon-solo") CT.UI.confirmExit('Se borrará el intento. Conservarás las láminas descubiertas.', abandonSolo, '¿Salir sin guardar?', 'Salir sin guardar');
     else if (action === "pulse-open") pulseTargetMenu();
     else if (action === "pulse-defend") { game.pulseTurn.stage = PULSE_DEFENSA; pendingIndex = null; saveGame(); gameView(); }
     else if (action === "pulse-target") { CT.closeDialog(); pulseChooseGift(Number(target.dataset.target)); }
@@ -4960,6 +5057,8 @@
     else if (action === "comp-next-round") beginCompRound();
     else if (action === "comp-confirm-resume") resumeCompetition(true, target.hasAttribute("data-comp-duelo") ? COMP_DUEL_KEY : COMP_KEY);
     else if (action === "enc-view") openEnciclopedia(target.dataset.mode, { highlight: Number(target.dataset.id), returnTo: ["review", "timeline-review"].includes(screen) ? "review" : "perfil" });
+    else if (action === "enc-family") openEnciclopedia(target.dataset.family, { returnTo: "perfil" });
+    else if (action === "enc-play") playAtlasDeck(target.dataset.mode);
     else if (action === "enc-card") openEnciclopediaCard(target.dataset.mode, target.dataset.id);
     else if (action === "enc-card-close") CT.closeDialog();
     else if (action === "enc-band") { encBand = target.dataset.band; enciclopediaView(); }
@@ -5020,6 +5119,21 @@
     if (!keep) { collectionOpen = false; collectionDetails = false; }
     collectionIndexExpanded = true; jugarSection = "collections";
     return `<p class="catalog-hint">Elige una colección para desplegar sus mazos.</p><section id="deck-collection">${gallery(audience)}</section>`;
+  };
+  CT.resumeQuick = () => quickChallenges({resume: true});
+  CT.pendingCompetition = () => {
+    const saved = loadCompetition();
+    if (!saved) return null;
+    const mode = saved.solo?.mode || saved.queue[0];
+    return { title: CT.mode(mode).name, played: saved.roundsSummary.length, total: saved.totalThemes || CT.Tournament.modes().length };
+  };
+  CT.resumeCompetition = () => {
+    sessionStorage.setItem('continuum-competition-audience', 'solo');
+    resumeCompetition();
+  };
+  CT.firstPractice = () => {
+    if (!setMode(CT.Cartera.tiene("history") ? "history" : CT.Tournament.modes()[0])) return;
+    startSolo("practice");
   };
   CT.navigateBack = backMenu;
   // La flecha de volver de la pantalla visible, la pinte este archivo o un módulo propio.
